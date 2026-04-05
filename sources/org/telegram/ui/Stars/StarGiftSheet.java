@@ -1,0 +1,9029 @@
+package org.telegram.ui.Stars;
+
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
+import android.app.Activity;
+import android.app.Dialog;
+import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.DialogInterface;
+import android.graphics.Bitmap;
+import android.graphics.BitmapShader;
+import android.graphics.Camera;
+import android.graphics.Canvas;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
+import android.graphics.CornerPathEffect;
+import android.graphics.Matrix;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
+import android.graphics.RadialGradient;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.graphics.drawable.Drawable;
+import android.os.Bundle;
+import android.text.Layout;
+import android.text.SpannableString;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.StaticLayout;
+import android.text.TextPaint;
+import android.text.TextUtils;
+import android.text.style.ClickableSpan;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TableRow;
+import android.widget.TextView;
+import androidx.collection.LongSparseArray;
+import androidx.core.graphics.ColorUtils;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+import com.google.android.exoplayer2.util.Consumer;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import kotlin.KotlinVersion;
+import org.json.JSONObject;
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.BillingController;
+import org.telegram.messenger.ChannelBoostsController;
+import org.telegram.messenger.ChatObject;
+import org.telegram.messenger.ChatThemeController;
+import org.telegram.messenger.DialogObject;
+import org.telegram.messenger.Emoji;
+import org.telegram.messenger.ImageReceiver;
+import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.MessageObject;
+import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.MessagesStorage;
+import org.telegram.messenger.NotificationCenter;
+import org.telegram.messenger.R;
+import org.telegram.messenger.UserConfig;
+import org.telegram.messenger.UserObject;
+import org.telegram.messenger.Utilities;
+import org.telegram.messenger.browser.Browser;
+import org.telegram.messenger.utils.CountdownTimer;
+import org.telegram.messenger.utils.tlutils.AmountUtils$Amount;
+import org.telegram.messenger.utils.tlutils.AmountUtils$Currency;
+import org.telegram.tgnet.ConnectionsManager;
+import org.telegram.tgnet.RequestDelegate;
+import org.telegram.tgnet.TLObject;
+import org.telegram.tgnet.TLRPC;
+import org.telegram.tgnet.tl.TL_account$Password;
+import org.telegram.tgnet.tl.TL_account$getPassword;
+import org.telegram.tgnet.tl.TL_stars$InputSavedStarGift;
+import org.telegram.tgnet.tl.TL_stars$SavedStarGift;
+import org.telegram.tgnet.tl.TL_stars$StarGift;
+import org.telegram.tgnet.tl.TL_stars$StarGiftAttribute;
+import org.telegram.tgnet.tl.TL_stars$StarGiftUpgradePrice;
+import org.telegram.tgnet.tl.TL_stars$StarsAmount;
+import org.telegram.tgnet.tl.TL_stars$TL_inputSavedStarGiftChat;
+import org.telegram.tgnet.tl.TL_stars$TL_inputSavedStarGiftSlug;
+import org.telegram.tgnet.tl.TL_stars$TL_inputSavedStarGiftUser;
+import org.telegram.tgnet.tl.TL_stars$TL_payments_sendStarsForm;
+import org.telegram.tgnet.tl.TL_stars$TL_payments_uniqueStarGift;
+import org.telegram.tgnet.tl.TL_stars$TL_starGift;
+import org.telegram.tgnet.tl.TL_stars$TL_starGiftUnique;
+import org.telegram.tgnet.tl.TL_stars$UniqueStarGiftValueInfo;
+import org.telegram.tgnet.tl.TL_stars$convertStarGift;
+import org.telegram.tgnet.tl.TL_stars$getStarGiftWithdrawalUrl;
+import org.telegram.tgnet.tl.TL_stars$getUniqueStarGift;
+import org.telegram.tgnet.tl.TL_stars$getUniqueStarGiftValueInfo;
+import org.telegram.tgnet.tl.TL_stars$saveStarGift;
+import org.telegram.tgnet.tl.TL_stars$starGiftAttributeBackdrop;
+import org.telegram.tgnet.tl.TL_stars$starGiftAttributeModel;
+import org.telegram.tgnet.tl.TL_stars$starGiftAttributeOriginalDetails;
+import org.telegram.tgnet.tl.TL_stars$starGiftAttributePattern;
+import org.telegram.tgnet.tl.TL_stars$starGiftUpgradePreview;
+import org.telegram.tgnet.tl.TL_stars$starGiftWithdrawalUrl;
+import org.telegram.tgnet.tl.TL_stars$transferStarGift;
+import org.telegram.tgnet.tl.TL_stars$updateStarGiftPrice;
+import org.telegram.tgnet.tl.TL_stories$TL_premium_boostsStatus;
+import org.telegram.ui.AccountFrozenAlert;
+import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.BottomSheet;
+import org.telegram.ui.ActionBar.SimpleTextView;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.ActionBar.theme.ThemeKey;
+import org.telegram.ui.Cells.SessionCell;
+import org.telegram.ui.Cells.ShareDialogCell;
+import org.telegram.ui.ChatActivity;
+import org.telegram.ui.Components.AlertsCreator;
+import org.telegram.ui.Components.AnimatedEmojiDrawable;
+import org.telegram.ui.Components.AnimatedEmojiSpan;
+import org.telegram.ui.Components.AnimatedFloat;
+import org.telegram.ui.Components.AnimatedTextView;
+import org.telegram.ui.Components.AvatarDrawable;
+import org.telegram.ui.Components.BackupImageView;
+import org.telegram.ui.Components.BottomSheetLayouted;
+import org.telegram.ui.Components.BottomSheetWithRecyclerListView;
+import org.telegram.ui.Components.Bulletin;
+import org.telegram.ui.Components.BulletinFactory;
+import org.telegram.ui.Components.ButtonSpan;
+import org.telegram.ui.Components.CheckBox2;
+import org.telegram.ui.Components.ColoredImageSpan;
+import org.telegram.ui.Components.CompatDrawable;
+import org.telegram.ui.Components.CubicBezierInterpolator;
+import org.telegram.ui.Components.FireworksOverlay;
+import org.telegram.ui.Components.HorizontalRoundTabsLayout;
+import org.telegram.ui.Components.ItemOptions;
+import org.telegram.ui.Components.LayoutHelper;
+import org.telegram.ui.Components.LinkPath;
+import org.telegram.ui.Components.LinkSpanDrawable;
+import org.telegram.ui.Components.Premium.LimitPreviewView;
+import org.telegram.ui.Components.Premium.LimitReachedBottomSheet;
+import org.telegram.ui.Components.Premium.PremiumFeatureBottomSheet;
+import org.telegram.ui.Components.Premium.boosts.UserSelectorBottomSheet;
+import org.telegram.ui.Components.RLottieDrawable;
+import org.telegram.ui.Components.RLottieImageView;
+import org.telegram.ui.Components.RecyclerListView;
+import org.telegram.ui.Components.ScaleStateListAnimator;
+import org.telegram.ui.Components.ShareAlert;
+import org.telegram.ui.Components.TableView;
+import org.telegram.ui.Components.Text;
+import org.telegram.ui.Components.TextHelper;
+import org.telegram.ui.Components.ViewPagerFixed;
+import org.telegram.ui.Components.spoilers.SpoilersTextView;
+import org.telegram.ui.DialogsActivity;
+import org.telegram.ui.Gifts.GiftSheet;
+import org.telegram.ui.Gifts.ProfileGiftsContainer;
+import org.telegram.ui.Gifts.ResaleGiftsFragment;
+import org.telegram.ui.GradientClip;
+import org.telegram.ui.LaunchActivity;
+import org.telegram.ui.ProfileActivity;
+import org.telegram.ui.Stars.StarGiftSheet;
+import org.telegram.ui.Stars.StarsController;
+import org.telegram.ui.Stars.StarsIntroActivity;
+import org.telegram.ui.Stars.StarsReactionsSheet;
+import org.telegram.ui.StatisticActivity;
+import org.telegram.ui.Stories.recorder.ButtonWithCounterView;
+import org.telegram.ui.Stories.recorder.HintView2;
+import org.telegram.ui.Stories.recorder.StoryEntry;
+import org.telegram.ui.Stories.recorder.StoryRecorder;
+import org.telegram.ui.TON.TONIntroActivity;
+import org.telegram.ui.TopicsFragment;
+import org.telegram.ui.TwoStepVerificationActivity;
+import org.telegram.ui.TwoStepVerificationSetupActivity;
+import org.telegram.ui.bots.AffiliateProgramFragment;
+import org.telegram.ui.bots.BotWebViewSheet;
+
+/* JADX INFO: loaded from: classes6.dex */
+public class StarGiftSheet extends BottomSheetWithRecyclerListView implements NotificationCenter.NotificationCenterDelegate {
+    private final ActionView actionView;
+    private Adapter adapter;
+    private final LinkSpanDrawable.LinksTextView afterTableTextView;
+    private final LinkSpanDrawable.LinksTextView beforeTableTextView;
+    private final FrameLayout bottomBulletinContainer;
+    private final View bottomView;
+    private Utilities.Callback2 boughtGift;
+    private final ButtonWithCounterView button;
+    private final FrameLayout buttonContainer;
+    private final View buttonShadow;
+    private final CheckBox2 checkbox;
+    private final LinearLayout checkboxLayout;
+    private final View checkboxSeparator;
+    private final TextView checkboxTextView;
+    private Runnable closeParentSheet;
+    private ContainerView container;
+    private HintView2 currentHintView;
+    private View currentHintViewTextView;
+    private PageTransition currentPage;
+    private final long dialogId;
+    private FireworksOverlay fireworksOverlay;
+    private boolean firstSet;
+    private StarsController.IGiftsList giftsList;
+    private final int[] heights;
+    private final LinearLayout infoLayout;
+    private boolean isLearnMore;
+    private Float lastTop;
+    private StarGiftSheet left;
+    private ColoredImageSpan lockSpan;
+    private MessageObject messageObject;
+    private boolean messageObjectRepolled;
+    private boolean messageObjectRepolling;
+    private boolean myProfile;
+    private ArrayList next_prices;
+    private Runnable onGiftUpdatedListener;
+    private boolean onlyWearInfo;
+    private int overrideNextIndex;
+    private View ownerTextView;
+    private ArrayList prices;
+    private boolean requesting_upgrade_form;
+    private boolean resale;
+    private StarGiftSheet right;
+    private Roller roller;
+    private boolean rolling;
+    private ArrayList sample_attributes;
+    private TL_stars$SavedStarGift savedStarGift;
+    private ShareAlert shareAlert;
+    private boolean shownWearInfo;
+    private String slug;
+    private TL_stars$TL_starGiftUnique slugStarGift;
+    private final ColoredImageSpan[] starCached;
+    private ValueAnimator switchingPagesAnimator;
+    private final TableView tableView;
+    private final Runnable tickUpgradePriceRunnable;
+    private String title;
+    private final TopView topView;
+    private final FrameLayout underButtonContainer;
+    private final LinkSpanDrawable.LinksTextView underButtonLinkTextView;
+    private Boolean unsavedFromSavedStarGift;
+    private final AffiliateProgramFragment.FeatureCell[] upgradeFeatureCells;
+    private ColoredImageSpan upgradeIconSpan;
+    private final LinearLayout upgradeLayout;
+    private UpgradePricesSheet upgradeSheet;
+    private TLRPC.PaymentForm upgrade_form;
+    private boolean upgradedOnce;
+    private boolean userStarGiftRepolled;
+    private boolean userStarGiftRepolling;
+    private ViewPagerFixed viewPager;
+    private final AffiliateProgramFragment.FeatureCell[] wearFeatureCells;
+    private final LinearLayout wearLayout;
+    private final TextView wearSubtitle;
+    private final TextView wearTitle;
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public static /* synthetic */ void lambda$onResellPressed$25(AlertDialog alertDialog, int i) {
+    }
+
+    @Override // org.telegram.ui.Components.BottomSheetWithRecyclerListView
+    protected boolean shouldDrawBackground() {
+        return false;
+    }
+
+    public StarGiftSheet setOnBoughtGift(Utilities.Callback2 callback2) {
+        this.boughtGift = callback2;
+        return this;
+    }
+
+    public StarGiftSheet(Context context, int i, long j, Theme.ResourcesProvider resourcesProvider) {
+        this(context, i, j, resourcesProvider, null);
+    }
+
+    /* JADX WARN: Type inference fix 'apply assigned field type' failed
+    java.lang.UnsupportedOperationException: ArgType.getObject(), call class: class jadx.core.dex.instructions.args.ArgType$UnknownArg
+    	at jadx.core.dex.instructions.args.ArgType.getObject(ArgType.java:593)
+    	at jadx.core.dex.attributes.nodes.ClassTypeVarsAttr.getTypeVarsMapFor(ClassTypeVarsAttr.java:35)
+    	at jadx.core.dex.nodes.utils.TypeUtils.replaceClassGenerics(TypeUtils.java:177)
+    	at jadx.core.dex.visitors.typeinference.FixTypesVisitor.insertExplicitUseCast(FixTypesVisitor.java:397)
+    	at jadx.core.dex.visitors.typeinference.FixTypesVisitor.tryFieldTypeWithNewCasts(FixTypesVisitor.java:359)
+    	at jadx.core.dex.visitors.typeinference.FixTypesVisitor.applyFieldType(FixTypesVisitor.java:309)
+    	at jadx.core.dex.visitors.typeinference.FixTypesVisitor.visit(FixTypesVisitor.java:94)
+     */
+    public StarGiftSheet(final Context context, int i, long j, Theme.ResourcesProvider resourcesProvider, View view) {
+        super(context, null, false, false, false, resourcesProvider);
+        this.upgradedOnce = false;
+        this.heights = new int[2];
+        this.overrideNextIndex = -1;
+        this.title = "";
+        this.currentPage = new PageTransition(0, 0, 1.0f);
+        this.firstSet = true;
+        this.starCached = new ColoredImageSpan[1];
+        this.tickUpgradePriceRunnable = new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda37
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.tickUpgradePrice();
+            }
+        };
+        this.currentAccount = i;
+        this.dialogId = j;
+        this.topPadding = Math.max(0.05f, AndroidUtilities.dp(82.0f) / (AndroidUtilities.displaySize.y + AndroidUtilities.statusBarHeight));
+        this.containerView = new FrameLayout(context) { // from class: org.telegram.ui.Stars.StarGiftSheet.1
+            @Override // android.view.View
+            public void setTranslationY(float f) {
+                super.setTranslationY(f);
+                ActionView actionView = StarGiftSheet.this.actionView;
+                if (actionView == null || actionView.getVisibility() != 0) {
+                    return;
+                }
+                StarGiftSheet.this.actionView.invalidate();
+            }
+        };
+        this.container = new ContainerView(context);
+        AnonymousClass2 anonymousClass2 = new AnonymousClass2(context);
+        this.viewPager = anonymousClass2;
+        anonymousClass2.setAdapter(new ViewPagerFixed.Adapter() { // from class: org.telegram.ui.Stars.StarGiftSheet.3
+            @Override // org.telegram.ui.Components.ViewPagerFixed.Adapter
+            public int getItemCount() {
+                return (StarGiftSheet.this.hasNeighbour(false) ? 1 : 0) + 1 + (StarGiftSheet.this.hasNeighbour(true) ? 1 : 0);
+            }
+
+            @Override // org.telegram.ui.Components.ViewPagerFixed.Adapter
+            public View createView(int i2) {
+                ContainerView containerView;
+                if (i2 == 0) {
+                    StarGiftSheet.this.setupNeighbour(false, false);
+                    StarGiftSheet starGiftSheet = StarGiftSheet.this.left;
+                    if (starGiftSheet == null) {
+                        return null;
+                    }
+                    containerView = starGiftSheet.container;
+                } else if (i2 == 1) {
+                    containerView = StarGiftSheet.this.container;
+                } else {
+                    if (i2 != 2) {
+                        return null;
+                    }
+                    StarGiftSheet.this.setupNeighbour(true, false);
+                    StarGiftSheet starGiftSheet2 = StarGiftSheet.this.right;
+                    if (starGiftSheet2 == null) {
+                        return null;
+                    }
+                    containerView = starGiftSheet2.container;
+                }
+                AndroidUtilities.removeFromParent(containerView);
+                FrameLayout frameLayout = new FrameLayout(context);
+                frameLayout.addView(containerView, LayoutHelper.createFrame(-1, -1, 119));
+                return frameLayout;
+            }
+
+            @Override // org.telegram.ui.Components.ViewPagerFixed.Adapter
+            public void bindView(View view2, int i2, int i3) {
+                ContainerView containerView;
+                if (i3 == 0) {
+                    StarGiftSheet.this.setupNeighbour(false, true);
+                    StarGiftSheet starGiftSheet = StarGiftSheet.this.left;
+                    if (starGiftSheet == null) {
+                        return;
+                    } else {
+                        containerView = starGiftSheet.container;
+                    }
+                } else {
+                    if (i3 != 2) {
+                        return;
+                    }
+                    StarGiftSheet.this.setupNeighbour(true, true);
+                    StarGiftSheet starGiftSheet2 = StarGiftSheet.this.right;
+                    if (starGiftSheet2 == null) {
+                        return;
+                    } else {
+                        containerView = starGiftSheet2.container;
+                    }
+                }
+                FrameLayout frameLayout = (FrameLayout) view2;
+                frameLayout.removeAllViews();
+                AndroidUtilities.removeFromParent(containerView);
+                frameLayout.addView(containerView);
+            }
+
+            @Override // org.telegram.ui.Components.ViewPagerFixed.Adapter
+            public int getItemViewType(int i2) {
+                return (i2 - (StarGiftSheet.this.hasNeighbour(false) ? 1 : 0)) + 1;
+            }
+        });
+        updateViewPager();
+        View view2 = new View(context);
+        this.bottomView = view2;
+        int i2 = Theme.key_dialogBackground;
+        view2.setBackgroundColor(getThemedColor(i2));
+        this.containerView.addView(view2, LayoutHelper.createFrame(-1, 50, 80));
+        this.containerView.addView(this.viewPager, LayoutHelper.createFrame(-1, -1, 119));
+        fixNavigationBar(getThemedColor(i2));
+        AndroidUtilities.removeFromParent(this.recyclerListView);
+        this.container.addView(this.recyclerListView, LayoutHelper.createFrame(-1, -1, 119));
+        LinearLayout linearLayout = new LinearLayout(context);
+        this.infoLayout = linearLayout;
+        linearLayout.setOrientation(1);
+        linearLayout.setPadding(this.backgroundPaddingLeft + AndroidUtilities.dp(14.0f), AndroidUtilities.dp(16.0f), this.backgroundPaddingLeft + AndroidUtilities.dp(14.0f), AndroidUtilities.dp(68.0f));
+        this.container.addView(linearLayout, LayoutHelper.createFrame(-1, -1, 55));
+        LinkSpanDrawable.LinksTextView linksTextView = new LinkSpanDrawable.LinksTextView(context, resourcesProvider);
+        this.beforeTableTextView = linksTextView;
+        int i3 = Theme.key_dialogTextGray2;
+        linksTextView.setTextColor(Theme.getColor(i3, resourcesProvider));
+        linksTextView.setTextSize(1, 12.0f);
+        linksTextView.setGravity(17);
+        linksTextView.setLineSpacing(AndroidUtilities.dp(2.0f), 1.0f);
+        int i4 = Theme.key_chat_messageLinkIn;
+        linksTextView.setLinkTextColor(Theme.getColor(i4, resourcesProvider));
+        linksTextView.setDisablePaddingsOffsetY(true);
+        linearLayout.addView(linksTextView, LayoutHelper.createLinear(-2, -2, 1, 4, -2, 4, 16));
+        linksTextView.setVisibility(8);
+        TableView tableView = new TableView(context, resourcesProvider);
+        this.tableView = tableView;
+        linearLayout.addView(tableView, LayoutHelper.createLinear(-1, -2, 0.0f, 0.0f, 0.0f, 12.0f));
+        LinkSpanDrawable.LinksTextView linksTextView2 = new LinkSpanDrawable.LinksTextView(context, resourcesProvider);
+        this.afterTableTextView = linksTextView2;
+        linksTextView2.setTextColor(Theme.getColor(i3, resourcesProvider));
+        linksTextView2.setTextSize(1, 12.0f);
+        linksTextView2.setGravity(17);
+        linksTextView2.setLineSpacing(AndroidUtilities.dp(2.0f), 1.0f);
+        linksTextView2.setLinkTextColor(Theme.getColor(i4, resourcesProvider));
+        linksTextView2.setDisablePaddingsOffsetY(true);
+        linksTextView2.setPadding(AndroidUtilities.dp(5.0f), 0, AndroidUtilities.dp(5.0f), 0);
+        linearLayout.addView(linksTextView2, LayoutHelper.createLinear(-2, -2, 1, 4, 2, 4, 8));
+        linksTextView2.setVisibility(8);
+        LinearLayout linearLayout2 = new LinearLayout(context);
+        this.upgradeLayout = linearLayout2;
+        linearLayout2.setOrientation(1);
+        linearLayout2.setPadding(AndroidUtilities.dp(4.0f) + this.backgroundPaddingLeft, AndroidUtilities.dp(24.0f), AndroidUtilities.dp(4.0f) + this.backgroundPaddingLeft, AndroidUtilities.dp(66.0f));
+        this.container.addView(linearLayout2, LayoutHelper.createFrame(-1, -1, 55));
+        AffiliateProgramFragment.FeatureCell[] featureCellArr = {featureCell, featureCell, featureCell};
+        this.upgradeFeatureCells = featureCellArr;
+        AffiliateProgramFragment.FeatureCell featureCell = new AffiliateProgramFragment.FeatureCell(context, resourcesProvider);
+        int i5 = R.drawable.menu_feature_unique;
+        featureCell.set(i5, LocaleController.getString(R.string.Gift2UpgradeFeature1Title), LocaleController.getString(R.string.Gift2UpgradeFeature1Text));
+        linearLayout2.addView(featureCellArr[0], LayoutHelper.createLinear(-1, -2));
+        AffiliateProgramFragment.FeatureCell featureCell2 = new AffiliateProgramFragment.FeatureCell(context, resourcesProvider);
+        featureCell2.set(R.drawable.menu_feature_transfer, LocaleController.getString(R.string.Gift2UpgradeFeature2Title), LocaleController.getString(R.string.Gift2UpgradeFeature2Text));
+        linearLayout2.addView(featureCellArr[1], LayoutHelper.createLinear(-1, -2));
+        AffiliateProgramFragment.FeatureCell featureCell3 = new AffiliateProgramFragment.FeatureCell(context, resourcesProvider);
+        featureCell3.set(R.drawable.menu_feature_tradable, LocaleController.getString(R.string.Gift2UpgradeFeature3Title), LocaleController.getString(R.string.Gift2UpgradeFeature3Text));
+        linearLayout2.addView(featureCellArr[2], LayoutHelper.createLinear(-1, -2));
+        View view3 = new View(context);
+        this.checkboxSeparator = view3;
+        int i6 = Theme.key_divider;
+        view3.setBackgroundColor(Theme.getColor(i6, resourcesProvider));
+        linearLayout2.addView(view3, LayoutHelper.createLinear(-2, 1.0f / AndroidUtilities.density, 7, 17, -4, 17, 6));
+        LinearLayout linearLayout3 = new LinearLayout(context);
+        this.checkboxLayout = linearLayout3;
+        linearLayout3.setPadding(AndroidUtilities.dp(12.0f), AndroidUtilities.dp(8.0f), AndroidUtilities.dp(12.0f), AndroidUtilities.dp(8.0f));
+        linearLayout3.setOrientation(0);
+        linearLayout3.setBackground(Theme.createRadSelectorDrawable(Theme.getColor(Theme.key_listSelector, resourcesProvider), 6, 6));
+        CheckBox2 checkBox2 = new CheckBox2(context, 24, resourcesProvider);
+        this.checkbox = checkBox2;
+        checkBox2.setColor(Theme.key_radioBackgroundChecked, Theme.key_checkboxDisabled, Theme.key_checkboxCheck);
+        checkBox2.setDrawUnchecked(true);
+        checkBox2.setChecked(false, false);
+        checkBox2.setDrawBackgroundAsArc(10);
+        linearLayout3.addView(checkBox2, LayoutHelper.createLinear(26, 26, 16, 0, 0, 0, 0));
+        TextView textView = new TextView(context);
+        this.checkboxTextView = textView;
+        int i7 = Theme.key_dialogTextBlack;
+        textView.setTextColor(getThemedColor(i7));
+        textView.setTextSize(1, 14.0f);
+        textView.setText(LocaleController.getString(R.string.Gift2AddSenderName));
+        linearLayout3.addView(textView, LayoutHelper.createLinear(-2, -2, 16, 9, 0, 0, 0));
+        linearLayout2.addView(linearLayout3, LayoutHelper.createLinear(-2, -2, 1, 0, 0, 0, 4));
+        ScaleStateListAnimator.apply(linearLayout3, 0.025f, 1.5f);
+        LinearLayout linearLayout4 = new LinearLayout(context);
+        this.wearLayout = linearLayout4;
+        linearLayout4.setOrientation(1);
+        linearLayout4.setPadding(AndroidUtilities.dp(4.0f) + this.backgroundPaddingLeft, AndroidUtilities.dp(20.0f), AndroidUtilities.dp(4.0f) + this.backgroundPaddingLeft, AndroidUtilities.dp(66.0f));
+        this.container.addView(linearLayout4, LayoutHelper.createFrame(-1, -1, 55));
+        TextView textView2 = new TextView(context);
+        this.wearTitle = textView2;
+        textView2.setTextColor(Theme.getColor(i7, resourcesProvider));
+        textView2.setTextSize(1, 20.0f);
+        textView2.setGravity(17);
+        textView2.setTypeface(AndroidUtilities.bold());
+        linearLayout4.addView(textView2, LayoutHelper.createLinear(-1, -2, 7, 20, 0, 20, 0));
+        TextView textView3 = new TextView(context);
+        this.wearSubtitle = textView3;
+        textView3.setTextColor(Theme.getColor(i7, resourcesProvider));
+        textView3.setTextSize(1, 14.0f);
+        textView3.setGravity(17);
+        textView3.setText(LocaleController.getString(R.string.Gift2WearSubtitle));
+        linearLayout4.addView(textView3, LayoutHelper.createLinear(-1, -2, 7, 20, 6, 20, 24));
+        AffiliateProgramFragment.FeatureCell[] featureCellArr2 = {featureCell, featureCell, featureCell};
+        this.wearFeatureCells = featureCellArr2;
+        AffiliateProgramFragment.FeatureCell featureCell4 = new AffiliateProgramFragment.FeatureCell(context, resourcesProvider);
+        featureCell4.set(i5, LocaleController.getString(R.string.Gift2WearFeature1Title), LocaleController.getString(R.string.Gift2WearFeature1Text));
+        linearLayout4.addView(featureCellArr2[0], LayoutHelper.createLinear(-1, -2));
+        AffiliateProgramFragment.FeatureCell featureCell5 = new AffiliateProgramFragment.FeatureCell(context, resourcesProvider);
+        featureCell5.set(R.drawable.menu_feature_cover, LocaleController.getString(R.string.Gift2WearFeature2Title), LocaleController.getString(R.string.Gift2WearFeature2Text));
+        linearLayout4.addView(featureCellArr2[1], LayoutHelper.createLinear(-1, -2));
+        AffiliateProgramFragment.FeatureCell featureCell6 = new AffiliateProgramFragment.FeatureCell(context, resourcesProvider);
+        featureCell6.set(R.drawable.menu_verification, LocaleController.getString(R.string.Gift2WearFeature3Title), LocaleController.getString(R.string.Gift2WearFeature3Text));
+        linearLayout4.addView(featureCellArr2[2], LayoutHelper.createLinear(-1, -2));
+        linearLayout.setAlpha(1.0f);
+        linearLayout2.setAlpha(0.0f);
+        linearLayout4.setAlpha(0.0f);
+        TopView topView = new TopView(context, resourcesProvider, new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda38
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.onBackPressed();
+            }
+        }, new View.OnClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda39
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view4) {
+                this.f$0.onMenuPressed(view4);
+            }
+        }, new View.OnClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda40
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view4) {
+                this.f$0.onTransferClick(view4);
+            }
+        }, new View.OnClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda41
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view4) {
+                this.f$0.onWearPressed(view4);
+            }
+        }, new View.OnClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda42
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view4) {
+                this.f$0.onSharePressed(view4);
+            }
+        }, new View.OnClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda43
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view4) {
+                this.f$0.onResellPressed(view4);
+            }
+        }, new View.OnClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda44
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view4) {
+                this.f$0.onUpdatePriceClick(view4);
+            }
+        });
+        this.topView = topView;
+        int i8 = this.backgroundPaddingLeft;
+        topView.setPadding(i8, 0, i8, 0);
+        this.container.addView(topView, LayoutHelper.createFrame(-1, -2, 55));
+        LinearLayoutManager linearLayoutManager = this.layoutManager;
+        this.reverseLayout = true;
+        linearLayoutManager.setReverseLayout(true);
+        FrameLayout frameLayout = new FrameLayout(context);
+        this.buttonContainer = frameLayout;
+        frameLayout.setBackgroundColor(getThemedColor(i2));
+        View view4 = new View(context);
+        this.buttonShadow = view4;
+        view4.setBackgroundColor(getThemedColor(i6));
+        view4.setAlpha(0.0f);
+        frameLayout.addView(view4, LayoutHelper.createFrame(-1.0f, 1.0f / AndroidUtilities.density, 55));
+        ButtonWithCounterView buttonWithCounterView = new ButtonWithCounterView(context, resourcesProvider);
+        this.button = buttonWithCounterView;
+        buttonWithCounterView.setText(LocaleController.getString(R.string.OK), false);
+        buttonWithCounterView.setSubText(null, false);
+        FrameLayout.LayoutParams layoutParamsCreateFrame = LayoutHelper.createFrame(-1, 48.0f, 119, 0.0f, 12.0f, 0.0f, 12.0f);
+        layoutParamsCreateFrame.leftMargin = this.backgroundPaddingLeft + AndroidUtilities.dp(14.0f);
+        layoutParamsCreateFrame.rightMargin = this.backgroundPaddingLeft + AndroidUtilities.dp(14.0f);
+        frameLayout.addView(buttonWithCounterView, layoutParamsCreateFrame);
+        this.container.addView(frameLayout, LayoutHelper.createFrame(-1, 72, 87));
+        FrameLayout frameLayout2 = new FrameLayout(context);
+        this.underButtonContainer = frameLayout2;
+        frameLayout2.setBackgroundColor(getThemedColor(i2));
+        LinkSpanDrawable.LinksTextView linksTextView3 = new LinkSpanDrawable.LinksTextView(context);
+        this.underButtonLinkTextView = linksTextView3;
+        linksTextView3.setTextSize(1, 12.0f);
+        int i9 = Theme.key_featuredStickers_addButton;
+        linksTextView3.setTextColor(Theme.getColor(i9, resourcesProvider));
+        linksTextView3.setLinkTextColor(Theme.getColor(i9, resourcesProvider));
+        linksTextView3.setGravity(17);
+        frameLayout2.addView(linksTextView3, LayoutHelper.createFrame(-1, -2.0f, 17, 16.0f, 8.0f, 16.0f, 14.0f));
+        this.container.addView(frameLayout2, LayoutHelper.createFrame(-1, -2, 87));
+        frameLayout2.setVisibility(8);
+        this.recyclerListView.setOnScrollListener(new RecyclerView.OnScrollListener() { // from class: org.telegram.ui.Stars.StarGiftSheet.4
+            @Override // androidx.recyclerview.widget.RecyclerView.OnScrollListener
+            public void onScrolled(RecyclerView recyclerView, int i10, int i11) {
+                StarGiftSheet.this.container.updateTranslations();
+            }
+        });
+        linearLayout3.setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda45
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view5) {
+                this.f$0.lambda$new$0(view5);
+            }
+        });
+        FireworksOverlay fireworksOverlay = new FireworksOverlay(context);
+        this.fireworksOverlay = fireworksOverlay;
+        this.container.addView(fireworksOverlay, LayoutHelper.createFrame(-1, -1.0f));
+        FrameLayout frameLayout3 = new FrameLayout(context);
+        this.bottomBulletinContainer = frameLayout3;
+        frameLayout3.setPadding(this.backgroundPaddingLeft + AndroidUtilities.dp(6.0f), 0, this.backgroundPaddingLeft + AndroidUtilities.dp(6.0f), 0);
+        this.container.addView(frameLayout3, LayoutHelper.createFrame(-1, 200.0f, 87, 0.0f, 0.0f, 0.0f, 60.0f));
+        AndroidUtilities.removeFromParent(this.actionBar);
+        this.container.addView(this.actionBar, LayoutHelper.createFrame(-1, -2.0f, 0, 6.0f, 0.0f, 6.0f, 0.0f));
+        ActionView actionView = new ActionView(context);
+        this.actionView = actionView;
+        this.container.addView(actionView, LayoutHelper.createFrame(-1, -2, 55));
+        actionView.prepareBlur(view);
+    }
+
+    /* JADX INFO: renamed from: org.telegram.ui.Stars.StarGiftSheet$2, reason: invalid class name */
+    class AnonymousClass2 extends ViewPagerFixed {
+        AnonymousClass2(Context context) {
+            super(context);
+        }
+
+        /* JADX WARN: Type inference failed for: r1v3, types: [boolean] */
+        @Override // org.telegram.ui.Components.ViewPagerFixed
+        protected void swapViews() {
+            super.swapViews();
+            if (this.currentPosition != StarGiftSheet.this.hasNeighbour(false)) {
+                final boolean z = this.currentPosition > StarGiftSheet.this.hasNeighbour(false);
+                AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$2$$ExternalSyntheticLambda0
+                    @Override // java.lang.Runnable
+                    public final void run() {
+                        this.f$0.lambda$swapViews$0(z);
+                    }
+                });
+            }
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$swapViews$0(boolean z) {
+            TL_stars$SavedStarGift neighbourSavedGift = StarGiftSheet.this.getNeighbourSavedGift(z);
+            if (neighbourSavedGift != null) {
+                StarGiftSheet starGiftSheet = StarGiftSheet.this;
+                starGiftSheet.firstSet = true;
+                starGiftSheet.set(neighbourSavedGift, starGiftSheet.giftsList);
+            } else {
+                TL_stars$TL_starGiftUnique neighbourSlugGift = StarGiftSheet.this.getNeighbourSlugGift(z);
+                if (neighbourSlugGift != null) {
+                    StarGiftSheet starGiftSheet2 = StarGiftSheet.this;
+                    starGiftSheet2.firstSet = true;
+                    starGiftSheet2.set(neighbourSlugGift.slug, neighbourSlugGift, starGiftSheet2.giftsList);
+                }
+            }
+            StarGiftSheet.this.overrideNextIndex = -1;
+            if (Bulletin.getVisibleBulletin() != null) {
+                Bulletin.getVisibleBulletin().hide(false, 0L);
+            }
+        }
+
+        /* JADX WARN: Removed duplicated region for block: B:15:0x0066  */
+        @Override // org.telegram.ui.Components.ViewPagerFixed
+        /*
+            Code decompiled incorrectly, please refer to instructions dump.
+            To view partially-correct add '--show-bad-code' argument
+        */
+        protected void setTranslationX(android.view.View r5, float r6) {
+            /*
+                r4 = this;
+                int r0 = r4.getMeasuredWidth()
+                if (r0 > 0) goto La
+                r5.setTranslationX(r6)
+                return
+            La:
+                int r0 = r4.getMeasuredWidth()
+                float r0 = (float) r0
+                float r0 = r6 / r0
+                r1 = -1082130432(0xffffffffbf800000, float:-1.0)
+                r2 = 1065353216(0x3f800000, float:1.0)
+                float r0 = org.telegram.messenger.Utilities.clamp(r0, r2, r1)
+                float r1 = -r0
+                r3 = 1073741824(0x40000000, float:2.0)
+                float r1 = r1 * r3
+                org.telegram.ui.Stars.StarGiftSheet r3 = org.telegram.ui.Stars.StarGiftSheet.this
+                int r3 = org.telegram.ui.Stars.StarGiftSheet.access$000(r3)
+                float r3 = (float) r3
+                float r1 = r1 * r3
+                float r6 = r6 + r1
+                r5.setTranslationX(r6)
+                r6 = 0
+                int r1 = (r0 > r6 ? 1 : (r0 == r6 ? 0 : -1))
+                if (r1 <= 0) goto L2f
+                goto L34
+            L2f:
+                int r6 = r5.getMeasuredWidth()
+                float r6 = (float) r6
+            L34:
+                r5.setPivotX(r6)
+                int r6 = r5.getMeasuredHeight()
+                float r6 = (float) r6
+                r1 = 1079613850(0x4059999a, float:3.4)
+                float r6 = r6 * r1
+                r5.setCameraDistance(r6)
+                r6 = 1048576000(0x3e800000, float:0.25)
+                float r6 = r6 * r0
+                float r6 = java.lang.Math.abs(r6)
+                float r2 = r2 - r6
+                r5.setScaleX(r2)
+                r6 = 1092616192(0x41200000, float:10.0)
+                float r0 = r0 * r6
+                r5.setRotationY(r0)
+                boolean r6 = r5 instanceof android.widget.FrameLayout
+                if (r6 == 0) goto L66
+                android.widget.FrameLayout r5 = (android.widget.FrameLayout) r5
+                int r6 = r5.getChildCount()
+                if (r6 <= 0) goto L66
+                r6 = 0
+                android.view.View r5 = r5.getChildAt(r6)
+                goto L67
+            L66:
+                r5 = 0
+            L67:
+                org.telegram.ui.Stars.StarGiftSheet r6 = org.telegram.ui.Stars.StarGiftSheet.this
+                org.telegram.ui.Stars.StarGiftSheet r6 = org.telegram.ui.Stars.StarGiftSheet.m15145$$Nest$fgetleft(r6)
+                if (r6 == 0) goto L7e
+                org.telegram.ui.Stars.StarGiftSheet$ContainerView r0 = org.telegram.ui.Stars.StarGiftSheet.m15139$$Nest$fgetcontainer(r6)
+                if (r5 != r0) goto L7e
+                org.telegram.ui.Stars.StarGiftSheet$ActionView r6 = org.telegram.ui.Stars.StarGiftSheet.m15136$$Nest$fgetactionView(r6)
+                if (r6 == 0) goto L7e
+                r6.invalidate()
+            L7e:
+                org.telegram.ui.Stars.StarGiftSheet r6 = org.telegram.ui.Stars.StarGiftSheet.this
+                org.telegram.ui.Stars.StarGiftSheet$ContainerView r0 = org.telegram.ui.Stars.StarGiftSheet.m15139$$Nest$fgetcontainer(r6)
+                if (r5 != r0) goto L8f
+                org.telegram.ui.Stars.StarGiftSheet$ActionView r6 = org.telegram.ui.Stars.StarGiftSheet.m15136$$Nest$fgetactionView(r6)
+                if (r6 == 0) goto L8f
+                r6.invalidate()
+            L8f:
+                org.telegram.ui.Stars.StarGiftSheet r6 = org.telegram.ui.Stars.StarGiftSheet.this
+                org.telegram.ui.Stars.StarGiftSheet r6 = org.telegram.ui.Stars.StarGiftSheet.m15146$$Nest$fgetright(r6)
+                if (r6 == 0) goto La6
+                org.telegram.ui.Stars.StarGiftSheet$ContainerView r0 = org.telegram.ui.Stars.StarGiftSheet.m15139$$Nest$fgetcontainer(r6)
+                if (r5 != r0) goto La6
+                org.telegram.ui.Stars.StarGiftSheet$ActionView r5 = org.telegram.ui.Stars.StarGiftSheet.m15136$$Nest$fgetactionView(r6)
+                if (r5 == 0) goto La6
+                r5.invalidate()
+            La6:
+                return
+            */
+            throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.Stars.StarGiftSheet.AnonymousClass2.setTranslationX(android.view.View, float):void");
+        }
+
+        @Override // org.telegram.ui.Components.ViewPagerFixed
+        protected boolean canScroll(MotionEvent motionEvent) {
+            PageTransition pageTransition = StarGiftSheet.this.currentPage;
+            return pageTransition == null || pageTransition.is(0);
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$0(View view) {
+        if (this.button.isLoading()) {
+            return;
+        }
+        this.checkbox.setChecked(!r3.isChecked(), true);
+    }
+
+    private class Adapter extends RecyclerListView.SelectionAdapter {
+        @Override // org.telegram.ui.Components.RecyclerListView.SelectionAdapter
+        public boolean isEnabled(RecyclerView.ViewHolder viewHolder) {
+            return false;
+        }
+
+        private Adapter() {
+        }
+
+        @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+        public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup viewGroup, int i) {
+            return new RecyclerListView.Holder(new BottomSheetLayouted.SpaceView(StarGiftSheet.this.getContext()));
+        }
+
+        @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+        public void onBindViewHolder(RecyclerView.ViewHolder viewHolder, int i) {
+            int length = (r0.length - 1) - i;
+            ((BottomSheetLayouted.SpaceView) viewHolder.itemView).setHeight(StarGiftSheet.this.heights[length], length);
+        }
+
+        @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+        public int getItemCount() {
+            return StarGiftSheet.this.heights.length;
+        }
+
+        public void setHeights(int i, int i2) {
+            int[] iArr = StarGiftSheet.this.heights;
+            if (iArr[0] == i && iArr[1] == i2) {
+                return;
+            }
+            iArr[0] = i;
+            iArr[1] = i2;
+            notifyDataSetChanged();
+        }
+    }
+
+    private int getListPosition() {
+        int iIndexOf;
+        StarsController.IGiftsList iGiftsList = this.giftsList;
+        if (iGiftsList == null) {
+            return -1;
+        }
+        TL_stars$SavedStarGift tL_stars$SavedStarGift = this.savedStarGift;
+        if (tL_stars$SavedStarGift != null) {
+            iIndexOf = iGiftsList.indexOf(tL_stars$SavedStarGift);
+        } else {
+            TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique = this.slugStarGift;
+            if (tL_stars$TL_starGiftUnique != null) {
+                iIndexOf = iGiftsList.indexOf(tL_stars$TL_starGiftUnique);
+            }
+            return -1;
+        }
+        if (iIndexOf >= 0) {
+            return iIndexOf;
+        }
+        TL_stars$StarGift gift = getGift();
+        for (int i = 0; i < this.giftsList.getLoadedCount(); i++) {
+            Object obj = this.giftsList.get(i);
+            if (obj instanceof TL_stars$SavedStarGift) {
+                TL_stars$SavedStarGift tL_stars$SavedStarGift2 = this.savedStarGift;
+                if ((tL_stars$SavedStarGift2 != null && eq(tL_stars$SavedStarGift2, (TL_stars$SavedStarGift) obj)) || (gift != null && eq(gift, (TL_stars$SavedStarGift) obj))) {
+                    return i;
+                }
+            } else if ((obj instanceof TL_stars$TL_starGiftUnique) && eq(this.slugStarGift, (TL_stars$TL_starGiftUnique) obj)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public TL_stars$SavedStarGift getNeighbourSavedGift(boolean z) {
+        int listPosition = getListPosition();
+        if (listPosition < 0) {
+            return null;
+        }
+        int i = (z ? 1 : -1) + listPosition;
+        int i2 = this.overrideNextIndex;
+        if (i2 >= 0 && (!z ? i2 < listPosition : i2 > listPosition)) {
+            i = i2;
+        }
+        StarsController.IGiftsList iGiftsList = this.giftsList;
+        Object obj = (iGiftsList == null || i < 0 || i >= iGiftsList.getLoadedCount()) ? null : this.giftsList.get(i);
+        if (obj instanceof TL_stars$SavedStarGift) {
+            return (TL_stars$SavedStarGift) obj;
+        }
+        return null;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public TL_stars$TL_starGiftUnique getNeighbourSlugGift(boolean z) {
+        int listPosition = getListPosition();
+        if (listPosition < 0) {
+            return null;
+        }
+        int i = (z ? 1 : -1) + listPosition;
+        int i2 = this.overrideNextIndex;
+        if (i2 >= 0 && (!z ? i2 < listPosition : i2 > listPosition)) {
+            i = i2;
+        }
+        StarsController.IGiftsList iGiftsList = this.giftsList;
+        Object obj = (iGiftsList == null || i < 0 || i >= iGiftsList.getLoadedCount()) ? null : this.giftsList.get(i);
+        if (obj instanceof TL_stars$TL_starGiftUnique) {
+            return (TL_stars$TL_starGiftUnique) obj;
+        }
+        return null;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public boolean hasNeighbour(boolean z) {
+        return (getNeighbourSavedGift(z) == null && getNeighbourSlugGift(z) == null) ? false : true;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public void setupNeighbour(boolean z, boolean z2) {
+        int listPosition = getListPosition();
+        if (listPosition < 0) {
+            return;
+        }
+        int i = (z ? 1 : -1) + listPosition;
+        int i2 = this.overrideNextIndex;
+        if (i2 >= 0 && (!z ? i2 < listPosition : i2 > listPosition)) {
+            i = i2;
+        }
+        StarsController.IGiftsList iGiftsList = this.giftsList;
+        Object obj = (iGiftsList == null || i < 0 || i >= iGiftsList.getLoadedCount()) ? null : this.giftsList.get(i);
+        if (obj == null) {
+            return;
+        }
+        if ((z ? this.right : this.left) != null) {
+            if (obj instanceof TL_stars$SavedStarGift) {
+                if (eq((z ? this.right : this.left).savedStarGift, (TL_stars$SavedStarGift) obj)) {
+                    return;
+                }
+            }
+            if (obj instanceof TL_stars$TL_starGiftUnique) {
+                if (eq((z ? this.right : this.left).slugStarGift, (TL_stars$TL_starGiftUnique) obj)) {
+                    return;
+                }
+            }
+        }
+        StarGiftSheet starGiftSheet = new StarGiftSheet(getContext(), this.currentAccount, this.dialogId, this.resourcesProvider, this.container.getRootView());
+        if (obj instanceof TL_stars$SavedStarGift) {
+            starGiftSheet.set((TL_stars$SavedStarGift) obj, this.giftsList);
+        } else if (obj instanceof TL_stars$TL_starGiftUnique) {
+            TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique = (TL_stars$TL_starGiftUnique) obj;
+            starGiftSheet.set(tL_stars$TL_starGiftUnique.slug, tL_stars$TL_starGiftUnique, this.giftsList);
+        }
+        AndroidUtilities.removeFromParent(starGiftSheet.containerView);
+        if (z) {
+            this.right = starGiftSheet;
+        } else {
+            this.left = starGiftSheet;
+        }
+    }
+
+    /* JADX WARN: Type inference fix 'apply assigned field type' failed
+    java.lang.UnsupportedOperationException: ArgType.getObject(), call class: class jadx.core.dex.instructions.args.ArgType$UnknownArg
+    	at jadx.core.dex.instructions.args.ArgType.getObject(ArgType.java:593)
+    	at jadx.core.dex.attributes.nodes.ClassTypeVarsAttr.getTypeVarsMapFor(ClassTypeVarsAttr.java:35)
+    	at jadx.core.dex.nodes.utils.TypeUtils.replaceClassGenerics(TypeUtils.java:177)
+    	at jadx.core.dex.visitors.typeinference.FixTypesVisitor.insertExplicitUseCast(FixTypesVisitor.java:397)
+    	at jadx.core.dex.visitors.typeinference.FixTypesVisitor.tryFieldTypeWithNewCasts(FixTypesVisitor.java:359)
+    	at jadx.core.dex.visitors.typeinference.FixTypesVisitor.applyFieldType(FixTypesVisitor.java:309)
+    	at jadx.core.dex.visitors.typeinference.FixTypesVisitor.visit(FixTypesVisitor.java:94)
+     */
+    private void updateViewPager() {
+        this.viewPager.setPosition(hasNeighbour(false) ? 1 : 0);
+        this.viewPager.rebuild(false);
+        if (this.giftsList == null || hasNeighbour(true) || this.giftsList.getLoadedCount() >= this.giftsList.getTotalCount()) {
+            return;
+        }
+        this.giftsList.load();
+    }
+
+    public boolean eq(TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique, TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique2) {
+        if (tL_stars$TL_starGiftUnique == tL_stars$TL_starGiftUnique2) {
+            return true;
+        }
+        if (tL_stars$TL_starGiftUnique == null || tL_stars$TL_starGiftUnique2 == null) {
+            return false;
+        }
+        return tL_stars$TL_starGiftUnique.id == tL_stars$TL_starGiftUnique2.id || TextUtils.equals(tL_stars$TL_starGiftUnique.slug, tL_stars$TL_starGiftUnique2.slug);
+    }
+
+    public boolean eq(TL_stars$SavedStarGift tL_stars$SavedStarGift, TL_stars$SavedStarGift tL_stars$SavedStarGift2) {
+        if (tL_stars$SavedStarGift == tL_stars$SavedStarGift2) {
+            return true;
+        }
+        if (tL_stars$SavedStarGift != null && tL_stars$SavedStarGift2 != null) {
+            TL_stars$StarGift tL_stars$StarGift = tL_stars$SavedStarGift.gift;
+            TL_stars$StarGift tL_stars$StarGift2 = tL_stars$SavedStarGift2.gift;
+            if (tL_stars$StarGift == tL_stars$StarGift2) {
+                return true;
+            }
+            if ((tL_stars$StarGift instanceof TL_stars$TL_starGiftUnique) && (tL_stars$StarGift2 instanceof TL_stars$TL_starGiftUnique)) {
+                return tL_stars$StarGift.id == tL_stars$StarGift2.id;
+            }
+            if ((tL_stars$StarGift instanceof TL_stars$TL_starGift) && (tL_stars$StarGift2 instanceof TL_stars$TL_starGift)) {
+                return tL_stars$StarGift.id == tL_stars$StarGift2.id && tL_stars$SavedStarGift.date == tL_stars$SavedStarGift2.date;
+            }
+        }
+        return false;
+    }
+
+    public boolean eq(TL_stars$SavedStarGift tL_stars$SavedStarGift, TL_stars$InputSavedStarGift tL_stars$InputSavedStarGift) {
+        TL_stars$StarGift tL_stars$StarGift;
+        if (tL_stars$SavedStarGift == null) {
+            return false;
+        }
+        return tL_stars$InputSavedStarGift instanceof TL_stars$TL_inputSavedStarGiftUser ? tL_stars$SavedStarGift.msg_id == ((TL_stars$TL_inputSavedStarGiftUser) tL_stars$InputSavedStarGift).msg_id : tL_stars$InputSavedStarGift instanceof TL_stars$TL_inputSavedStarGiftChat ? tL_stars$SavedStarGift.saved_id == ((TL_stars$TL_inputSavedStarGiftChat) tL_stars$InputSavedStarGift).saved_id : (tL_stars$InputSavedStarGift instanceof TL_stars$TL_inputSavedStarGiftSlug) && (tL_stars$StarGift = tL_stars$SavedStarGift.gift) != null && TextUtils.equals(tL_stars$StarGift.slug, ((TL_stars$TL_inputSavedStarGiftSlug) tL_stars$InputSavedStarGift).slug);
+    }
+
+    public boolean eq(TL_stars$StarGift tL_stars$StarGift, TL_stars$SavedStarGift tL_stars$SavedStarGift) {
+        if (tL_stars$StarGift == null || tL_stars$SavedStarGift == null) {
+            return false;
+        }
+        TL_stars$StarGift tL_stars$StarGift2 = tL_stars$SavedStarGift.gift;
+        if (tL_stars$StarGift == tL_stars$StarGift2) {
+            return true;
+        }
+        return (tL_stars$StarGift instanceof TL_stars$TL_starGiftUnique) && (tL_stars$StarGift2 instanceof TL_stars$TL_starGiftUnique) && tL_stars$StarGift.id == tL_stars$StarGift2.id;
+    }
+
+    @Override // android.app.Dialog, android.view.Window.Callback
+    public void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        NotificationCenter.getInstance(this.currentAccount).addObserver(this, NotificationCenter.starUserGiftsLoaded);
+    }
+
+    @Override // android.app.Dialog, android.view.Window.Callback
+    public void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        NotificationCenter.getInstance(this.currentAccount).removeObserver(this, NotificationCenter.starUserGiftsLoaded);
+    }
+
+    @Override // org.telegram.ui.Components.BottomSheetWithRecyclerListView
+    protected RecyclerListView.SelectionAdapter createAdapter(RecyclerListView recyclerListView) {
+        Adapter adapter = new Adapter();
+        this.adapter = adapter;
+        return adapter;
+    }
+
+    @Override // org.telegram.ui.Components.BottomSheetWithRecyclerListView
+    protected CharSequence getTitle() {
+        return this.title;
+    }
+
+    public static boolean isMine(int i, long j) {
+        if (j >= 0) {
+            return UserConfig.getInstance(i).getClientUserId() == j;
+        }
+        return ChatObject.canUserDoAction(MessagesController.getInstance(i).getChat(Long.valueOf(-j)), 5);
+    }
+
+    public static boolean isMineWithActions(int i, long j) {
+        if (j >= 0) {
+            return UserConfig.getInstance(i).getClientUserId() == j;
+        }
+        TLRPC.Chat chat = MessagesController.getInstance(i).getChat(Long.valueOf(-j));
+        return chat != null && chat.creator;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public void onMenuPressed(View view) {
+        final String link = getLink();
+        TL_stars$TL_starGiftUnique uniqueGift = getUniqueGift();
+        ItemOptions itemOptionsMakeOptions = ItemOptions.makeOptions(this.container, this.resourcesProvider, view);
+        boolean z = (getUniqueGift() == null || !isMineWithActions(this.currentAccount, DialogObject.getPeerDialogId(getUniqueGift().owner_id)) || !(this.giftsList instanceof StarsController.GiftsList) || this.savedStarGift == null || getInputStarGift() == null) ? false : true;
+        TL_stars$SavedStarGift tL_stars$SavedStarGift = this.savedStarGift;
+        itemOptionsMakeOptions.addIf(z, (tL_stars$SavedStarGift == null || !tL_stars$SavedStarGift.pinned_to_top) ? R.drawable.msg_pin : R.drawable.msg_unpin, LocaleController.getString((tL_stars$SavedStarGift == null || !tL_stars$SavedStarGift.pinned_to_top) ? R.string.Gift2Pin : R.string.Gift2Unpin), new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda48
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$onMenuPressed$1();
+            }
+        }).addIf((getUniqueGift() == null || !isMineWithActions(this.currentAccount, DialogObject.getPeerDialogId(getUniqueGift().owner_id)) || getUniqueGift().resell_amount == null) ? false : true, R.drawable.menu_edit_price, LocaleController.getString(R.string.Gift2ChangePrice), new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda49
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$onMenuPressed$2();
+            }
+        }).addIf(link != null, R.drawable.msg_link, LocaleController.getString(R.string.CopyLink), new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda50
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$onMenuPressed$3(link);
+            }
+        }).addIf(link != null, R.drawable.msg_share, LocaleController.getString(R.string.ShareFile), new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda51
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$onMenuPressed$4();
+            }
+        }).addIf(uniqueGift != null && uniqueGift.offer_min_stars > 0, R.drawable.input_suggest_paid_24, LocaleController.getString(R.string.GiftOfferToBuyMenu), new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda52
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.showGiftOfferSheet();
+            }
+        }).addIf(canSetAsTheme(), R.drawable.msg_colors, LocaleController.getString(R.string.GiftThemesSetIn), new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda53
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.openSetAsTheme();
+            }
+        }).addIf(canTransfer(), R.drawable.menu_feature_transfer, LocaleController.getString(R.string.Gift2TransferOption), new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda54
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.openTransfer();
+            }
+        }).addIf(this.savedStarGift == null && getDialogId() != 0, R.drawable.msg_view_file, LocaleController.getString(R.string.Gift2ViewInProfile), new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda55
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.openInProfile();
+            }
+        }).setDrawScrim(false).setOnTopOfScrim().setDimAlpha(0).translate(0.0f, -AndroidUtilities.dp(2.0f)).show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onMenuPressed$1() {
+        TL_stars$SavedStarGift tL_stars$SavedStarGift = this.savedStarGift;
+        if (tL_stars$SavedStarGift.unsaved) {
+            tL_stars$SavedStarGift.unsaved = false;
+            StarsController.GiftsCollections profileGiftCollectionsList = StarsController.getInstance(this.currentAccount).getProfileGiftCollectionsList(this.dialogId, false);
+            if (profileGiftCollectionsList != null) {
+                TL_stars$SavedStarGift tL_stars$SavedStarGift2 = this.savedStarGift;
+                profileGiftCollectionsList.updateGiftsUnsaved(tL_stars$SavedStarGift2, tL_stars$SavedStarGift2.unsaved);
+            }
+            TL_stars$saveStarGift tL_stars$saveStarGift = new TL_stars$saveStarGift();
+            tL_stars$saveStarGift.stargift = getInputStarGift();
+            tL_stars$saveStarGift.unsave = this.savedStarGift.unsaved;
+            ConnectionsManager.getInstance(this.currentAccount).sendRequest(tL_stars$saveStarGift, null, 64);
+        }
+        TL_stars$SavedStarGift tL_stars$SavedStarGift3 = this.savedStarGift;
+        boolean z = tL_stars$SavedStarGift3.pinned_to_top;
+        if (((StarsController.GiftsList) this.giftsList).togglePinned(tL_stars$SavedStarGift3, !z, false)) {
+            new ProfileGiftsContainer.UnpinSheet(getContext(), this.dialogId, this.savedStarGift, this.resourcesProvider, new Utilities.Callback0Return() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda106
+                @Override // org.telegram.messenger.Utilities.Callback0Return
+                public final Object run() {
+                    return this.f$0.getBulletinFactory();
+                }
+            }).show();
+        } else if (!z) {
+            getBulletinFactory().createSimpleBulletin(R.raw.ic_pin, LocaleController.getString(R.string.Gift2PinnedTitle), LocaleController.getString(R.string.Gift2PinnedSubtitle)).show();
+        } else {
+            getBulletinFactory().createSimpleBulletin(R.raw.ic_unpin, LocaleController.getString(R.string.Gift2Unpinned)).show();
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onMenuPressed$2() {
+        onUpdatePriceClick(null);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onMenuPressed$3(String str) {
+        AndroidUtilities.addToClipboard(str);
+        getBulletinFactory().createCopyLinkBulletin(false).ignoreDetach().show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onMenuPressed$4() {
+        onSharePressed(null);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public void showGiftOfferSheet() {
+        TL_stars$TL_starGiftUnique uniqueGift = getUniqueGift();
+        new GiftOfferSheet(getContext(), this.currentAccount, DialogObject.getPeerDialogId(uniqueGift.owner_id), uniqueGift, this.resourcesProvider, new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda110
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$showGiftOfferSheet$5();
+            }
+        }).show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$showGiftOfferSheet$5() {
+        Runnable runnable = this.closeParentSheet;
+        if (runnable != null) {
+            runnable.run();
+        }
+        lambda$new$0();
+    }
+
+    private boolean canSetAsTheme() {
+        TL_stars$TL_starGiftUnique uniqueGift = getUniqueGift();
+        if (uniqueGift == null || !uniqueGift.theme_available) {
+            return false;
+        }
+        long peerDialogId = DialogObject.getPeerDialogId(uniqueGift.owner_id);
+        long peerDialogId2 = DialogObject.getPeerDialogId(uniqueGift.host_id);
+        return (peerDialogId > 0 && isMineWithActions(this.currentAccount, peerDialogId)) || (peerDialogId2 > 0 && isMineWithActions(this.currentAccount, peerDialogId2));
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public void openSetAsTheme() {
+        lambda$new$0();
+        BaseFragment safeLastFragment = LaunchActivity.getSafeLastFragment();
+        final TL_stars$TL_starGiftUnique uniqueGift = getUniqueGift();
+        if (safeLastFragment == null || uniqueGift == null) {
+            return;
+        }
+        Bundle bundle = new Bundle();
+        bundle.putBoolean("onlySelect", true);
+        bundle.putInt("dialogsType", 4);
+        final DialogsActivity dialogsActivity = new DialogsActivity(bundle);
+        dialogsActivity.setDelegate(new DialogsActivity.DialogsActivityDelegate() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda107
+            @Override // org.telegram.ui.DialogsActivity.DialogsActivityDelegate
+            public final boolean didSelectDialogs(DialogsActivity dialogsActivity2, ArrayList arrayList, CharSequence charSequence, boolean z, boolean z2, int i, TopicsFragment topicsFragment) {
+                return this.f$0.lambda$openSetAsTheme$7(uniqueGift, dialogsActivity, dialogsActivity2, arrayList, charSequence, z, z2, i, topicsFragment);
+            }
+        });
+        safeLastFragment.presentFragment(dialogsActivity);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ boolean lambda$openSetAsTheme$7(final TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique, final DialogsActivity dialogsActivity, DialogsActivity dialogsActivity2, ArrayList arrayList, CharSequence charSequence, boolean z, boolean z2, int i, TopicsFragment topicsFragment) {
+        if (arrayList.isEmpty()) {
+            return false;
+        }
+        final long j = ((MessagesStorage.TopicKey) arrayList.get(0)).dialogId;
+        long giftThemeUser = ChatThemeController.getInstance(this.currentAccount).getGiftThemeUser(tL_stars$TL_starGiftUnique.slug);
+        if (giftThemeUser != 0 && giftThemeUser != j) {
+            AlertsCreator.showGiftThemeApplyConfirm(getContext(), this.resourcesProvider, this.currentAccount, tL_stars$TL_starGiftUnique, giftThemeUser, new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda130
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.lambda$openSetAsTheme$6(j, tL_stars$TL_starGiftUnique, dialogsActivity);
+                }
+            });
+            return true;
+        }
+        ChatThemeController.getInstance(this.currentAccount).setDialogTheme(j, ThemeKey.ofGiftSlug(tL_stars$TL_starGiftUnique.slug));
+        dialogsActivity.presentFragment(ChatActivity.of(j), true);
+        return true;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$openSetAsTheme$6(long j, TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique, DialogsActivity dialogsActivity) {
+        ChatThemeController.getInstance(this.currentAccount).setDialogTheme(j, ThemeKey.ofGiftSlug(tL_stars$TL_starGiftUnique.slug));
+        dialogsActivity.presentFragment(ChatActivity.of(j), true);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public void onWearPressed(View view) {
+        if (UserConfig.getInstance(this.currentAccount).isPremium() && (isWorn(this.currentAccount, getUniqueGift()) || this.shownWearInfo)) {
+            toggleWear();
+            return;
+        }
+        TL_stars$TL_starGiftUnique uniqueGift = getUniqueGift();
+        if (uniqueGift == null) {
+            return;
+        }
+        TLRPC.Peer peer = uniqueGift.owner_id;
+        if (peer == null) {
+            peer = uniqueGift.host_id;
+        }
+        long peerDialogId = DialogObject.getPeerDialogId(peer);
+        this.wearTitle.setText(LocaleController.formatString(R.string.Gift2WearTitle, uniqueGift.title + " #" + LocaleController.formatNumber(uniqueGift.num, ',')));
+        SpannableStringBuilder spannableStringBuilder = new SpannableStringBuilder(LocaleController.getString(R.string.Gift2WearStart));
+        if (!UserConfig.getInstance(this.currentAccount).isPremium()) {
+            spannableStringBuilder.append((CharSequence) " l");
+            if (this.lockSpan == null) {
+                this.lockSpan = new ColoredImageSpan(R.drawable.msg_mini_lock3);
+            }
+            spannableStringBuilder.setSpan(this.lockSpan, spannableStringBuilder.length() - 1, spannableStringBuilder.length(), 33);
+        }
+        this.button.setText(spannableStringBuilder, true);
+        this.button.setSubText(null, true);
+        this.button.setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda87
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view2) {
+                this.f$0.lambda$onWearPressed$8(view2);
+            }
+        });
+        this.topView.setWearPreview(MessagesController.getInstance(this.currentAccount).getUserOrChat(peerDialogId));
+        switchPage(2, true);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onWearPressed$8(View view) {
+        this.shownWearInfo = true;
+        toggleWear();
+    }
+
+    public StarGiftSheet setupWearPage() {
+        TL_stars$TL_starGiftUnique uniqueGift = getUniqueGift();
+        if (uniqueGift == null) {
+            return this;
+        }
+        TLRPC.Peer peer = uniqueGift.owner_id;
+        if (peer == null) {
+            peer = uniqueGift.host_id;
+        }
+        long peerDialogId = DialogObject.getPeerDialogId(peer);
+        this.wearTitle.setText(LocaleController.formatString(R.string.Gift2WearTitle, uniqueGift.title + " #" + LocaleController.formatNumber(uniqueGift.num, ',')));
+        SpannableStringBuilder spannableStringBuilder = new SpannableStringBuilder(LocaleController.getString(R.string.Gift2WearStart));
+        if (peerDialogId == UserConfig.getInstance(this.currentAccount).getClientUserId() && !UserConfig.getInstance(this.currentAccount).isPremium()) {
+            spannableStringBuilder.append((CharSequence) " l");
+            if (this.lockSpan == null) {
+                this.lockSpan = new ColoredImageSpan(R.drawable.msg_mini_lock3);
+            }
+            spannableStringBuilder.setSpan(this.lockSpan, spannableStringBuilder.length() - 1, spannableStringBuilder.length(), 33);
+        }
+        this.button.setText(spannableStringBuilder, true);
+        this.button.setSubText(null, true);
+        this.button.setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda88
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view) {
+                this.f$0.lambda$setupWearPage$9(view);
+            }
+        });
+        this.topView.setWearPreview(MessagesController.getInstance(this.currentAccount).getUserOrChat(peerDialogId));
+        switchPage(2, false);
+        this.onlyWearInfo = true;
+        return this;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$setupWearPage$9(View view) {
+        this.shownWearInfo = true;
+        toggleWear();
+    }
+
+    public static boolean isWorn(int i, TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique) {
+        if (tL_stars$TL_starGiftUnique == null) {
+            return false;
+        }
+        TLRPC.Peer peer = tL_stars$TL_starGiftUnique.owner_id;
+        if (peer == null) {
+            peer = tL_stars$TL_starGiftUnique.host_id;
+        }
+        long peerDialogId = DialogObject.getPeerDialogId(peer);
+        if (peerDialogId == 0) {
+            return false;
+        }
+        if (peerDialogId > 0) {
+            TLRPC.User user = MessagesController.getInstance(i).getUser(Long.valueOf(peerDialogId));
+            if (user == null) {
+                return false;
+            }
+            TLRPC.EmojiStatus emojiStatus = user.emoji_status;
+            return (emojiStatus instanceof TLRPC.TL_emojiStatusCollectible) && ((TLRPC.TL_emojiStatusCollectible) emojiStatus).collectible_id == tL_stars$TL_starGiftUnique.id;
+        }
+        TLRPC.Chat chat = MessagesController.getInstance(i).getChat(Long.valueOf(-peerDialogId));
+        if (chat == null) {
+            return false;
+        }
+        TLRPC.EmojiStatus emojiStatus2 = chat.emoji_status;
+        return (emojiStatus2 instanceof TLRPC.TL_emojiStatusCollectible) && ((TLRPC.TL_emojiStatusCollectible) emojiStatus2).collectible_id == tL_stars$TL_starGiftUnique.id;
+    }
+
+    public void toggleWear() {
+        toggleWear(false);
+    }
+
+    public void toggleWear(boolean z) {
+        TL_stars$TL_starGiftUnique uniqueGift = getUniqueGift();
+        if (uniqueGift == null) {
+            return;
+        }
+        MessagesController.getGlobalMainSettings().edit().putInt("statusgiftpage", 3).apply();
+        boolean zIsWorn = isWorn(this.currentAccount, getUniqueGift());
+        final boolean z2 = !zIsWorn;
+        if (isWorn(this.currentAccount, getUniqueGift())) {
+            MessagesController.getInstance(this.currentAccount).updateEmojiStatus(getDialogId(), new TLRPC.TL_emojiStatusEmpty(), null);
+        } else {
+            final long dialogId = getDialogId();
+            if (dialogId >= 0) {
+                if (!UserConfig.getInstance(this.currentAccount).isPremium()) {
+                    getBulletinFactory().createSimpleBulletinDetail(R.raw.star_premium_2, AndroidUtilities.premiumText(LocaleController.getString(R.string.Gift2ActionWearNeededPremium), new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda115
+                        @Override // java.lang.Runnable
+                        public final void run() {
+                            this.f$0.lambda$toggleWear$10();
+                        }
+                    })).ignoreDetach().show();
+                    return;
+                }
+            } else if (!z) {
+                final MessagesController messagesController = MessagesController.getInstance(this.currentAccount);
+                this.button.setLoading(true);
+                MessagesController.getInstance(this.currentAccount).getBoostsController().getBoostsStats(dialogId, new Consumer() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda116
+                    @Override // com.google.android.exoplayer2.util.Consumer
+                    public final void accept(Object obj) {
+                        this.f$0.lambda$toggleWear$13(messagesController, dialogId, (TL_stories$TL_premium_boostsStatus) obj);
+                    }
+                });
+                return;
+            }
+            TLRPC.TL_inputEmojiStatusCollectible tL_inputEmojiStatusCollectible = new TLRPC.TL_inputEmojiStatusCollectible();
+            tL_inputEmojiStatusCollectible.collectible_id = uniqueGift.id;
+            MessagesController.getInstance(this.currentAccount).updateEmojiStatus(getDialogId(), tL_inputEmojiStatusCollectible, uniqueGift);
+        }
+        this.topView.buttons[1].set(!zIsWorn ? R.drawable.filled_crown_off : R.drawable.filled_crown_on, LocaleController.getString(!zIsWorn ? R.string.Gift2ActionWearOff : R.string.Gift2ActionWear), true);
+        if (this.onlyWearInfo) {
+            lambda$new$0();
+            return;
+        }
+        Runnable runnable = new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda117
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$toggleWear$14(z2);
+            }
+        };
+        if (this.currentPage.is(0)) {
+            runnable.run();
+        } else {
+            switchPage(0, true, runnable);
+        }
+        this.button.setText(LocaleController.getString(R.string.OK), !this.firstSet);
+        this.button.setSubText(null, !this.firstSet);
+        this.button.setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda118
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view) {
+                this.f$0.lambda$toggleWear$15(view);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$toggleWear$10() {
+        new PremiumFeatureBottomSheet(getDummyFragment(), 12, false).show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$toggleWear$13(final MessagesController messagesController, final long j, final TL_stories$TL_premium_boostsStatus tL_stories$TL_premium_boostsStatus) {
+        if (tL_stories$TL_premium_boostsStatus == null || tL_stories$TL_premium_boostsStatus.level >= messagesController.channelEmojiStatusLevelMin) {
+            this.button.setLoading(false);
+            toggleWear(true);
+        } else {
+            messagesController.getBoostsController().userCanBoostChannel(j, tL_stories$TL_premium_boostsStatus, new Consumer() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda147
+                @Override // com.google.android.exoplayer2.util.Consumer
+                public final void accept(Object obj) {
+                    this.f$0.lambda$toggleWear$12(tL_stories$TL_premium_boostsStatus, j, messagesController, (ChannelBoostsController.CanApplyBoost) obj);
+                }
+            });
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$toggleWear$12(TL_stories$TL_premium_boostsStatus tL_stories$TL_premium_boostsStatus, long j, MessagesController messagesController, ChannelBoostsController.CanApplyBoost canApplyBoost) {
+        this.button.setLoading(false);
+        LimitReachedBottomSheet limitReachedBottomSheet = new LimitReachedBottomSheet(getDummyFragment(), getContext(), 26, this.currentAccount, this.resourcesProvider);
+        limitReachedBottomSheet.setCanApplyBoost(canApplyBoost);
+        limitReachedBottomSheet.setBoostsStats(tL_stories$TL_premium_boostsStatus, true);
+        limitReachedBottomSheet.setDialogId(j);
+        final TLRPC.Chat chat = messagesController.getChat(Long.valueOf(-j));
+        if (chat != null) {
+            limitReachedBottomSheet.showStatisticButtonInLink(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda152
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.lambda$toggleWear$11(chat);
+                }
+            });
+        }
+        limitReachedBottomSheet.show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$toggleWear$11(TLRPC.Chat chat) {
+        presentFragment(StatisticActivity.create(chat));
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$toggleWear$14(boolean z) {
+        showHint(AndroidUtilities.replaceTags(LocaleController.formatString(z ? R.string.Gift2ActionWearDone : R.string.Gift2ActionWearOffDone, getGiftName())), this.ownerTextView, true);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$toggleWear$15(View view) {
+        onBackPressed();
+    }
+
+    private BaseFragment getDummyFragment() {
+        return new BaseFragment() { // from class: org.telegram.ui.Stars.StarGiftSheet.5
+            @Override // org.telegram.ui.ActionBar.BaseFragment
+            public int getCurrentAccount() {
+                return this.currentAccount;
+            }
+
+            @Override // org.telegram.ui.ActionBar.BaseFragment
+            public Context getContext() {
+                return StarGiftSheet.this.getContext();
+            }
+
+            @Override // org.telegram.ui.ActionBar.BaseFragment
+            public Activity getParentActivity() {
+                for (Context context = getContext(); context instanceof ContextWrapper; context = ((ContextWrapper) context).getBaseContext()) {
+                    if (context instanceof Activity) {
+                        return (Activity) context;
+                    }
+                }
+                return null;
+            }
+
+            @Override // org.telegram.ui.ActionBar.BaseFragment
+            public Dialog showDialog(Dialog dialog) {
+                dialog.show();
+                return dialog;
+            }
+        };
+    }
+
+    public void onSharePressed(View view) {
+        ShareAlert shareAlert = this.shareAlert;
+        if (shareAlert != null && shareAlert.isShown()) {
+            this.shareAlert.lambda$new$0();
+        }
+        String link = getLink();
+        ChatActivity chatActivity = null;
+        ArrayList arrayList = null;
+        String str = null;
+        boolean z = false;
+        String str2 = null;
+        boolean z2 = false;
+        boolean z3 = false;
+        ShareAlert shareAlert2 = new ShareAlert(getContext(), chatActivity, arrayList, link, str, z, link, str2, z2, z3, true, null, this.resourcesProvider) { // from class: org.telegram.ui.Stars.StarGiftSheet.6
+            {
+                this.includeStoryFromMessage = true;
+            }
+
+            @Override // org.telegram.ui.Components.ShareAlert
+            protected void onShareStory(View view2) {
+                StarGiftSheet.this.repostStory(view2);
+            }
+
+            @Override // org.telegram.ui.Components.ShareAlert
+            protected void onSend(LongSparseArray longSparseArray, int i, TLRPC.TL_forumTopic tL_forumTopic, boolean z4) {
+                if (z4) {
+                    super.onSend(longSparseArray, i, tL_forumTopic, z4);
+                    BulletinFactory bulletinFactory = StarGiftSheet.this.getBulletinFactory();
+                    if (bulletinFactory != null) {
+                        if (longSparseArray.size() == 1) {
+                            long jKeyAt = longSparseArray.keyAt(0);
+                            if (jKeyAt == UserConfig.getInstance(this.currentAccount).clientUserId) {
+                                bulletinFactory.createSimpleBulletin(R.raw.saved_messages, AndroidUtilities.replaceTags(LocaleController.formatString(R.string.LinkSharedToSavedMessages, new Object[0])), 5000).hideAfterBottomSheet(false).ignoreDetach().show();
+                            } else if (jKeyAt < 0) {
+                                bulletinFactory.createSimpleBulletin(R.raw.forward, AndroidUtilities.replaceTags(LocaleController.formatString(R.string.LinkSharedTo, tL_forumTopic != null ? tL_forumTopic.title : MessagesController.getInstance(this.currentAccount).getChat(Long.valueOf(-jKeyAt)).title)), 5000).hideAfterBottomSheet(false).ignoreDetach().show();
+                            } else {
+                                bulletinFactory.createSimpleBulletin(R.raw.forward, AndroidUtilities.replaceTags(LocaleController.formatString(R.string.LinkSharedTo, MessagesController.getInstance(this.currentAccount).getUser(Long.valueOf(jKeyAt)).first_name)), 5000).hideAfterBottomSheet(false).ignoreDetach().show();
+                            }
+                        } else {
+                            bulletinFactory.createSimpleBulletin(R.raw.forward, AndroidUtilities.replaceTags(LocaleController.formatPluralString("LinkSharedToManyChats", longSparseArray.size(), Integer.valueOf(longSparseArray.size())))).hideAfterBottomSheet(false).ignoreDetach().show();
+                        }
+                        try {
+                            this.container.performHapticFeedback(3);
+                        } catch (Exception unused) {
+                        }
+                    }
+                }
+            }
+        };
+        this.shareAlert = shareAlert2;
+        shareAlert2.setDelegate(new ShareAlert.ShareAlertDelegate() { // from class: org.telegram.ui.Stars.StarGiftSheet.7
+            @Override // org.telegram.ui.Components.ShareAlert.ShareAlertDelegate
+            public boolean didCopy() {
+                StarGiftSheet.this.getBulletinFactory().createCopyLinkBulletin(false).ignoreDetach().show();
+                return true;
+            }
+        });
+        this.shareAlert.show();
+    }
+
+    public void onUpdatePriceClick(View view) {
+        final TL_stars$TL_starGiftUnique uniqueGift = getUniqueGift();
+        if (uniqueGift == null) {
+            return;
+        }
+        StarsIntroActivity.showGiftResellPriceSheet(getContext(), this.currentAccount, uniqueGift, null, new Utilities.Callback2() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda83
+            @Override // org.telegram.messenger.Utilities.Callback2
+            public final void run(Object obj, Object obj2) {
+                this.f$0.lambda$onUpdatePriceClick$19(uniqueGift, (AmountUtils$Amount) obj, (Runnable) obj2);
+            }
+        }, this.resourcesProvider);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onUpdatePriceClick$19(final TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique, final AmountUtils$Amount amountUtils$Amount, final Runnable runnable) {
+        TL_stars$StarsAmount tl = amountUtils$Amount.toTl();
+        TL_stars$updateStarGiftPrice tL_stars$updateStarGiftPrice = new TL_stars$updateStarGiftPrice();
+        tL_stars$updateStarGiftPrice.stargift = getInputStarGift();
+        tL_stars$updateStarGiftPrice.resell_amount = tl;
+        ConnectionsManager.getInstance(this.currentAccount).sendRequest(tL_stars$updateStarGiftPrice, new RequestDelegate() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda101
+            @Override // org.telegram.tgnet.RequestDelegate
+            public final void run(TLObject tLObject, TLRPC.TL_error tL_error) {
+                this.f$0.lambda$onUpdatePriceClick$18(tL_stars$TL_starGiftUnique, amountUtils$Amount, runnable, tLObject, tL_error);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onUpdatePriceClick$18(final TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique, final AmountUtils$Amount amountUtils$Amount, final Runnable runnable, TLObject tLObject, final TLRPC.TL_error tL_error) {
+        if (tLObject instanceof TLRPC.Updates) {
+            MessagesController.getInstance(this.currentAccount).processUpdates((TLRPC.Updates) tLObject, false);
+            AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda135
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.lambda$onUpdatePriceClick$16(tL_stars$TL_starGiftUnique, amountUtils$Amount, runnable);
+                }
+            });
+        } else if (tL_error != null) {
+            AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda136
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.lambda$onUpdatePriceClick$17(tL_error, runnable);
+                }
+            });
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onUpdatePriceClick$16(TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique, AmountUtils$Amount amountUtils$Amount, Runnable runnable) {
+        tL_stars$TL_starGiftUnique.flags |= 16;
+        AmountUtils$Currency amountUtils$Currency = amountUtils$Amount.currency;
+        AmountUtils$Currency amountUtils$Currency2 = AmountUtils$Currency.TON;
+        tL_stars$TL_starGiftUnique.resale_ton_only = amountUtils$Currency == amountUtils$Currency2;
+        ArrayList arrayList = new ArrayList();
+        tL_stars$TL_starGiftUnique.resell_amount = arrayList;
+        arrayList.add(amountUtils$Amount.convertTo(AmountUtils$Currency.STARS).toTl());
+        tL_stars$TL_starGiftUnique.resell_amount.add(amountUtils$Amount.convertTo(amountUtils$Currency2).toTl());
+        this.topView.setResellPrice(amountUtils$Amount);
+        Runnable runnable2 = this.onGiftUpdatedListener;
+        if (runnable2 != null) {
+            runnable2.run();
+        }
+        if (runnable != null) {
+            runnable.run();
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onUpdatePriceClick$17(TLRPC.TL_error tL_error, Runnable runnable) {
+        getBulletinFactory().showForError(tL_error);
+        if (runnable != null) {
+            runnable.run();
+        }
+    }
+
+    public void onResellPressed(View view) {
+        if (view.getAlpha() < 0.99f) {
+            cantWithBlockchainGiftAlert(1);
+            return;
+        }
+        final TL_stars$TL_starGiftUnique uniqueGift = getUniqueGift();
+        if (uniqueGift == null) {
+            return;
+        }
+        if (uniqueGift.resell_amount != null) {
+            new AlertDialog.Builder(getContext(), this.resourcesProvider).setTitle(LocaleController.formatString(R.string.Gift2UnlistTitle, getGiftName())).setMessage(LocaleController.getString(R.string.Gift2UnlistText)).setPositiveButton(LocaleController.getString(R.string.Gift2ActionUnlist), new AlertDialog.OnButtonClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda57
+                @Override // org.telegram.ui.ActionBar.AlertDialog.OnButtonClickListener
+                public final void onClick(AlertDialog alertDialog, int i) {
+                    this.f$0.lambda$onResellPressed$24(uniqueGift, alertDialog, i);
+                }
+            }).setNegativeButton(LocaleController.getString(R.string.Cancel), new AlertDialog.OnButtonClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda58
+                @Override // org.telegram.ui.ActionBar.AlertDialog.OnButtonClickListener
+                public final void onClick(AlertDialog alertDialog, int i) {
+                    StarGiftSheet.lambda$onResellPressed$25(alertDialog, i);
+                }
+            }).show();
+        } else if (canResellAt() > ConnectionsManager.getInstance(this.currentAccount).getCurrentTime()) {
+            showTimeoutAlertAt(getContext(), true, canResellAt());
+        } else {
+            StarsIntroActivity.showGiftResellPriceSheet(getContext(), this.currentAccount, new Utilities.Callback2() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda59
+                @Override // org.telegram.messenger.Utilities.Callback2
+                public final void run(Object obj, Object obj2) {
+                    this.f$0.lambda$onResellPressed$30(uniqueGift, (AmountUtils$Amount) obj, (Runnable) obj2);
+                }
+            }, this.resourcesProvider);
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onResellPressed$24(final TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique, AlertDialog alertDialog, int i) {
+        final Browser.Progress progressMakeButtonLoading = alertDialog.makeButtonLoading(-1);
+        progressMakeButtonLoading.init();
+        TL_stars$updateStarGiftPrice tL_stars$updateStarGiftPrice = new TL_stars$updateStarGiftPrice();
+        tL_stars$updateStarGiftPrice.stargift = getInputStarGift();
+        tL_stars$updateStarGiftPrice.resell_amount = TL_stars$StarsAmount.ofStars(0L);
+        ConnectionsManager.getInstance(this.currentAccount).sendRequest(tL_stars$updateStarGiftPrice, new RequestDelegate() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda92
+            @Override // org.telegram.tgnet.RequestDelegate
+            public final void run(TLObject tLObject, TLRPC.TL_error tL_error) {
+                this.f$0.lambda$onResellPressed$23(progressMakeButtonLoading, tL_stars$TL_starGiftUnique, tLObject, tL_error);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onResellPressed$23(final Browser.Progress progress, final TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique, TLObject tLObject, final TLRPC.TL_error tL_error) {
+        if (tLObject instanceof TLRPC.Updates) {
+            MessagesController.getInstance(this.currentAccount).processUpdates((TLRPC.Updates) tLObject, false);
+            AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda127
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.lambda$onResellPressed$20(progress, tL_stars$TL_starGiftUnique);
+                }
+            });
+        } else if (tL_error != null && tL_error.text.startsWith("STARGIFT_RESELL_TOO_EARLY_")) {
+            final long j = Long.parseLong(tL_error.text.substring(26));
+            AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda128
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.lambda$onResellPressed$21(progress, j);
+                }
+            });
+        } else if (tL_error != null) {
+            AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda129
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.lambda$onResellPressed$22(progress, tL_error);
+                }
+            });
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onResellPressed$20(Browser.Progress progress, TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique) {
+        progress.end();
+        tL_stars$TL_starGiftUnique.flags &= -17;
+        tL_stars$TL_starGiftUnique.resale_ton_only = false;
+        tL_stars$TL_starGiftUnique.resell_amount = null;
+        this.topView.setResellPrice(AmountUtils$Amount.fromNano(0L, AmountUtils$Currency.STARS));
+        Runnable runnable = this.onGiftUpdatedListener;
+        if (runnable != null) {
+            runnable.run();
+        }
+        getBulletinFactory().createSimpleBulletin(R.raw.contact_check, LocaleController.formatString(R.string.Gift2ResaleDisable, getGiftName())).show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onResellPressed$21(Browser.Progress progress, long j) {
+        progress.end();
+        showTimeoutAlert(getContext(), true, (int) j);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onResellPressed$22(Browser.Progress progress, TLRPC.TL_error tL_error) {
+        progress.end();
+        getBulletinFactory().showForError(tL_error);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onResellPressed$30(final TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique, final AmountUtils$Amount amountUtils$Amount, final Runnable runnable) {
+        TL_stars$StarsAmount tl = amountUtils$Amount.toTl();
+        TL_stars$updateStarGiftPrice tL_stars$updateStarGiftPrice = new TL_stars$updateStarGiftPrice();
+        tL_stars$updateStarGiftPrice.stargift = getInputStarGift();
+        tL_stars$updateStarGiftPrice.resell_amount = tl;
+        ConnectionsManager.getInstance(this.currentAccount).sendRequest(tL_stars$updateStarGiftPrice, new RequestDelegate() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda114
+            @Override // org.telegram.tgnet.RequestDelegate
+            public final void run(TLObject tLObject, TLRPC.TL_error tL_error) {
+                this.f$0.lambda$onResellPressed$29(tL_stars$TL_starGiftUnique, amountUtils$Amount, runnable, tLObject, tL_error);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onResellPressed$29(final TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique, final AmountUtils$Amount amountUtils$Amount, final Runnable runnable, TLObject tLObject, final TLRPC.TL_error tL_error) {
+        if (tLObject instanceof TLRPC.Updates) {
+            MessagesController.getInstance(this.currentAccount).processUpdates((TLRPC.Updates) tLObject, false);
+            AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda137
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.lambda$onResellPressed$26(tL_stars$TL_starGiftUnique, amountUtils$Amount, runnable);
+                }
+            });
+        } else if (tL_error != null && tL_error.text.startsWith("STARGIFT_RESELL_TOO_EARLY_")) {
+            final long j = Long.parseLong(tL_error.text.substring(26));
+            AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda138
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.lambda$onResellPressed$27(j, runnable);
+                }
+            });
+        } else if (tL_error != null) {
+            AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda139
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.lambda$onResellPressed$28(tL_error, runnable);
+                }
+            });
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onResellPressed$26(TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique, AmountUtils$Amount amountUtils$Amount, Runnable runnable) {
+        tL_stars$TL_starGiftUnique.flags |= 16;
+        AmountUtils$Currency amountUtils$Currency = amountUtils$Amount.currency;
+        AmountUtils$Currency amountUtils$Currency2 = AmountUtils$Currency.TON;
+        tL_stars$TL_starGiftUnique.resale_ton_only = amountUtils$Currency == amountUtils$Currency2;
+        ArrayList arrayList = new ArrayList();
+        tL_stars$TL_starGiftUnique.resell_amount = arrayList;
+        arrayList.add(amountUtils$Amount.convertTo(AmountUtils$Currency.STARS).toTl());
+        tL_stars$TL_starGiftUnique.resell_amount.add(amountUtils$Amount.convertTo(amountUtils$Currency2).toTl());
+        this.topView.setResellPrice(amountUtils$Amount);
+        Runnable runnable2 = this.onGiftUpdatedListener;
+        if (runnable2 != null) {
+            runnable2.run();
+        }
+        if (runnable != null) {
+            runnable.run();
+        }
+        getBulletinFactory().createSimpleBulletin(R.raw.contact_check, LocaleController.formatString(R.string.Gift2ResaleEnable, getGiftName())).show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onResellPressed$27(long j, Runnable runnable) {
+        showTimeoutAlert(getContext(), true, (int) j);
+        if (runnable != null) {
+            runnable.run();
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onResellPressed$28(TLRPC.TL_error tL_error, Runnable runnable) {
+        getBulletinFactory().showForError(tL_error);
+        if (runnable != null) {
+            runnable.run();
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public void repostStory(final View view) {
+        LaunchActivity launchActivity = LaunchActivity.instance;
+        if (launchActivity == null) {
+            return;
+        }
+        StoryRecorder.SourceView sourceViewFromShareCell = view instanceof ShareDialogCell ? StoryRecorder.SourceView.fromShareCell((ShareDialogCell) view) : null;
+        ArrayList arrayList = new ArrayList();
+        MessageObject messageObject = this.messageObject;
+        if (messageObject != null) {
+            arrayList.add(messageObject);
+        } else {
+            if (!(getGift() instanceof TL_stars$TL_starGiftUnique)) {
+                return;
+            }
+            long clientUserId = UserConfig.getInstance(this.currentAccount).getClientUserId();
+            TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique = (TL_stars$TL_starGiftUnique) getGift();
+            TLRPC.TL_messageService tL_messageService = new TLRPC.TL_messageService();
+            tL_messageService.peer_id = MessagesController.getInstance(this.currentAccount).getPeer(clientUserId);
+            tL_messageService.from_id = MessagesController.getInstance(this.currentAccount).getPeer(clientUserId);
+            tL_messageService.date = ConnectionsManager.getInstance(this.currentAccount).getCurrentTime();
+            TLRPC.TL_messageActionStarGiftUnique tL_messageActionStarGiftUnique = new TLRPC.TL_messageActionStarGiftUnique();
+            tL_messageActionStarGiftUnique.gift = tL_stars$TL_starGiftUnique;
+            tL_messageActionStarGiftUnique.upgrade = true;
+            tL_messageService.action = tL_messageActionStarGiftUnique;
+            MessageObject messageObject2 = new MessageObject(this.currentAccount, tL_messageService, false, false);
+            messageObject2.setType();
+            arrayList.add(messageObject2);
+        }
+        final StoryRecorder storyRecorder = StoryRecorder.getInstance(launchActivity, this.currentAccount);
+        storyRecorder.setOnPrepareCloseListener(new Utilities.Callback4() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda119
+            @Override // org.telegram.messenger.Utilities.Callback4
+            public final void run(Object obj, Object obj2, Object obj3, Object obj4) {
+                this.f$0.lambda$repostStory$32(storyRecorder, view, (Long) obj, (Runnable) obj2, (Boolean) obj3, (Long) obj4);
+            }
+        });
+        storyRecorder.openRepost(sourceViewFromShareCell, StoryEntry.repostMessage(arrayList));
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$repostStory$32(StoryRecorder storyRecorder, View view, Long l, Runnable runnable, Boolean bool, final Long l2) {
+        boolean zBooleanValue = bool.booleanValue();
+        StoryRecorder.SourceView sourceViewFromShareCell = null;
+        if (zBooleanValue) {
+            AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda144
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.lambda$repostStory$31(l2);
+                }
+            });
+            storyRecorder.replaceSourceView(null);
+            ShareAlert shareAlert = this.shareAlert;
+            if (shareAlert != null) {
+                shareAlert.lambda$new$0();
+                this.shareAlert = null;
+            }
+        } else {
+            if ((view instanceof ShareDialogCell) && view.isAttachedToWindow()) {
+                sourceViewFromShareCell = StoryRecorder.SourceView.fromShareCell((ShareDialogCell) view);
+            }
+            storyRecorder.replaceSourceView(sourceViewFromShareCell);
+        }
+        AndroidUtilities.runOnUIThread(runnable);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$repostStory$31(Long l) {
+        String str;
+        String string;
+        TLRPC.Chat chat;
+        if (l.longValue() < 0 && (chat = MessagesController.getInstance(this.currentAccount).getChat(Long.valueOf(-l.longValue()))) != null) {
+            str = chat.title;
+        } else {
+            str = "";
+        }
+        BulletinFactory bulletinFactory = getBulletinFactory();
+        int i = R.raw.contact_check;
+        if (TextUtils.isEmpty(str)) {
+            string = LocaleController.getString(R.string.GiftRepostedToProfile);
+        } else {
+            string = LocaleController.formatString(R.string.GiftRepostedToChannelProfile, str);
+        }
+        bulletinFactory.createSimpleBulletin(i, AndroidUtilities.replaceTags(string)).ignoreDetach().show();
+    }
+
+    private void showTimeoutAlertAt(Context context, boolean z, int i) {
+        showTimeoutAlert(context, z, i - ConnectionsManager.getInstance(this.currentAccount).getCurrentTime());
+    }
+
+    private void showTimeoutAlert(Context context, boolean z, int i) {
+        LinearLayout linearLayout = new LinearLayout(context);
+        linearLayout.setOrientation(1);
+        FrameLayout frameLayout = new FrameLayout(context);
+        frameLayout.setBackground(Theme.createCircleDrawable(AndroidUtilities.dp(64.0f), Theme.getColor(Theme.key_featuredStickers_addButton, this.resourcesProvider)));
+        linearLayout.addView(frameLayout, LayoutHelper.createLinear(64, 64, 49, 0, 6, 0, 0));
+        RLottieImageView rLottieImageView = new RLottieImageView(context);
+        rLottieImageView.setScaleType(ImageView.ScaleType.CENTER);
+        rLottieImageView.setAnimation(R.raw.timer_3, 42, 42);
+        frameLayout.addView(rLottieImageView, LayoutHelper.createLinear(64, 64, 17));
+        rLottieImageView.playAnimation();
+        TextView textViewMakeTextView = TextHelper.makeTextView(context, 20.0f, Theme.key_windowBackgroundWhiteBlackText, true);
+        textViewMakeTextView.setGravity(17);
+        textViewMakeTextView.setText(LocaleController.getString(z ? R.string.Gift2ResellTimeoutTitle : R.string.Gift2TransferTimeoutTitle));
+        linearLayout.addView(textViewMakeTextView, LayoutHelper.createLinear(-1, -2, 48, 24, 14, 24, 0));
+        TextView textViewMakeTextView2 = TextHelper.makeTextView(context, 14.0f, Theme.key_windowBackgroundWhiteGrayText8, false);
+        textViewMakeTextView2.setGravity(17);
+        textViewMakeTextView2.setText(LocaleController.formatString(z ? R.string.Gift2ResellTimeout : R.string.Gift2TransferTimeout, LocaleController.formatTTLString(Math.max(10, i))));
+        linearLayout.addView(textViewMakeTextView2, LayoutHelper.createLinear(-1, -2, 48, 24, 6, 24, 6));
+        new AlertDialog.Builder(context, this.resourcesProvider).setView(linearLayout).setPositiveButton(LocaleController.getString(R.string.OK), null).show();
+    }
+
+    @Override // org.telegram.ui.Components.BottomSheetWithRecyclerListView
+    protected int getActionBarProgressHeight() {
+        return AndroidUtilities.dp(12.0f);
+    }
+
+    private class ContainerView extends FrameLayout {
+        private final Paint backgroundPaint;
+        private float dimAlpha;
+        private final Path path;
+        private final RectF rect;
+
+        public ContainerView(Context context) {
+            super(context);
+            this.rect = new RectF();
+            this.backgroundPaint = new Paint(1);
+            this.path = new Path();
+            this.dimAlpha = 0.0f;
+            setWillNotDraw(false);
+            setClipChildren(false);
+            setClipToPadding(false);
+        }
+
+        @Override // android.view.ViewGroup, android.view.View
+        public boolean dispatchTouchEvent(MotionEvent motionEvent) {
+            if (motionEvent.getAction() == 0 && motionEvent.getY() < top() && ((BottomSheet) StarGiftSheet.this).containerView.isAttachedToWindow()) {
+                StarGiftSheet.this.lambda$new$0();
+                return true;
+            }
+            return super.dispatchTouchEvent(motionEvent);
+        }
+
+        @Override // android.view.ViewGroup, android.view.View
+        protected void dispatchDraw(Canvas canvas) {
+            StarGiftSheet.this.preDrawInternal(canvas, this);
+            canvas.save();
+            float pVar = top();
+            float fDp = AndroidUtilities.dp(12.0f);
+            this.rect.set(((BottomSheet) StarGiftSheet.this).backgroundPaddingLeft, pVar, getWidth() - ((BottomSheet) StarGiftSheet.this).backgroundPaddingLeft, getHeight() + fDp);
+            this.backgroundPaint.setColor(StarGiftSheet.this.getThemedColor(Theme.key_dialogBackground));
+            this.path.rewind();
+            this.path.addRoundRect(this.rect, fDp, fDp, Path.Direction.CW);
+            canvas.drawPath(this.path, this.backgroundPaint);
+            super.dispatchDraw(canvas);
+            float f = this.dimAlpha;
+            if (f != 0.0f) {
+                canvas.drawColor(Theme.multAlpha(-16777216, f));
+            }
+            updateTranslations();
+            canvas.restore();
+            drawView(canvas, ((BottomSheetWithRecyclerListView) StarGiftSheet.this).actionBar);
+            StarGiftSheet.this.postDrawInternal(canvas, this);
+        }
+
+        private void drawView(Canvas canvas, View view) {
+            if (view == null || view.getVisibility() != 0 || view.getAlpha() <= 0.0f) {
+                return;
+            }
+            if (view.getAlpha() < 1.0f) {
+                canvas.saveLayerAlpha(view.getX(), view.getY(), view.getX() + view.getMeasuredWidth(), view.getY() + view.getMeasuredHeight(), (int) (((BottomSheetWithRecyclerListView) StarGiftSheet.this).actionBar.getAlpha() * 255.0f), 31);
+            } else {
+                canvas.save();
+                canvas.clipRect(view.getX(), view.getY(), view.getX() + view.getMeasuredWidth(), view.getY() + ((BottomSheetWithRecyclerListView) StarGiftSheet.this).actionBar.getMeasuredHeight());
+            }
+            canvas.translate(view.getX(), view.getY());
+            view.draw(canvas);
+            canvas.restore();
+        }
+
+        @Override // android.view.ViewGroup
+        protected boolean drawChild(Canvas canvas, View view, long j) {
+            if (view == ((BottomSheetWithRecyclerListView) StarGiftSheet.this).actionBar) {
+                return false;
+            }
+            if (view != StarGiftSheet.this.actionView) {
+                canvas.save();
+                canvas.clipPath(this.path);
+                boolean zDrawChild = super.drawChild(canvas, view, j);
+                canvas.restore();
+                return zDrawChild;
+            }
+            return super.drawChild(canvas, view, j);
+        }
+
+        @Override // android.widget.FrameLayout, android.view.ViewGroup, android.view.View
+        protected void onLayout(boolean z, int i, int i2, int i3, int i4) {
+            super.onLayout(z, i, i2, i3, i4);
+            StarGiftSheet starGiftSheet = StarGiftSheet.this;
+            Adapter adapter = starGiftSheet.adapter;
+            if (adapter != null) {
+                adapter.setHeights(starGiftSheet.topView.getFinalHeight(), StarGiftSheet.this.getBottomView().getMeasuredHeight() + ((StarGiftSheet.this.currentPage.to(1) && StarGiftSheet.this.underButtonContainer.getVisibility() == 0) ? StarGiftSheet.this.underButtonContainer.getMeasuredHeight() : 0));
+            }
+            StarGiftSheet.this.onSwitchedPage();
+        }
+
+        public void updateTranslations() {
+            float pVar = top();
+            StarGiftSheet.this.actionView.setTranslationY(pVar - r1.getHeight());
+            float fClamp01 = Utilities.clamp01(AndroidUtilities.ilerp(pVar - StarGiftSheet.this.actionView.getHeight(), 0.0f, AndroidUtilities.dp(32.0f)));
+            StarGiftSheet starGiftSheet = StarGiftSheet.this;
+            starGiftSheet.actionView.setAlpha(starGiftSheet.currentPage.at(0) * fClamp01);
+            StarGiftSheet.this.actionView.setScaleX(AndroidUtilities.lerp(0.5f, 1.0f, fClamp01));
+            StarGiftSheet.this.actionView.setScaleY(AndroidUtilities.lerp(0.5f, 1.0f, fClamp01));
+            StarGiftSheet.this.topView.setTranslationY(pVar);
+            StarGiftSheet starGiftSheet2 = StarGiftSheet.this;
+            starGiftSheet2.infoLayout.setTranslationY(starGiftSheet2.topView.getRealHeight() + pVar);
+            StarGiftSheet starGiftSheet3 = StarGiftSheet.this;
+            starGiftSheet3.upgradeLayout.setTranslationY(starGiftSheet3.topView.getRealHeight() + pVar);
+            StarGiftSheet starGiftSheet4 = StarGiftSheet.this;
+            starGiftSheet4.wearLayout.setTranslationY(pVar + starGiftSheet4.topView.getRealHeight());
+            FrameLayout frameLayout = StarGiftSheet.this.topBulletinContainer;
+            if (frameLayout != null) {
+                frameLayout.setTranslationY((getTranslationY() - height()) - AndroidUtilities.navigationBarHeight);
+            }
+            StarGiftSheet starGiftSheet5 = StarGiftSheet.this;
+            AndroidUtilities.updateViewVisibilityAnimated(starGiftSheet5.buttonShadow, ((BottomSheetWithRecyclerListView) starGiftSheet5).recyclerListView.canScrollVertically(1));
+        }
+
+        @Override // android.view.View
+        public void setTranslationY(float f) {
+            super.setTranslationY(f);
+            FrameLayout frameLayout = StarGiftSheet.this.topBulletinContainer;
+            if (frameLayout != null) {
+                frameLayout.setTranslationY((getTranslationY() - height()) - AndroidUtilities.navigationBarHeight);
+            }
+        }
+
+        public float height() {
+            return StarGiftSheet.this.topView.getRealHeight() + 0.0f + (StarGiftSheet.this.currentPage.at(0) * StarGiftSheet.this.infoLayout.getMeasuredHeight()) + (StarGiftSheet.this.currentPage.at(1) * StarGiftSheet.this.upgradeLayout.getMeasuredHeight()) + (StarGiftSheet.this.currentPage.at(2) * StarGiftSheet.this.wearLayout.getMeasuredHeight());
+        }
+
+        public float top() {
+            PageTransition pageTransition;
+            float fMax = Math.max(0.0f, getHeight() - height());
+            int childCount = ((BottomSheetWithRecyclerListView) StarGiftSheet.this).recyclerListView.getChildCount() - 1;
+            while (true) {
+                if (childCount < 0) {
+                    break;
+                }
+                View childAt = ((BottomSheetWithRecyclerListView) StarGiftSheet.this).recyclerListView.getChildAt(childCount);
+                int childAdapterPosition = ((BottomSheetWithRecyclerListView) StarGiftSheet.this).recyclerListView.getChildAdapterPosition(childAt);
+                if (childAdapterPosition >= 0) {
+                    if (childAdapterPosition == 2) {
+                        fMax = childAt.getTop() + childAt.getTranslationY() + childAt.getHeight();
+                        break;
+                    }
+                    if (childAdapterPosition == 1) {
+                        fMax = childAt.getY();
+                        break;
+                    }
+                    if (childAdapterPosition == 0) {
+                        fMax = childAt.getY() - StarGiftSheet.this.topView.getRealHeight();
+                        break;
+                    }
+                }
+                childCount--;
+            }
+            StarGiftSheet starGiftSheet = StarGiftSheet.this;
+            Float f = starGiftSheet.lastTop;
+            return (f == null || (pageTransition = starGiftSheet.currentPage) == null || pageTransition.progress >= 1.0f) ? fMax : AndroidUtilities.lerp(f.floatValue(), fMax, StarGiftSheet.this.currentPage.progress);
+        }
+
+        @Override // android.widget.FrameLayout, android.view.View
+        protected void onMeasure(int i, int i2) {
+            int size = View.MeasureSpec.getSize(i2);
+            ((BottomSheetWithRecyclerListView) StarGiftSheet.this).contentHeight = size;
+            int size2 = View.MeasureSpec.getSize(i);
+            int measuredHeight = 0;
+            for (int i3 = 0; i3 < getChildCount(); i3++) {
+                View childAt = getChildAt(i3);
+                if (!(childAt instanceof HintView2)) {
+                    if (childAt == ((BottomSheetWithRecyclerListView) StarGiftSheet.this).recyclerListView) {
+                        childAt.measure(i, View.MeasureSpec.makeMeasureSpec(size, TLObject.FLAG_30));
+                    } else {
+                        childAt.measure(i, View.MeasureSpec.makeMeasureSpec(9999, Integer.MIN_VALUE));
+                    }
+                } else {
+                    childAt.measure(i, View.MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(100.0f), TLObject.FLAG_30));
+                }
+            }
+            setMeasuredDimension(size2, size);
+            StarGiftSheet starGiftSheet = StarGiftSheet.this;
+            Adapter adapter = starGiftSheet.adapter;
+            if (adapter != null) {
+                int finalHeight = starGiftSheet.topView.getFinalHeight();
+                int measuredHeight2 = StarGiftSheet.this.getBottomView().getMeasuredHeight();
+                if (StarGiftSheet.this.currentPage.to(1) && StarGiftSheet.this.underButtonContainer.getVisibility() == 0) {
+                    measuredHeight = StarGiftSheet.this.underButtonContainer.getMeasuredHeight();
+                }
+                adapter.setHeights(finalHeight, measuredHeight2 + measuredHeight);
+            }
+        }
+    }
+
+    private static class StickersRollView extends View {
+        private Roller.Sticker a;
+        private boolean aIsFinish;
+        private float aT;
+        private Roller.Sticker b;
+        private boolean bIsFinish;
+        private float bT;
+        private Roller.Background bgA;
+        private boolean bgAIsFinish;
+        private float bgAT;
+        private Roller.Background bgB;
+        private boolean bgBIsFinish;
+        private float bgBT;
+        private Roller.Background bgC;
+        private boolean bgCIsFinish;
+        private float bgCT;
+        private Roller.Sticker c;
+        private boolean cIsFinish;
+        private float cT;
+        private final Camera camera;
+        private final GradientClip clip;
+        private int lastBlurRx;
+        private final RectF rect;
+        private final Theme.ResourcesProvider resourcesProvider;
+
+        public StickersRollView(Context context, Theme.ResourcesProvider resourcesProvider) {
+            super(context);
+            this.lastBlurRx = 0;
+            this.camera = new Camera();
+            this.clip = new GradientClip();
+            this.rect = new RectF();
+            this.resourcesProvider = resourcesProvider;
+        }
+
+        @Override // android.view.View
+        protected void dispatchDraw(Canvas canvas) {
+            drawSticker(canvas, this.a, this.aT, this.aIsFinish);
+            drawSticker(canvas, this.b, this.bT, this.bIsFinish);
+            drawSticker(canvas, this.c, this.cT, this.cIsFinish);
+        }
+
+        public void resetDrawing() {
+            boolean z = (this.a == null && this.b == null && this.c == null && this.bgA == null && this.bgB == null && this.bgC == null) ? false : true;
+            this.c = null;
+            this.b = null;
+            this.a = null;
+            this.cT = 0.0f;
+            this.bT = 0.0f;
+            this.aT = 0.0f;
+            this.cIsFinish = false;
+            this.bIsFinish = false;
+            this.aIsFinish = false;
+            this.bgC = null;
+            this.bgB = null;
+            this.bgA = null;
+            this.bgCT = 0.0f;
+            this.bgBT = 0.0f;
+            this.bgAT = 0.0f;
+            this.bgCIsFinish = false;
+            this.bgBIsFinish = false;
+            this.bgAIsFinish = false;
+            if (z) {
+                invalidate();
+            }
+        }
+
+        public void setDrawing(Roller.Sticker sticker, float f, boolean z, Roller.Sticker sticker2, float f2, boolean z2, Roller.Sticker sticker3, float f3, boolean z3, Roller.Background background, float f4, boolean z4, Roller.Background background2, float f5, boolean z5, Roller.Background background3, float f6, boolean z6) {
+            this.a = sticker;
+            this.b = sticker2;
+            this.c = sticker3;
+            this.aT = f;
+            this.bT = f2;
+            this.cT = f3;
+            this.aIsFinish = z;
+            this.bIsFinish = z2;
+            this.cIsFinish = z3;
+            this.bgA = background;
+            this.bgB = background2;
+            this.bgC = background3;
+            this.bgAT = f4;
+            this.bgBT = f5;
+            this.bgCT = f6;
+            this.bgAIsFinish = z4;
+            this.bgBIsFinish = z5;
+            this.bgCIsFinish = z6;
+            invalidate();
+        }
+
+        public boolean hasBackgrounds() {
+            return (this.bgA == null && this.bgB == null && this.bgC == null) ? false : true;
+        }
+
+        private void drawSticker(Canvas canvas, Roller.Sticker sticker, float f, boolean z) {
+            if (sticker == null) {
+                return;
+            }
+            float fMax = z ? Math.max(0.5f, f) : f;
+            float imageX = sticker.imageReceiver.getImageX();
+            float imageY = sticker.imageReceiver.getImageY();
+            float imageWidth = sticker.imageReceiver.getImageWidth();
+            float imageHeight = sticker.imageReceiver.getImageHeight();
+            float alpha = sticker.imageReceiver.getAlpha();
+            float f2 = (fMax - 0.5f) / 1.5f;
+            float fClamp01 = Utilities.clamp01(1.0f - Math.abs(f2));
+            float width = (getWidth() / 2.0f) - (AndroidUtilities.dp(220.0f) * f2);
+            float fDp = AndroidUtilities.dp(80.0f);
+            float fLerp = AndroidUtilities.lerp(0.85f, 1.0f, fClamp01);
+            float fDp2 = AndroidUtilities.dp(160.0f);
+            canvas.save();
+            float f3 = ((fDp2 / 2.0f) * f2) + width;
+            canvas.translate(f3, fDp);
+            this.camera.save();
+            this.camera.rotateY(f2 * (-30.0f));
+            this.camera.applyToCanvas(canvas);
+            this.camera.restore();
+            canvas.translate(-f3, -fDp);
+            float f4 = fDp2 * fLerp;
+            float f5 = f4 / 2.0f;
+            sticker.imageReceiver.setImageCoords(width - f5, fDp - f5, f4, f4);
+            sticker.imageReceiver.setAlpha(fClamp01);
+            sticker.imageReceiver.draw(canvas);
+            sticker.imageReceiver.setImageCoords(imageX, imageY, imageWidth, imageHeight);
+            sticker.imageReceiver.setAlpha(alpha);
+            canvas.restore();
+        }
+
+        private void drawBackground(Canvas canvas, Roller.Background background, float f, float f2, float f3, int[] iArr, int[] iArr2, int[] iArr3) {
+            if (background == null || background.backgroundPaint == null) {
+                return;
+            }
+            float f4 = (f - 0.5f) / 1.5f;
+            float fClamp01 = Utilities.clamp01(1.0f - Math.abs(f4));
+            float fMax = Math.max(0.8f * f2, AndroidUtilities.dp(180.0f));
+            float f5 = (f2 / 2.0f) - ((f4 * fMax) * 1.8f);
+            float fMin = Math.min(AndroidUtilities.dp(176.0f), f3) / 2.0f;
+            float f6 = f5 - fMax;
+            float f7 = f5 + fMax;
+            canvas.saveLayerAlpha(f6, 0.0f, f7, f3, KotlinVersion.MAX_COMPONENT_VALUE, 31);
+            background.backgroundMatrix.reset();
+            background.backgroundMatrix.postTranslate(f5, fMin);
+            background.backgroundGradient.setLocalMatrix(background.backgroundMatrix);
+            background.backgroundPaint.setAlpha((int) (255.0f * fClamp01));
+            canvas.drawRect(f6, 0.0f, f7, f3, background.backgroundPaint);
+            canvas.save();
+            float fDp = AndroidUtilities.dp(90.0f);
+            this.rect.set(f6, 0.0f, f6 + fDp, f3);
+            this.clip.draw(canvas, this.rect, 0, 1.0f);
+            this.rect.set(f7 - fDp, 0.0f, f7, f3);
+            this.clip.draw(canvas, this.rect, 2, 1.0f);
+            canvas.restore();
+            canvas.restore();
+            for (int i = 0; i < iArr.length; i++) {
+                float width = i * (getWidth() / (iArr.length - 1));
+                iArr[i] = Theme.blendOver(iArr[i], Theme.multAlpha(background.textColor, ((width < f6 || width > f7) ? 0.0f : Math.min(Utilities.clamp01((width - f6) / fMax), Utilities.clamp01(1.0f - ((width - (f7 - fMax)) / fMax)))) * fClamp01));
+            }
+            for (int i2 = 0; i2 < iArr2.length; i2++) {
+                float width2 = i2 * (getWidth() / (iArr2.length - 1));
+                iArr2[i2] = Theme.blendOver(iArr2[i2], Theme.multAlpha(background.backgroundColor, ((width2 < f6 || width2 > f7) ? 0.0f : Math.min(Utilities.clamp01((width2 - f6) / fMax), Utilities.clamp01(1.0f - ((width2 - (f7 - fMax)) / fMax)))) * fClamp01));
+            }
+            for (int i3 = 0; i3 < iArr3.length; i3++) {
+                float width3 = i3 * (getWidth() / (iArr2.length - 1));
+                iArr3[i3] = Theme.blendOver(iArr3[i3], Theme.multAlpha(background.patternColor, ((width3 < f6 || width3 > f7) ? 0.0f : Math.min(Utilities.clamp01((width3 - f6) / fMax), Utilities.clamp01(1.0f - ((width3 - (f7 - fMax)) / fMax)))) * fClamp01));
+            }
+        }
+
+        public void drawBackgrounds(Canvas canvas, float f, float f2, int[] iArr, int[] iArr2, int[] iArr3) {
+            drawBackground(canvas, this.bgA, this.bgAT, f, f2, iArr, iArr2, iArr3);
+            drawBackground(canvas, this.bgB, this.bgBT, f, f2, iArr, iArr2, iArr3);
+            drawBackground(canvas, this.bgC, this.bgCT, f, f2, iArr, iArr2, iArr3);
+        }
+    }
+
+    public static class TopView extends FrameLayout {
+        private boolean attached;
+        private BackupImageView avatarView;
+        protected final TL_stars$starGiftAttributeBackdrop[] backdrop;
+        private BagRandomizer backdrops;
+        protected final int[] backgroundColors;
+        private final RadialGradient[] backgroundGradient;
+        private final Matrix[] backgroundMatrix;
+        private final Paint[] backgroundPaint;
+        public final Button[] buttons;
+        private final LinearLayout buttonsLayout;
+        private final Runnable checkToRotateRunnable;
+        private final ImageView closeView;
+        private final TextView collectionReleasedView;
+        private int collectionReleasedViewColor;
+        private int currentImageIndex;
+        private PageTransition currentPage;
+        private boolean hasLink;
+        private boolean hasResellPrice;
+        public final FrameLayout imageLayout;
+        private final BackupImageView[] imageView;
+        private final TL_stars$starGiftAttributeModel[] imageViewAttributes;
+        private final StickersRollView imagesRollView;
+        private final LinearLayout[] layout;
+        private final FrameLayout.LayoutParams[] layoutLayoutParams;
+        private BagRandomizer models;
+        private View.OnClickListener onResellClick;
+        private View.OnClickListener onShareClick;
+        private View.OnClickListener onUpdatePriceClick;
+        private final ImageView optionsView;
+        private StarsReactionsSheet.Particles particles;
+        private final RectF particlesBounds;
+        private final AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable[] pattern;
+        private final TL_stars$starGiftAttributePattern[] patternAttribute;
+        private final int[] patternColors;
+        private BagRandomizer patterns;
+        private RadialGradient profileBackgroundGradient;
+        private final Matrix profileBackgroundMatrix;
+        private Paint profileBackgroundPaint;
+        private final LinkSpanDrawable.LinksTextView releasedView;
+        private final TextView resellPriceView;
+        private boolean resellPriceViewInProgress;
+        private final Theme.ResourcesProvider resourcesProvider;
+        private ValueAnimator rotationAnimator;
+        private ArrayList sampleAttributes;
+        private final LinkSpanDrawable.LinksTextView[] subtitleView;
+        private final LinearLayout.LayoutParams[] subtitleViewLayoutParams;
+        private ValueAnimator switchAnimator;
+        private float switchScale;
+        private final int[] textColors;
+        private final LinkSpanDrawable.LinksTextView[] titleView;
+        private float toggleBackdrop;
+        private int toggled;
+        private FrameLayout userLayout;
+        private float wearImageScale;
+        private float wearImageTx;
+        private float wearImageTy;
+        private TLObject wearPreviewObject;
+
+        protected void updateButtonsBackgrounds(int i) {
+        }
+
+        public static class Button extends FrameLayout {
+            public ImageView imageView;
+            public TextView textView;
+
+            public Button(Context context) {
+                super(context);
+                ImageView imageView = new ImageView(context);
+                this.imageView = imageView;
+                imageView.setScaleType(ImageView.ScaleType.CENTER);
+                this.imageView.setColorFilter(new PorterDuffColorFilter(-1, PorterDuff.Mode.SRC_IN));
+                addView(this.imageView, LayoutHelper.createFrame(24, 24.0f, 49, 0.0f, 8.0f, 0.0f, 0.0f));
+                TextView textView = new TextView(context);
+                this.textView = textView;
+                textView.setTypeface(AndroidUtilities.bold());
+                this.textView.setTextSize(1, 12.0f);
+                this.textView.setTextColor(-1);
+                this.textView.setGravity(17);
+                addView(this.textView, LayoutHelper.createFrame(-1, -2.0f, 49, 4.0f, 35.0f, 4.0f, 0.0f));
+            }
+
+            public void set(int i, CharSequence charSequence, boolean z) {
+                if (z) {
+                    AndroidUtilities.updateImageViewImageAnimated(this.imageView, i);
+                } else {
+                    this.imageView.setImageResource(i);
+                }
+                this.textView.setText(charSequence);
+            }
+        }
+
+        public TopView(Context context, Theme.ResourcesProvider resourcesProvider, final Runnable runnable, View.OnClickListener onClickListener, View.OnClickListener onClickListener2, View.OnClickListener onClickListener3, View.OnClickListener onClickListener4, View.OnClickListener onClickListener5, View.OnClickListener onClickListener6) {
+            super(context);
+            int i = 3;
+            this.imageView = new BackupImageView[3];
+            this.imageViewAttributes = new TL_stars$starGiftAttributeModel[3];
+            this.currentImageIndex = 0;
+            this.layout = new LinearLayout[3];
+            this.layoutLayoutParams = new FrameLayout.LayoutParams[3];
+            this.titleView = new LinkSpanDrawable.LinksTextView[3];
+            this.subtitleView = new LinkSpanDrawable.LinksTextView[3];
+            this.subtitleViewLayoutParams = new LinearLayout.LayoutParams[3];
+            this.currentPage = new PageTransition(0, 0, 1.0f);
+            this.backdrop = new TL_stars$starGiftAttributeBackdrop[3];
+            this.checkToRotateRunnable = new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$TopView$$ExternalSyntheticLambda0
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.lambda$new$2();
+                }
+            };
+            this.backgroundPaint = new Paint[3];
+            this.backgroundGradient = new RadialGradient[3];
+            this.backgroundMatrix = new Matrix[3];
+            this.profileBackgroundMatrix = new Matrix();
+            this.profileBackgroundPaint = new Paint(1);
+            this.patternAttribute = new TL_stars$starGiftAttributePattern[2];
+            this.pattern = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable[2];
+            int i2 = 0;
+            while (true) {
+                Paint[] paintArr = this.backgroundPaint;
+                if (i2 >= paintArr.length) {
+                    break;
+                }
+                paintArr[i2] = new Paint(1);
+                i2++;
+            }
+            int i3 = 0;
+            while (true) {
+                AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable[] swapAnimatedEmojiDrawableArr = this.pattern;
+                if (i3 >= swapAnimatedEmojiDrawableArr.length) {
+                    break;
+                }
+                swapAnimatedEmojiDrawableArr[i3] = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(this, AndroidUtilities.dp(28.0f));
+                i3++;
+            }
+            this.switchScale = 1.0f;
+            this.particlesBounds = new RectF();
+            this.backgroundColors = new int[12];
+            this.textColors = new int[12];
+            this.patternColors = new int[12];
+            this.resourcesProvider = resourcesProvider;
+            this.onShareClick = onClickListener4;
+            this.onResellClick = onClickListener5;
+            this.onUpdatePriceClick = onClickListener6;
+            setWillNotDraw(false);
+            this.imageLayout = new FrameLayout(context);
+            int i4 = 0;
+            while (i4 < 3) {
+                this.imageView[i4] = new BackupImageView(context);
+                this.imageView[i4].setLayerNum(6660);
+                if (i4 > 0) {
+                    this.imageView[i4].getImageReceiver().setCrossfadeDuration(1);
+                }
+                this.imageLayout.addView(this.imageView[i4], LayoutHelper.createFrame(-1, -1, 119));
+                this.imageView[i4].setAlpha(i4 == this.currentImageIndex ? 1.0f : 0.0f);
+                i4++;
+            }
+            LinkSpanDrawable.LinksTextView linksTextView = new LinkSpanDrawable.LinksTextView(context);
+            this.releasedView = linksTextView;
+            linksTextView.setTextSize(1, 12.0f);
+            linksTextView.setGravity(17);
+            linksTextView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider));
+            linksTextView.setLinkTextColor(Theme.getColor(Theme.key_chat_messageLinkIn, resourcesProvider));
+            linksTextView.setPadding(AndroidUtilities.dp(4.0f), 0, AndroidUtilities.dp(4.0f), 0);
+            TextView textView = new TextView(context);
+            this.collectionReleasedView = textView;
+            textView.setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$TopView$$ExternalSyntheticLambda1
+                @Override // android.view.View.OnClickListener
+                public final void onClick(View view) {
+                    this.f$0.lambda$new$0(view);
+                }
+            });
+            ScaleStateListAnimator.apply(textView, 0.05f, 1.25f);
+            textView.setTextSize(1, 13.0f);
+            textView.setGravity(17);
+            textView.setLinkTextColor(-1);
+            textView.setPadding(AndroidUtilities.dp(7.0f), 0, AndroidUtilities.dp(7.0f), 0);
+            LinearLayout linearLayout = new LinearLayout(context);
+            this.buttonsLayout = linearLayout;
+            linearLayout.setOrientation(0);
+            this.buttons = new Button[3];
+            int i5 = 0;
+            while (true) {
+                Button[] buttonArr = this.buttons;
+                if (i5 >= buttonArr.length) {
+                    break;
+                }
+                buttonArr[i5] = new Button(context);
+                if (i5 == 0) {
+                    this.buttons[i5].set(R.drawable.filled_gift_transfer, LocaleController.getString(R.string.Gift2ActionTransfer), false);
+                    this.buttons[i5].setOnClickListener(onClickListener2);
+                } else if (i5 == 1) {
+                    this.buttons[i5].set(R.drawable.filled_crown_on, LocaleController.getString(R.string.Gift2ActionWear), false);
+                    this.buttons[i5].setOnClickListener(onClickListener3);
+                } else if (i5 == 2) {
+                    this.buttons[i5].set(R.drawable.filled_share, LocaleController.getString(R.string.Gift2ActionShare), false);
+                    this.buttons[i5].setOnClickListener(onClickListener4);
+                }
+                this.buttons[i5].setBackground(Theme.createRadSelectorDrawable(0, 285212671, 10, 10));
+                ScaleStateListAnimator.apply(this.buttons[i5], 0.075f, 1.5f);
+                LinearLayout linearLayout2 = this.buttonsLayout;
+                Button[] buttonArr2 = this.buttons;
+                linearLayout2.addView(buttonArr2[i5], LayoutHelper.createLinear(0, 56, 1.0f, 119, 0, 0, i5 != buttonArr2.length - 1 ? 11 : 0, 0));
+                i5++;
+            }
+            int i6 = 0;
+            while (true) {
+                float f = 9.0f;
+                if (i6 < i) {
+                    this.layout[i6] = new LinearLayout(context);
+                    this.layout[i6].setOrientation(1);
+                    View view = this.layout[i6];
+                    FrameLayout.LayoutParams[] layoutParamsArr = this.layoutLayoutParams;
+                    ViewGroup.LayoutParams layoutParamsCreateFrame = LayoutHelper.createFrame(-1, -2.0f, 119, 16.0f, i6 == 2 ? 32.0f : 170.0f, 16.0f, 0.0f);
+                    layoutParamsArr[i6] = layoutParamsCreateFrame;
+                    addView(view, layoutParamsCreateFrame);
+                    if (i6 == 2) {
+                        FrameLayout frameLayout = new FrameLayout(context);
+                        this.userLayout = frameLayout;
+                        this.layout[i6].addView(frameLayout, LayoutHelper.createLinear(-1, 144, 119));
+                        BackupImageView backupImageView = new BackupImageView(context);
+                        this.avatarView = backupImageView;
+                        backupImageView.setRoundRadius(AndroidUtilities.dp(41.0f));
+                        this.userLayout.addView(this.avatarView, LayoutHelper.createFrame(82, 82.0f, 49, 0.0f, 2.0f, 0.0f, 0.0f));
+                        this.titleView[i6] = new LinkSpanDrawable.LinksTextView(context);
+                        this.titleView[i6].setTextColor(-1);
+                        this.titleView[i6].setTextSize(1, 20.0f);
+                        this.titleView[i6].setTypeface(AndroidUtilities.bold());
+                        this.titleView[i6].setSingleLine();
+                        LinkSpanDrawable.LinksTextView linksTextView2 = this.titleView[i6];
+                        TextUtils.TruncateAt truncateAt = TextUtils.TruncateAt.END;
+                        linksTextView2.setEllipsize(truncateAt);
+                        this.titleView[i6].setGravity(17);
+                        this.userLayout.addView(this.titleView[i6], LayoutHelper.createFrame(-1, -2.0f, 49, 16.0f, 95.33f, 16.0f, 0.0f));
+                        this.subtitleView[i6] = new LinkSpanDrawable.LinksTextView(context);
+                        this.subtitleView[i6].setTextColor(Theme.getColor(Theme.key_dialogTextBlack, resourcesProvider));
+                        this.subtitleView[i6].setTextSize(1, 14.0f);
+                        this.subtitleView[i6].setLinkTextColor(Theme.getColor(Theme.key_chat_messageLinkIn, resourcesProvider));
+                        this.subtitleView[i6].setLineSpacing(AndroidUtilities.dp(2.0f), 1.0f);
+                        this.subtitleView[i6].setDisablePaddingsOffsetY(true);
+                        this.subtitleView[i6].setSingleLine();
+                        this.subtitleView[i6].setGravity(17);
+                        this.subtitleView[i6].setEllipsize(truncateAt);
+                        this.userLayout.addView(this.subtitleView[i6], LayoutHelper.createFrame(-1, -2.0f, 49, 16.0f, 122.0f, 16.0f, 0.0f));
+                    } else {
+                        this.titleView[i6] = new LinkSpanDrawable.LinksTextView(context);
+                        LinkSpanDrawable.LinksTextView linksTextView3 = this.titleView[i6];
+                        int i7 = Theme.key_dialogTextBlack;
+                        linksTextView3.setTextColor(Theme.getColor(i7, resourcesProvider));
+                        this.titleView[i6].setTextSize(1, 20.0f);
+                        this.titleView[i6].setTypeface(AndroidUtilities.bold());
+                        this.titleView[i6].setGravity(17);
+                        this.layout[i6].addView(this.titleView[i6], LayoutHelper.createLinear(-1, -2, 17, 24, 0, 24, 0));
+                        if (i6 == 0) {
+                            this.layout[i6].addView(this.releasedView, LayoutHelper.createLinear(-2, -2, 17, 0, 4, 0, 4));
+                            this.layout[i6].addView(this.collectionReleasedView, LayoutHelper.createLinear(-2, 19.33f, 17, 0, 6, 0, 2));
+                        }
+                        this.subtitleView[i6] = new LinkSpanDrawable.LinksTextView(context);
+                        this.subtitleView[i6].setTextColor(Theme.getColor(i7, resourcesProvider));
+                        this.subtitleView[i6].setTextSize(1, 14.0f);
+                        this.subtitleView[i6].setGravity(17);
+                        this.subtitleView[i6].setLinkTextColor(Theme.getColor(Theme.key_chat_messageLinkIn, resourcesProvider));
+                        this.subtitleView[i6].setLineSpacing(AndroidUtilities.dp(2.0f), 1.0f);
+                        this.subtitleView[i6].setDisablePaddingsOffsetY(true);
+                        LinearLayout linearLayout3 = this.layout[i6];
+                        LinkSpanDrawable.LinksTextView linksTextView4 = this.subtitleView[i6];
+                        LinearLayout.LayoutParams[] layoutParamsArr2 = this.subtitleViewLayoutParams;
+                        LinearLayout.LayoutParams layoutParamsCreateLinear = LayoutHelper.createLinear(-1, -2, 17, 24, 0, 24, 0);
+                        layoutParamsArr2[i6] = layoutParamsCreateLinear;
+                        linearLayout3.addView(linksTextView4, layoutParamsCreateLinear);
+                        LinearLayout.LayoutParams layoutParams = this.subtitleViewLayoutParams[i6];
+                        if (i6 == 1) {
+                            f = 7.33f;
+                        } else if (this.backdrop[0] != null) {
+                            f = 5.66f;
+                        }
+                        layoutParams.topMargin = AndroidUtilities.dp(f);
+                    }
+                    if (i6 == 0) {
+                        this.layout[i6].addView(this.buttonsLayout, LayoutHelper.createLinear(-1, -2, 7, 0, 15, 0, 0));
+                    }
+                    i6++;
+                    i = 3;
+                } else {
+                    addView(this.imageLayout, LayoutHelper.createFrame(160, 160.0f, 49, 0.0f, 8.0f, 0.0f, 0.0f));
+                    StickersRollView stickersRollView = new StickersRollView(context, resourcesProvider);
+                    this.imagesRollView = stickersRollView;
+                    addView(stickersRollView, LayoutHelper.createFrame(-1, 160.0f, 55, 0.0f, 8.0f, 0.0f, 0.0f));
+                    ImageView imageView = new ImageView(context);
+                    this.closeView = imageView;
+                    imageView.setBackground(Theme.createCircleDrawable(AndroidUtilities.dp(28.0f), 620756991));
+                    imageView.setImageResource(R.drawable.msg_close);
+                    ScaleStateListAnimator.apply(imageView);
+                    addView(imageView, LayoutHelper.createFrame(28, 28.0f, 53, 0.0f, 12.0f, 12.0f, 0.0f));
+                    imageView.setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$TopView$$ExternalSyntheticLambda2
+                        @Override // android.view.View.OnClickListener
+                        public final void onClick(View view2) {
+                            runnable.run();
+                        }
+                    });
+                    imageView.setVisibility(8);
+                    TextView textView2 = new TextView(context);
+                    this.resellPriceView = textView2;
+                    textView2.setPadding(AndroidUtilities.dp(9.0f), 0, AndroidUtilities.dp(9.0f), 0);
+                    textView2.setTextSize(1, 14.0f);
+                    textView2.setTextColor(-1);
+                    textView2.setTypeface(AndroidUtilities.bold());
+                    textView2.setAlpha(0.0f);
+                    textView2.setVisibility(8);
+                    textView2.setGravity(17);
+                    ScaleStateListAnimator.apply(textView2);
+                    addView(textView2, LayoutHelper.createFrame(-2, 24.0f, 51, 12.0f, 14.0f, 0.0f, 0.0f));
+                    ImageView imageView2 = new ImageView(context);
+                    this.optionsView = imageView2;
+                    imageView2.setImageResource(R.drawable.media_more);
+                    imageView2.setScaleType(ImageView.ScaleType.CENTER);
+                    imageView2.setBackground(Theme.createSelectorDrawable(553648127, 1));
+                    ScaleStateListAnimator.apply(imageView2);
+                    addView(imageView2, LayoutHelper.createFrame(42, 42.0f, 53, 0.0f, 5.0f, 5.0f, 0.0f));
+                    imageView2.setOnClickListener(onClickListener);
+                    imageView2.setVisibility(8);
+                    return;
+                }
+            }
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$new$0(View view) {
+            CharSequence text = this.collectionReleasedView.getText();
+            if (text instanceof Spanned) {
+                ClickableSpan[] clickableSpanArr = (ClickableSpan[]) ((Spanned) text).getSpans(0, text.length(), ClickableSpan.class);
+                if (clickableSpanArr.length > 0) {
+                    clickableSpanArr[0].onClick(view);
+                }
+            }
+        }
+
+        public void setText(int i, CharSequence charSequence, CharSequence charSequence2, CharSequence charSequence3, CharSequence charSequence4) {
+            this.titleView[i].setText(charSequence);
+            if (i == 0 && !TextUtils.isEmpty(charSequence3)) {
+                this.collectionReleasedView.setText(charSequence3);
+                this.collectionReleasedView.setVisibility(0);
+                this.releasedView.setVisibility(8);
+                this.subtitleView[i].setVisibility(8);
+                return;
+            }
+            if (i == 0 && !TextUtils.isEmpty(charSequence4)) {
+                this.releasedView.setText(charSequence4);
+                this.releasedView.setVisibility(0);
+                this.collectionReleasedView.setVisibility(8);
+                this.subtitleView[i].setVisibility(8);
+                return;
+            }
+            this.subtitleView[i].setText(charSequence2);
+            this.subtitleView[i].setVisibility(TextUtils.isEmpty(charSequence2) ? 8 : 0);
+            this.releasedView.setVisibility(8);
+            this.collectionReleasedView.setVisibility(8);
+        }
+
+        public void onSwitchPage(PageTransition pageTransition) {
+            int iBlendARGB;
+            boolean z;
+            this.currentPage = pageTransition;
+            int i = 0;
+            while (true) {
+                LinearLayout[] linearLayoutArr = this.layout;
+                if (i >= linearLayoutArr.length) {
+                    break;
+                }
+                linearLayoutArr[i].setAlpha(pageTransition.at(i));
+                i++;
+            }
+            float fAt = 0.0f;
+            this.closeView.setAlpha(Math.max(this.backdrop[0] != null ? pageTransition.at(2) : 0.0f, this.backdrop[1] != null ? pageTransition.at(1) : 0.0f));
+            ImageView imageView = this.closeView;
+            TL_stars$starGiftAttributeBackdrop[] tL_stars$starGiftAttributeBackdropArr = this.backdrop;
+            int i2 = 8;
+            imageView.setVisibility(((tL_stars$starGiftAttributeBackdropArr[0] == null || pageTransition.to != 2) && (tL_stars$starGiftAttributeBackdropArr[1] == null || pageTransition.to != 1)) ? 8 : 0);
+            this.optionsView.setAlpha(AndroidUtilities.lerp(false, this.backdrop[0] != null, pageTransition.at(0)));
+            this.optionsView.setVisibility((this.backdrop[0] == null || pageTransition.to != 0) ? 8 : 0);
+            if (!this.resellPriceViewInProgress) {
+                this.resellPriceView.setAlpha(AndroidUtilities.lerp(false, this.hasResellPrice, pageTransition.at(0)));
+                this.resellPriceView.setScaleX(AndroidUtilities.lerp(0.4f, this.hasResellPrice ? 1.0f : 0.4f, pageTransition.at(0)));
+                this.resellPriceView.setScaleY(AndroidUtilities.lerp(0.4f, this.hasResellPrice ? 1.0f : 0.4f, pageTransition.at(0)));
+                TextView textView = this.resellPriceView;
+                if (this.hasResellPrice && pageTransition.to == 0) {
+                    i2 = 0;
+                }
+                textView.setVisibility(i2);
+            }
+            int color = Theme.getColor(Theme.key_dialogTextBlack, this.resourcesProvider);
+            int i3 = 0;
+            while (i3 < 2) {
+                this.titleView[i3].setTextColor(this.backdrop[Math.min(1, i3)] == null ? color : -1);
+                LinkSpanDrawable.LinksTextView linksTextView = this.subtitleView[i3];
+                if (i3 == 0 || i3 == 2) {
+                    TL_stars$starGiftAttributeBackdrop tL_stars$starGiftAttributeBackdrop = this.backdrop[i3];
+                    iBlendARGB = tL_stars$starGiftAttributeBackdrop == null ? color : (-16777216) | tL_stars$starGiftAttributeBackdrop.text_color;
+                } else {
+                    TL_stars$starGiftAttributeBackdrop[] tL_stars$starGiftAttributeBackdropArr2 = this.backdrop;
+                    TL_stars$starGiftAttributeBackdrop tL_stars$starGiftAttributeBackdrop2 = tL_stars$starGiftAttributeBackdropArr2[1];
+                    int i4 = tL_stars$starGiftAttributeBackdrop2 == null ? color : tL_stars$starGiftAttributeBackdrop2.text_color | (-16777216);
+                    TL_stars$starGiftAttributeBackdrop tL_stars$starGiftAttributeBackdrop3 = tL_stars$starGiftAttributeBackdropArr2[2];
+                    iBlendARGB = ColorUtils.blendARGB(i4, tL_stars$starGiftAttributeBackdrop3 == null ? color : (-16777216) | tL_stars$starGiftAttributeBackdrop3.text_color, this.toggleBackdrop);
+                }
+                linksTextView.setTextColor(iBlendARGB);
+                if (this.backdrop[i3] != null) {
+                    z = (AndroidUtilities.dp(184.0f) == this.layoutLayoutParams[i3].topMargin && this.layout[i3].getPaddingBottom() == AndroidUtilities.dp(18.0f)) ? false : true;
+                    if (z) {
+                        this.layout[i3].setPadding(0, 0, 0, AndroidUtilities.dp(18.0f));
+                        this.layoutLayoutParams[i3].topMargin = AndroidUtilities.dp(184.0f);
+                    }
+                } else {
+                    z = (AndroidUtilities.dp(170.0f) == this.layoutLayoutParams[i3].topMargin && this.layout[i3].getPaddingBottom() == AndroidUtilities.dp(3.0f)) ? false : true;
+                    if (z) {
+                        this.layout[i3].setPadding(0, 0, 0, AndroidUtilities.dp(3.0f));
+                        this.layoutLayoutParams[i3].topMargin = AndroidUtilities.dp(170.0f);
+                    }
+                }
+                this.subtitleViewLayoutParams[i3].topMargin = AndroidUtilities.dp(i3 == 1 ? 7.33f : this.backdrop[0] == null ? 9.0f : 5.66f);
+                if (z) {
+                    this.layout[i3].setLayoutParams(this.layoutLayoutParams[i3]);
+                    this.subtitleView[i3].setLayoutParams(this.subtitleViewLayoutParams[i3]);
+                }
+                i3++;
+            }
+            LinkSpanDrawable.LinksTextView linksTextView2 = this.subtitleView[2];
+            TL_stars$starGiftAttributeBackdrop tL_stars$starGiftAttributeBackdrop4 = this.backdrop[0];
+            if (tL_stars$starGiftAttributeBackdrop4 != null) {
+                color = tL_stars$starGiftAttributeBackdrop4.text_color | (-16777216);
+            }
+            linksTextView2.setTextColor(color);
+            this.imageView[0].setAlpha(this.currentPage.at(0, 2));
+            this.imageView[1].setAlpha(pageTransition.at(1) * (1.0f - this.toggleBackdrop));
+            this.imageView[2].setAlpha(pageTransition.at(1) * this.toggleBackdrop);
+            this.imageLayout.setScaleX(AndroidUtilities.lerp(1.0f, this.wearImageScale, pageTransition.at(2)));
+            this.imageLayout.setScaleY(AndroidUtilities.lerp(1.0f, this.wearImageScale, pageTransition.at(2)));
+            this.imageLayout.setTranslationX(this.wearImageTx * pageTransition.at(2));
+            this.imageLayout.setTranslationY((AndroidUtilities.dp(16.0f) * pageTransition.at(1)) + (this.wearImageTy * pageTransition.at(2)));
+            LinearLayout linearLayout = this.layout[2];
+            int i5 = pageTransition.from;
+            if (i5 != 2 || pageTransition.to != 2) {
+                if (i5 == 2) {
+                    i5 = pageTransition.to;
+                }
+                fAt = (-(r0[i5].getMeasuredHeight() - this.layout[2].getMeasuredHeight())) * (1.0f - pageTransition.at(2));
+            }
+            linearLayout.setTranslationY(fAt);
+            invalidate();
+        }
+
+        public void hideCloseButton() {
+            removeView(this.closeView);
+        }
+
+        public void prepareSwitchPage(PageTransition pageTransition) {
+            int i = pageTransition.from;
+            if (i != pageTransition.to) {
+                RLottieDrawable lottieAnimation = this.imageView[i].getImageReceiver().getLottieAnimation();
+                RLottieDrawable lottieAnimation2 = this.imageView[pageTransition.to].getImageReceiver().getLottieAnimation();
+                if (lottieAnimation2 == null || lottieAnimation == null) {
+                    return;
+                }
+                lottieAnimation2.setProgress(lottieAnimation.getProgress(), false);
+            }
+        }
+
+        public void setGift(TL_stars$StarGift tL_stars$StarGift, boolean z, boolean z2, boolean z3, boolean z4, boolean z5) {
+            this.hasResellPrice = false;
+            boolean z6 = z || z2;
+            if (tL_stars$StarGift instanceof TL_stars$TL_starGiftUnique) {
+                this.backdrop[0] = (TL_stars$starGiftAttributeBackdrop) StarsController.findAttribute(tL_stars$StarGift.attributes, TL_stars$starGiftAttributeBackdrop.class);
+                setPattern(0, (TL_stars$starGiftAttributePattern) StarsController.findAttribute(tL_stars$StarGift.attributes, TL_stars$starGiftAttributePattern.class), false);
+                this.subtitleView[0].setTextSize(1, 13.0f);
+                this.buttonsLayout.setVisibility(z6 ? 0 : 8);
+                if (z6) {
+                    this.buttons[1].set(z3 ? R.drawable.filled_crown_off : R.drawable.filled_crown_on, LocaleController.getString(z3 ? R.string.Gift2ActionWearOff : R.string.Gift2ActionWear), false);
+                }
+                float f = 1.0f;
+                if (tL_stars$StarGift.resell_amount != null) {
+                    this.hasResellPrice = true;
+                    AmountUtils$Amount resellAmount = tL_stars$StarGift.getResellAmount(tL_stars$StarGift.resale_ton_only ? AmountUtils$Currency.TON : AmountUtils$Currency.STARS);
+                    this.resellPriceView.setText(StarsIntroActivity.replaceStars(resellAmount.currency == AmountUtils$Currency.TON, "⭐️ " + ((Object) StarsIntroActivity.formatStarsAmount(resellAmount.toTl(), 1.0f, ','))));
+                    TL_stars$starGiftAttributeBackdrop tL_stars$starGiftAttributeBackdrop = this.backdrop[0];
+                    this.resellPriceView.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(12.0f), ColorUtils.blendARGB(tL_stars$starGiftAttributeBackdrop.edge_color | (-16777216), tL_stars$starGiftAttributeBackdrop.pattern_color | (-16777216), 0.25f)));
+                    if (StarGiftSheet.isMine(UserConfig.selectedAccount, DialogObject.getPeerDialogId(tL_stars$StarGift.owner_id))) {
+                        this.resellPriceView.setOnClickListener(this.onUpdatePriceClick);
+                        ScaleStateListAnimator.apply(this.resellPriceView);
+                    } else {
+                        this.resellPriceView.setOnClickListener(null);
+                        ScaleStateListAnimator.reset(this.resellPriceView);
+                    }
+                }
+                if (z) {
+                    this.buttons[0].setAlpha(1.0f);
+                    this.buttons[0].set(R.drawable.filled_gift_transfer, LocaleController.getString(R.string.Gift2ActionTransfer), false);
+                } else {
+                    this.buttons[0].setAlpha(0.5f);
+                    SpannableStringBuilder spannableStringBuilder = new SpannableStringBuilder("L ");
+                    spannableStringBuilder.setSpan(new ColoredImageSpan(R.drawable.msg_mini_lock2), 0, 1, 33);
+                    spannableStringBuilder.append((CharSequence) LocaleController.getString(R.string.Gift2ActionTransfer));
+                    this.buttons[0].set(R.drawable.filled_gift_transfer, spannableStringBuilder, false);
+                }
+                Button button = this.buttons[1];
+                if (!z && !z2) {
+                    f = 0.5f;
+                }
+                button.setAlpha(f);
+                if (z) {
+                    if (tL_stars$StarGift.resell_amount != null) {
+                        this.buttons[2].set(R.drawable.filled_gift_sell_off, LocaleController.getString(R.string.Gift2ActionUnlist), false);
+                        this.buttons[2].setOnClickListener(this.onResellClick);
+                    } else {
+                        this.buttons[2].set(R.drawable.filled_gift_sell_on, LocaleController.getString(R.string.Gift2ActionResell), false);
+                        this.buttons[2].setOnClickListener(this.onResellClick);
+                    }
+                } else {
+                    this.buttons[2].set(R.drawable.filled_share, LocaleController.getString(R.string.Gift2ActionShare), false);
+                    this.buttons[2].setOnClickListener(this.onShareClick);
+                }
+            } else {
+                this.backdrop[0] = null;
+                setPattern(0, null, false);
+                this.subtitleView[0].setTextSize(1, 14.0f);
+                this.buttonsLayout.setVisibility(8);
+            }
+            this.hasLink = z4;
+            setBackdropPaint(0, this.backdrop[0]);
+            StarsIntroActivity.setGiftImage(this.imageView[0].getImageReceiver(), tL_stars$StarGift, 160);
+            this.imageViewAttributes[0] = (TL_stars$starGiftAttributeModel) StarsController.findAttribute(tL_stars$StarGift.attributes, TL_stars$starGiftAttributeModel.class);
+            onSwitchPage(this.currentPage);
+        }
+
+        public BackupImageView getUpgradeImageView() {
+            return this.toggleBackdrop > 0.5f ? this.imageView[2] : this.imageView[1];
+        }
+
+        public TL_stars$starGiftAttributeModel getUpgradeImageViewAttribute() {
+            return this.toggleBackdrop > 0.5f ? this.imageViewAttributes[2] : this.imageViewAttributes[1];
+        }
+
+        public TL_stars$starGiftAttributeBackdrop getUpgradeBackdropAttribute() {
+            return this.toggleBackdrop > 0.5f ? this.backdrop[2] : this.backdrop[1];
+        }
+
+        public TL_stars$starGiftAttributePattern getUpgradePatternAttribute() {
+            return this.patternAttribute[1];
+        }
+
+        public void setResellPrice(AmountUtils$Amount amountUtils$Amount) {
+            boolean zIsZero = amountUtils$Amount.isZero();
+            this.hasResellPrice = !zIsZero;
+            if (!zIsZero) {
+                this.resellPriceView.setText(StarsIntroActivity.replaceStars(amountUtils$Amount.currency == AmountUtils$Currency.TON, "⭐️ " + ((Object) StarsIntroActivity.formatStarsAmount(amountUtils$Amount.toTl(), 1.0f, ','))));
+                TL_stars$starGiftAttributeBackdrop tL_stars$starGiftAttributeBackdrop = this.backdrop[0];
+                this.resellPriceView.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(12.0f), ColorUtils.blendARGB(tL_stars$starGiftAttributeBackdrop.edge_color | (-16777216), tL_stars$starGiftAttributeBackdrop.pattern_color | (-16777216), 0.25f)));
+                this.resellPriceView.setVisibility(0);
+                this.resellPriceView.setScaleX(0.4f);
+                this.resellPriceView.setScaleY(0.4f);
+                this.resellPriceViewInProgress = true;
+                this.resellPriceView.animate().scaleX(1.0f).scaleY(1.0f).alpha(1.0f).setDuration(420L).setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT).setListener(new AnimatorListenerAdapter() { // from class: org.telegram.ui.Stars.StarGiftSheet.TopView.1
+                    @Override // android.animation.AnimatorListenerAdapter, android.animation.Animator.AnimatorListener
+                    public void onAnimationEnd(Animator animator) {
+                        TopView.this.resellPriceViewInProgress = false;
+                    }
+                }).start();
+            } else {
+                this.resellPriceView.animate().scaleX(0.4f).scaleY(0.4f).alpha(0.0f).setDuration(420L).setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT).setListener(new AnimatorListenerAdapter() { // from class: org.telegram.ui.Stars.StarGiftSheet.TopView.3
+                    @Override // android.animation.AnimatorListenerAdapter, android.animation.Animator.AnimatorListener
+                    public void onAnimationEnd(Animator animator) {
+                        TopView.this.resellPriceView.setVisibility(8);
+                    }
+                }).setListener(new AnimatorListenerAdapter() { // from class: org.telegram.ui.Stars.StarGiftSheet.TopView.2
+                    @Override // android.animation.AnimatorListenerAdapter, android.animation.Animator.AnimatorListener
+                    public void onAnimationEnd(Animator animator) {
+                        TopView.this.resellPriceViewInProgress = false;
+                    }
+                }).start();
+            }
+            if (this.hasResellPrice) {
+                this.buttons[2].set(R.drawable.filled_gift_sell_off, LocaleController.getString(R.string.Gift2ActionUnlist), true);
+            } else {
+                this.buttons[2].set(R.drawable.filled_gift_sell_on, LocaleController.getString(R.string.Gift2ActionResell), true);
+            }
+            this.buttons[2].setOnClickListener(this.onResellClick);
+        }
+
+        public void setPreviewingAttributes(ArrayList<TL_stars$StarGiftAttribute> arrayList) {
+            this.sampleAttributes = arrayList;
+            this.models = new BagRandomizer(StarsController.findAttributes(arrayList, TL_stars$starGiftAttributeModel.class));
+            this.patterns = new BagRandomizer(StarsController.findAttributes(arrayList, TL_stars$starGiftAttributePattern.class));
+            this.backdrops = new BagRandomizer(StarsController.findAttributes(arrayList, TL_stars$starGiftAttributeBackdrop.class));
+            this.subtitleView[1].setTextSize(1, 14.0f);
+            this.buttonsLayout.setVisibility(8);
+            this.toggleBackdrop = 0.0f;
+            this.toggled = 0;
+            setPattern(1, (TL_stars$starGiftAttributePattern) this.patterns.next(), true);
+            this.imageViewAttributes[1] = (TL_stars$starGiftAttributeModel) this.models.next();
+            StarsIntroActivity.setGiftImage(this.imageView[1].getImageReceiver(), this.imageViewAttributes[1].document, 160);
+            TL_stars$starGiftAttributeBackdrop[] tL_stars$starGiftAttributeBackdropArr = this.backdrop;
+            TL_stars$starGiftAttributeBackdrop tL_stars$starGiftAttributeBackdrop = (TL_stars$starGiftAttributeBackdrop) this.backdrops.next();
+            tL_stars$starGiftAttributeBackdropArr[1] = tL_stars$starGiftAttributeBackdrop;
+            setBackdropPaint(1, tL_stars$starGiftAttributeBackdrop);
+            this.imageViewAttributes[2] = (TL_stars$starGiftAttributeModel) this.models.getNext();
+            StarsIntroActivity.setGiftImage(this.imageView[2].getImageReceiver(), this.imageViewAttributes[2].document, 160);
+            AndroidUtilities.cancelRunOnUIThread(this.checkToRotateRunnable);
+            AndroidUtilities.runOnUIThread(this.checkToRotateRunnable, 2500L);
+            invalidate();
+        }
+
+        public void setWearPreview(TLObject tLObject) {
+            String lowerCase;
+            String string;
+            String userName;
+            this.wearPreviewObject = tLObject;
+            if (tLObject instanceof TLRPC.User) {
+                userName = UserObject.getUserName((TLRPC.User) tLObject);
+                string = LocaleController.getString(R.string.Online);
+            } else {
+                if (!(tLObject instanceof TLRPC.Chat)) {
+                    return;
+                }
+                TLRPC.Chat chat = (TLRPC.Chat) tLObject;
+                String str = chat == null ? "" : chat.title;
+                if (ChatObject.isChannelAndNotMegaGroup(chat)) {
+                    int i = chat.participants_count;
+                    if (i > 1) {
+                        lowerCase = LocaleController.formatPluralStringComma("Subscribers", i);
+                    } else {
+                        lowerCase = LocaleController.getString(R.string.DiscussChannel);
+                    }
+                } else {
+                    int i2 = chat.participants_count;
+                    if (i2 > 1) {
+                        lowerCase = LocaleController.formatPluralStringComma("Members", i2);
+                    } else {
+                        lowerCase = LocaleController.getString(R.string.AccDescrGroup).toLowerCase();
+                    }
+                }
+                String str2 = str;
+                string = lowerCase;
+                userName = str2;
+            }
+            AvatarDrawable avatarDrawable = new AvatarDrawable();
+            avatarDrawable.setInfo(tLObject);
+            this.avatarView.setForUserOrChat(tLObject, avatarDrawable);
+            this.titleView[2].setText(userName);
+            this.subtitleView[2].setText(string);
+            updateWearImageTranslation();
+            onSwitchPage(this.currentPage);
+        }
+
+        private void updateWearImageTranslation() {
+            this.wearImageScale = AndroidUtilities.dpf2(33.33f) / AndroidUtilities.dpf2(160.0f);
+            this.wearImageTx = ((((-this.imageLayout.getLeft()) + this.titleView[2].getX()) + ((this.titleView[2].getWidth() + Math.min(this.titleView[2].getPaint().measureText(this.titleView[2].getText().toString()), this.titleView[2].getWidth())) / 2.0f)) + AndroidUtilities.dp(24.0f)) - (AndroidUtilities.dp(126.67f) / 2.0f);
+            this.wearImageTy = ((-this.imageLayout.getTop()) + AndroidUtilities.dp(124.0f)) - (AndroidUtilities.dp(126.67f) / 2.0f);
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$new$2() {
+            if (this.imageView[2 - this.toggled].getImageReceiver().hasImageLoaded()) {
+                rotateAttributes();
+            } else {
+                AndroidUtilities.cancelRunOnUIThread(this.checkToRotateRunnable);
+                AndroidUtilities.runOnUIThread(this.checkToRotateRunnable, 150L);
+            }
+        }
+
+        private void rotateAttributes() {
+            PageTransition pageTransition = this.currentPage;
+            if (pageTransition != null && pageTransition.to == 1 && isAttachedToWindow()) {
+                AndroidUtilities.cancelRunOnUIThread(this.checkToRotateRunnable);
+                ValueAnimator valueAnimator = this.rotationAnimator;
+                if (valueAnimator != null) {
+                    valueAnimator.cancel();
+                    this.rotationAnimator = null;
+                }
+                int i = 1 - this.toggled;
+                this.toggled = i;
+                RLottieDrawable lottieAnimation = this.imageView[2 - i].getImageReceiver().getLottieAnimation();
+                RLottieDrawable lottieAnimation2 = this.imageView[this.toggled + 1].getImageReceiver().getLottieAnimation();
+                if (lottieAnimation2 != null && lottieAnimation != null) {
+                    lottieAnimation2.setProgress(lottieAnimation.getProgress(), false);
+                }
+                this.models.next();
+                int i2 = this.toggled + 1;
+                TL_stars$starGiftAttributeBackdrop[] tL_stars$starGiftAttributeBackdropArr = this.backdrop;
+                TL_stars$starGiftAttributeBackdrop tL_stars$starGiftAttributeBackdrop = (TL_stars$starGiftAttributeBackdrop) this.backdrops.next();
+                tL_stars$starGiftAttributeBackdropArr[i2] = tL_stars$starGiftAttributeBackdrop;
+                setBackdropPaint(i2, tL_stars$starGiftAttributeBackdrop);
+                setPattern(1, (TL_stars$starGiftAttributePattern) this.patterns.next(), true);
+                animateSwitch();
+                float f = this.toggled;
+                ValueAnimator valueAnimatorOfFloat = ValueAnimator.ofFloat(1.0f - f, f);
+                this.rotationAnimator = valueAnimatorOfFloat;
+                valueAnimatorOfFloat.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$TopView$$ExternalSyntheticLambda3
+                    @Override // android.animation.ValueAnimator.AnimatorUpdateListener
+                    public final void onAnimationUpdate(ValueAnimator valueAnimator2) {
+                        this.f$0.lambda$rotateAttributes$3(valueAnimator2);
+                    }
+                });
+                this.rotationAnimator.addListener(new AnimatorListenerAdapter() { // from class: org.telegram.ui.Stars.StarGiftSheet.TopView.4
+                    @Override // android.animation.AnimatorListenerAdapter, android.animation.Animator.AnimatorListener
+                    public void onAnimationEnd(Animator animator) {
+                        TopView topView = TopView.this;
+                        topView.toggleBackdrop = topView.toggled;
+                        topView.onSwitchPage(topView.currentPage);
+                        TopView topView2 = TopView.this;
+                        topView2.imageViewAttributes[2 - topView2.toggled] = (TL_stars$starGiftAttributeModel) topView2.models.getNext();
+                        TopView topView3 = TopView.this;
+                        ImageReceiver imageReceiver = topView3.imageView[2 - topView3.toggled].getImageReceiver();
+                        TopView topView4 = TopView.this;
+                        StarsIntroActivity.setGiftImage(imageReceiver, topView4.imageViewAttributes[2 - topView4.toggled].document, 160);
+                        TopView topView5 = TopView.this;
+                        topView5.preloadPattern((TL_stars$starGiftAttributePattern) topView5.patterns.getNext());
+                        AndroidUtilities.cancelRunOnUIThread(TopView.this.checkToRotateRunnable);
+                        AndroidUtilities.runOnUIThread(TopView.this.checkToRotateRunnable, 2500L);
+                    }
+                });
+                this.rotationAnimator.setDuration(320L);
+                this.rotationAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+                this.rotationAnimator.start();
+            }
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$rotateAttributes$3(ValueAnimator valueAnimator) {
+            this.toggleBackdrop = ((Float) valueAnimator.getAnimatedValue()).floatValue();
+            onSwitchPage(this.currentPage);
+        }
+
+        private void setBackdropPaint(int i, TL_stars$starGiftAttributeBackdrop tL_stars$starGiftAttributeBackdrop) {
+            if (tL_stars$starGiftAttributeBackdrop == null) {
+                return;
+            }
+            RadialGradient[] radialGradientArr = this.backgroundGradient;
+            Shader.TileMode tileMode = Shader.TileMode.CLAMP;
+            radialGradientArr[i] = new RadialGradient(0.0f, 0.0f, AndroidUtilities.dp(200.0f), new int[]{tL_stars$starGiftAttributeBackdrop.center_color | (-16777216), tL_stars$starGiftAttributeBackdrop.edge_color | (-16777216)}, new float[]{0.0f, 1.0f}, tileMode);
+            if (i == 0) {
+                RadialGradient radialGradient = new RadialGradient(0.0f, 0.0f, AndroidUtilities.dp(168.0f), new int[]{tL_stars$starGiftAttributeBackdrop.center_color | (-16777216), tL_stars$starGiftAttributeBackdrop.edge_color | (-16777216)}, new float[]{0.0f, 1.0f}, tileMode);
+                this.profileBackgroundGradient = radialGradient;
+                this.profileBackgroundPaint.setShader(radialGradient);
+            }
+            Matrix[] matrixArr = this.backgroundMatrix;
+            if (matrixArr[i] == null) {
+                matrixArr[i] = new Matrix();
+            }
+            this.backgroundPaint[i].setShader(this.backgroundGradient[i]);
+        }
+
+        public void setPattern(int i, TL_stars$starGiftAttributePattern tL_stars$starGiftAttributePattern, boolean z) {
+            if (tL_stars$starGiftAttributePattern != null) {
+                TL_stars$starGiftAttributePattern[] tL_stars$starGiftAttributePatternArr = this.patternAttribute;
+                if (tL_stars$starGiftAttributePatternArr[i] == tL_stars$starGiftAttributePattern) {
+                    return;
+                }
+                tL_stars$starGiftAttributePatternArr[i] = tL_stars$starGiftAttributePattern;
+                this.pattern[i].set(tL_stars$starGiftAttributePattern.document, z);
+            }
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public void preloadPattern(TL_stars$starGiftAttributePattern tL_stars$starGiftAttributePattern) {
+            if (tL_stars$starGiftAttributePattern == null) {
+                return;
+            }
+            AnimatedEmojiDrawable.make(UserConfig.selectedAccount, 7, tL_stars$starGiftAttributePattern.document).preload();
+        }
+
+        @Override // android.view.ViewGroup, android.view.View
+        protected void onAttachedToWindow() {
+            this.attached = true;
+            super.onAttachedToWindow();
+            this.pattern[0].attach();
+            this.pattern[1].attach();
+        }
+
+        @Override // android.view.ViewGroup, android.view.View
+        protected void onDetachedFromWindow() {
+            this.attached = false;
+            super.onDetachedFromWindow();
+            this.pattern[0].detach();
+            this.pattern[1].detach();
+            AndroidUtilities.cancelRunOnUIThread(this.checkToRotateRunnable);
+        }
+
+        private void animateSwitch() {
+            ValueAnimator valueAnimator = this.switchAnimator;
+            if (valueAnimator != null) {
+                valueAnimator.cancel();
+                this.switchAnimator = null;
+            }
+            ValueAnimator valueAnimatorOfFloat = ValueAnimator.ofFloat(0.0f, 1.0f);
+            this.switchAnimator = valueAnimatorOfFloat;
+            valueAnimatorOfFloat.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$TopView$$ExternalSyntheticLambda4
+                @Override // android.animation.ValueAnimator.AnimatorUpdateListener
+                public final void onAnimationUpdate(ValueAnimator valueAnimator2) {
+                    this.f$0.lambda$animateSwitch$4(valueAnimator2);
+                }
+            });
+            this.switchAnimator.addListener(new AnimatorListenerAdapter() { // from class: org.telegram.ui.Stars.StarGiftSheet.TopView.5
+                @Override // android.animation.AnimatorListenerAdapter, android.animation.Animator.AnimatorListener
+                public void onAnimationEnd(Animator animator) {
+                    TopView topView = TopView.this;
+                    topView.switchScale = 1.0f;
+                    topView.imageLayout.setScaleX(1.0f);
+                    TopView topView2 = TopView.this;
+                    topView2.imageLayout.setScaleY(topView2.switchScale);
+                    TopView.this.invalidate();
+                }
+            });
+            this.switchAnimator.setDuration(320L);
+            this.switchAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT);
+            this.switchAnimator.start();
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$animateSwitch$4(ValueAnimator valueAnimator) {
+            float fPow = (((float) Math.pow((r5 * 2.0f) - 2.0f, 2.0d)) * 0.075f * ((Float) valueAnimator.getAnimatedValue()).floatValue()) + 1.0f;
+            this.switchScale = fPow;
+            this.imageLayout.setScaleX(fPow);
+            this.imageLayout.setScaleY(this.switchScale);
+            invalidate();
+        }
+
+        /* JADX WARN: Multi-variable type inference failed */
+        /* JADX WARN: Type inference failed for: r0v27 */
+        /* JADX WARN: Type inference failed for: r0v28, types: [boolean, int] */
+        /* JADX WARN: Type inference failed for: r0v45 */
+        /* JADX WARN: Type inference failed for: r9v1 */
+        /* JADX WARN: Type inference failed for: r9v2, types: [int] */
+        /* JADX WARN: Type inference failed for: r9v5 */
+        @Override // android.view.ViewGroup, android.view.View
+        protected void dispatchDraw(Canvas canvas) {
+            int i;
+            int i2;
+            float f;
+            float f2;
+            float f3;
+            float f4;
+            float f5;
+            int i3;
+            int i4;
+            int i5;
+            int i6;
+            ?? r0;
+            float realHeight = getRealHeight();
+            canvas.save();
+            canvas.clipRect(0.0f, 0.0f, getWidth(), realHeight);
+            float width = getWidth() / 2.0f;
+            float fLerp = AndroidUtilities.lerp(AndroidUtilities.dp(8.0f), AndroidUtilities.dp(24.0f), this.currentPage.at(1)) + AndroidUtilities.dp(80.0f);
+            float fAt = this.currentPage.at(0, 2);
+            if (fAt > 0.0f && this.backdrop[0] != null) {
+                if (this.profileBackgroundGradient == null || this.currentPage.at(2) < 1.0f) {
+                    this.backgroundPaint[0].setAlpha((int) (fAt * 255.0f));
+                    this.backgroundMatrix[0].reset();
+                    this.backgroundMatrix[0].postTranslate(width, fLerp);
+                    this.backgroundGradient[0].setLocalMatrix(this.backgroundMatrix[0]);
+                    canvas.drawRect(0.0f, 0.0f, getWidth(), realHeight, this.backgroundPaint[0]);
+                }
+                if (this.profileBackgroundGradient != null && this.currentPage.at(2) > 0.0f) {
+                    this.profileBackgroundPaint.setAlpha((int) (this.currentPage.at(2) * 255.0f));
+                    this.profileBackgroundMatrix.reset();
+                    this.profileBackgroundMatrix.postTranslate(getWidth() / 2.0f, 0.4f * realHeight);
+                    this.profileBackgroundGradient.setLocalMatrix(this.profileBackgroundMatrix);
+                    canvas.drawRect(0.0f, 0.0f, getWidth(), realHeight, this.profileBackgroundPaint);
+                }
+            }
+            if (this.currentPage.at(1) > 0.0f) {
+                updateButtonsBackgrounds(drawBackground(canvas, width, fLerp, getWidth(), realHeight));
+            }
+            if (this.backdrop[0] != null) {
+                int i7 = 0;
+                while (true) {
+                    int[] iArr = this.backgroundColors;
+                    if (i7 >= iArr.length) {
+                        break;
+                    }
+                    int[] iArr2 = this.textColors;
+                    TL_stars$starGiftAttributeBackdrop tL_stars$starGiftAttributeBackdrop = this.backdrop[0];
+                    iArr2[i7] = tL_stars$starGiftAttributeBackdrop.text_color | (-16777216);
+                    iArr[i7] = ColorUtils.blendARGB(tL_stars$starGiftAttributeBackdrop.edge_color | (-16777216), tL_stars$starGiftAttributeBackdrop.pattern_color | (-16777216), 0.25f);
+                    this.patternColors[i7] = this.backdrop[0].pattern_color | (-16777216);
+                    i7++;
+                }
+            }
+            if (this.imagesRollView.hasBackgrounds()) {
+                i = 2;
+                i2 = 0;
+                f = fLerp;
+                f2 = width;
+                f3 = 0.0f;
+                this.imagesRollView.drawBackgrounds(canvas, getWidth(), realHeight, this.textColors, this.backgroundColors, this.patternColors);
+                invalidate();
+            } else {
+                i = 2;
+                i2 = 0;
+                f = fLerp;
+                f2 = width;
+                f3 = 0.0f;
+            }
+            if (fAt <= 0.0f || this.backdrop[i2] == null) {
+                f4 = f;
+                f5 = f2;
+                i3 = 1;
+            } else {
+                int[] iArr3 = this.patternColors;
+                int i8 = iArr3[iArr3.length / i];
+                if (this.currentPage.at(i2) > f3) {
+                    canvas.save();
+                    canvas.translate(f2, f);
+                    this.pattern[i2].setColor(Integer.valueOf(i8));
+                    f4 = f;
+                    f5 = f2;
+                    i4 = i2;
+                    i5 = i;
+                    StarGiftPatterns.drawPattern(canvas, this.pattern[i2], getWidth(), realHeight, this.currentPage.at(i2), 1.0f);
+                    canvas.restore();
+                } else {
+                    f4 = f;
+                    f5 = f2;
+                    i4 = i2;
+                    i5 = i;
+                }
+                if (this.currentPage.at(i5) > f3) {
+                    canvas.save();
+                    this.pattern[i4].setColor(Integer.valueOf(i8));
+                    RectF rectF = AndroidUtilities.rectTmp;
+                    rectF.set(this.layout[i5].getX() + this.userLayout.getX() + this.avatarView.getX(), this.layout[i5].getY() + this.userLayout.getY() + this.avatarView.getY(), this.layout[i5].getX() + this.userLayout.getX() + this.avatarView.getX() + this.avatarView.getWidth(), this.layout[i5].getY() + this.userLayout.getY() + this.avatarView.getY() + this.avatarView.getHeight());
+                    i6 = i5;
+                    r0 = i4;
+                    StarGiftPatterns.drawProfileAnimatedPattern(canvas, this.pattern[i4], getWidth(), realHeight * 0.7f, 1.0f, rectF, this.currentPage.at(i5));
+                    canvas.restore();
+                } else {
+                    i6 = i5;
+                    r0 = i4;
+                }
+                Button[] buttonArr = this.buttons;
+                int length = buttonArr.length;
+                for (?? r9 = r0; r9 < length; r9++) {
+                    Button button = buttonArr[r9];
+                    if (Theme.setSelectorDrawableColor(button.getBackground(), this.backgroundColors[Utilities.clamp(Math.round(((button.getX() + (button.getWidth() / 2.0f)) / getWidth()) * (this.backgroundColors.length - 1)), this.backgroundColors.length - 1, (int) r0)], r0)) {
+                        button.invalidate();
+                    }
+                }
+                i3 = 1;
+                int[] iArr4 = this.textColors;
+                int i9 = iArr4[iArr4.length / i6];
+                int[] iArr5 = this.backgroundColors;
+                int i10 = iArr5[iArr5.length / i6];
+                TextView textView = this.collectionReleasedView;
+                if (textView != null && this.collectionReleasedViewColor != i9) {
+                    this.collectionReleasedViewColor = i9;
+                    textView.setTextColor(i9);
+                    Theme.setSelectorDrawableColor(this.collectionReleasedView.getBackground(), i10, r0);
+                }
+                if (this.imagesRollView.hasBackgrounds()) {
+                    this.subtitleView[r0].setTextColor(i9);
+                }
+                if (this.currentPage.at(i6) > f3) {
+                    if (this.particles == null) {
+                        this.particles = new StarsReactionsSheet.Particles(1, 12);
+                    }
+                    float x = this.imageLayout.getX() + (this.imageLayout.getMeasuredWidth() / 2.0f);
+                    float measuredWidth = (this.imageLayout.getMeasuredWidth() * this.imageLayout.getScaleX()) / 2.0f;
+                    float y = this.imageLayout.getY() + (this.imageLayout.getMeasuredHeight() / 2.0f);
+                    float measuredHeight = (this.imageLayout.getMeasuredHeight() * this.imageLayout.getScaleY()) / 2.0f;
+                    this.particlesBounds.set(x - measuredWidth, y - measuredHeight, x + measuredWidth, y + measuredHeight);
+                    this.particles.setBounds(this.particlesBounds);
+                    this.particles.process();
+                    this.particles.draw(canvas, Theme.multAlpha(-1, this.currentPage.at(i6)));
+                    invalidate();
+                }
+            }
+            if (this.currentPage.at(i3) > f3) {
+                drawPattern(canvas, f5, f4, getWidth(), getRealHeight());
+            }
+            super.dispatchDraw(canvas);
+            canvas.restore();
+        }
+
+        public void drawPattern(Canvas canvas, float f, float f2, float f3, float f4) {
+            canvas.save();
+            canvas.translate(f, f2);
+            TL_stars$starGiftAttributeBackdrop[] tL_stars$starGiftAttributeBackdropArr = this.backdrop;
+            TL_stars$starGiftAttributeBackdrop tL_stars$starGiftAttributeBackdrop = tL_stars$starGiftAttributeBackdropArr[1];
+            int i = tL_stars$starGiftAttributeBackdrop == null ? 0 : tL_stars$starGiftAttributeBackdrop.pattern_color | (-16777216);
+            TL_stars$starGiftAttributeBackdrop tL_stars$starGiftAttributeBackdrop2 = tL_stars$starGiftAttributeBackdropArr[2];
+            this.pattern[1].setColor(Integer.valueOf(ColorUtils.blendARGB(i, tL_stars$starGiftAttributeBackdrop2 != null ? tL_stars$starGiftAttributeBackdrop2.pattern_color | (-16777216) : 0, this.toggleBackdrop)));
+            StarGiftPatterns.drawPattern(canvas, this.pattern[1], f3, f4, this.currentPage.at(1), this.switchScale);
+            canvas.restore();
+        }
+
+        public int drawBackground(Canvas canvas, float f, float f2, float f3, float f4) {
+            int iCompositeColors = 0;
+            if (this.toggled == 0) {
+                if (this.toggleBackdrop > 0.0f && this.backdrop[2] != null) {
+                    this.backgroundPaint[2].setAlpha((int) (this.currentPage.at(1) * 255.0f));
+                    this.backgroundMatrix[2].reset();
+                    this.backgroundMatrix[2].postTranslate(f, f2);
+                    this.backgroundGradient[2].setLocalMatrix(this.backgroundMatrix[2]);
+                    canvas.drawRect(0.0f, 0.0f, f3, f4, this.backgroundPaint[2]);
+                    TL_stars$starGiftAttributeBackdrop tL_stars$starGiftAttributeBackdrop = this.backdrop[2];
+                    iCompositeColors = ColorUtils.compositeColors(ColorUtils.setAlphaComponent(ColorUtils.blendARGB(tL_stars$starGiftAttributeBackdrop.edge_color | (-16777216), tL_stars$starGiftAttributeBackdrop.pattern_color | (-16777216), 0.25f), this.backgroundPaint[2].getAlpha()), 0);
+                }
+                if (this.toggleBackdrop >= 1.0f || this.backdrop[1] == null) {
+                    return iCompositeColors;
+                }
+                this.backgroundPaint[1].setAlpha((int) (this.currentPage.at(1) * 255.0f * (1.0f - this.toggleBackdrop)));
+                this.backgroundMatrix[1].reset();
+                this.backgroundMatrix[1].postTranslate(f, f2);
+                this.backgroundGradient[1].setLocalMatrix(this.backgroundMatrix[1]);
+                canvas.drawRect(0.0f, 0.0f, f3, f4, this.backgroundPaint[1]);
+                TL_stars$starGiftAttributeBackdrop tL_stars$starGiftAttributeBackdrop2 = this.backdrop[1];
+                return ColorUtils.compositeColors(ColorUtils.setAlphaComponent(ColorUtils.blendARGB(tL_stars$starGiftAttributeBackdrop2.edge_color | (-16777216), tL_stars$starGiftAttributeBackdrop2.pattern_color | (-16777216), 0.25f), this.backgroundPaint[1].getAlpha()), iCompositeColors);
+            }
+            if (this.toggleBackdrop < 1.0f && this.backdrop[1] != null) {
+                this.backgroundPaint[1].setAlpha((int) (this.currentPage.at(1) * 255.0f));
+                this.backgroundMatrix[1].reset();
+                this.backgroundMatrix[1].postTranslate(f, f2);
+                this.backgroundGradient[1].setLocalMatrix(this.backgroundMatrix[1]);
+                canvas.drawRect(0.0f, 0.0f, f3, f4, this.backgroundPaint[1]);
+                TL_stars$starGiftAttributeBackdrop tL_stars$starGiftAttributeBackdrop3 = this.backdrop[1];
+                iCompositeColors = ColorUtils.compositeColors(ColorUtils.setAlphaComponent(ColorUtils.blendARGB(tL_stars$starGiftAttributeBackdrop3.edge_color | (-16777216), tL_stars$starGiftAttributeBackdrop3.pattern_color | (-16777216), 0.25f), this.backgroundPaint[1].getAlpha()), 0);
+            }
+            if (this.toggleBackdrop <= 0.0f || this.backdrop[2] == null) {
+                return iCompositeColors;
+            }
+            this.backgroundPaint[2].setAlpha((int) (this.currentPage.at(1) * 255.0f * this.toggleBackdrop));
+            this.backgroundMatrix[2].reset();
+            this.backgroundMatrix[2].postTranslate(f, f2);
+            this.backgroundGradient[2].setLocalMatrix(this.backgroundMatrix[2]);
+            canvas.drawRect(0.0f, 0.0f, f3, f4, this.backgroundPaint[2]);
+            TL_stars$starGiftAttributeBackdrop tL_stars$starGiftAttributeBackdrop4 = this.backdrop[2];
+            return ColorUtils.compositeColors(ColorUtils.setAlphaComponent(ColorUtils.blendARGB(tL_stars$starGiftAttributeBackdrop4.edge_color | (-16777216), tL_stars$starGiftAttributeBackdrop4.pattern_color | (-16777216), 0.25f), this.backgroundPaint[2].getAlpha()), iCompositeColors);
+        }
+
+        public float getRealHeight() {
+            return ((AndroidUtilities.dp(this.backdrop[0] != null ? 24.0f : 10.0f) + AndroidUtilities.dp(160.0f) + this.layout[0].getMeasuredHeight()) * this.currentPage.at(0)) + 0.0f + ((AndroidUtilities.dp(this.backdrop[1] != null ? 24.0f : 10.0f) + AndroidUtilities.dp(160.0f) + this.layout[1].getMeasuredHeight()) * this.currentPage.at(1)) + ((AndroidUtilities.dp(64.0f) + this.layout[2].getMeasuredHeight()) * this.currentPage.at(2));
+        }
+
+        public int getFinalHeight() {
+            int iDp;
+            int measuredHeight;
+            if (this.currentPage.to(0)) {
+                iDp = AndroidUtilities.dp(this.backdrop[0] != null ? 24.0f : 10.0f) + AndroidUtilities.dp(160.0f);
+                measuredHeight = this.layout[0].getMeasuredHeight();
+            } else if (this.currentPage.to(1)) {
+                iDp = AndroidUtilities.dp(this.backdrop[1] != null ? 24.0f : 10.0f) + AndroidUtilities.dp(160.0f);
+                measuredHeight = this.layout[1].getMeasuredHeight();
+            } else {
+                if (!this.currentPage.to(2)) {
+                    return 0;
+                }
+                iDp = AndroidUtilities.dp(64.0f);
+                measuredHeight = this.layout[2].getMeasuredHeight();
+            }
+            return iDp + measuredHeight;
+        }
+
+        @Override // android.widget.FrameLayout, android.view.ViewGroup, android.view.View
+        protected void onLayout(boolean z, int i, int i2, int i3, int i4) {
+            super.onLayout(z, i, i2, i3, i4);
+            if (this.currentPage.contains(2)) {
+                updateWearImageTranslation();
+                onSwitchPage(this.currentPage);
+            }
+        }
+    }
+
+    public void switchPage(int i, boolean z) {
+        switchPage(i, z, null);
+    }
+
+    public void switchPage(final int i, boolean z, final Runnable runnable) {
+        Roller roller;
+        ValueAnimator valueAnimator = this.switchingPagesAnimator;
+        if (valueAnimator != null) {
+            valueAnimator.cancel();
+            this.switchingPagesAnimator = null;
+        }
+        if (i != 1) {
+            AndroidUtilities.cancelRunOnUIThread(this.topView.checkToRotateRunnable);
+        }
+        if (!this.firstSet) {
+            this.lastTop = Float.valueOf(this.container.top());
+        }
+        PageTransition pageTransition = this.currentPage;
+        this.currentPage = new PageTransition(pageTransition == null ? 0 : pageTransition.to, i, 0.0f);
+        this.adapter.setHeights(this.topView.getFinalHeight(), getBottomView().getMeasuredHeight() + ((this.currentPage.to(1) && this.underButtonContainer.getVisibility() == 0) ? this.underButtonContainer.getMeasuredHeight() : 0));
+        if (this.currentPage.to == 0 && (roller = this.roller) != null) {
+            roller.stopPreload();
+        }
+        if (z) {
+            this.infoLayout.setVisibility(this.currentPage.contains(0) ? 0 : 8);
+            this.upgradeLayout.setVisibility(this.currentPage.contains(1) ? 0 : 8);
+            this.wearLayout.setVisibility(this.currentPage.contains(2) ? 0 : 8);
+            ValueAnimator valueAnimatorOfFloat = ValueAnimator.ofFloat(0.0f, 1.0f);
+            this.switchingPagesAnimator = valueAnimatorOfFloat;
+            valueAnimatorOfFloat.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda9
+                @Override // android.animation.ValueAnimator.AnimatorUpdateListener
+                public final void onAnimationUpdate(ValueAnimator valueAnimator2) {
+                    this.f$0.lambda$switchPage$33(valueAnimator2);
+                }
+            });
+            this.switchingPagesAnimator.addListener(new AnimatorListenerAdapter() { // from class: org.telegram.ui.Stars.StarGiftSheet.8
+                @Override // android.animation.AnimatorListenerAdapter, android.animation.Animator.AnimatorListener
+                public void onAnimationEnd(Animator animator) {
+                    StarGiftSheet.this.onSwitchedPage();
+                    StarGiftSheet.this.infoLayout.setVisibility(i == 0 ? 0 : 8);
+                    StarGiftSheet.this.upgradeLayout.setVisibility(i == 1 ? 0 : 8);
+                    StarGiftSheet.this.wearLayout.setVisibility(i == 2 ? 0 : 8);
+                    StarGiftSheet.this.updateUnderButtonContainer();
+                    StarGiftSheet.this.switchingPagesAnimator = null;
+                    Runnable runnable2 = runnable;
+                    if (runnable2 != null) {
+                        runnable2.run();
+                    }
+                }
+            });
+            this.switchingPagesAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+            this.switchingPagesAnimator.setDuration(320L);
+            this.switchingPagesAnimator.start();
+            this.topView.prepareSwitchPage(this.currentPage);
+        } else {
+            this.currentPage.setProgress(1.0f);
+            onSwitchedPage();
+            this.infoLayout.setVisibility(i == 0 ? 0 : 8);
+            this.upgradeLayout.setVisibility(i == 1 ? 0 : 8);
+            this.wearLayout.setVisibility(i != 2 ? 8 : 0);
+            updateUnderButtonContainer();
+            if (runnable != null) {
+                runnable.run();
+            }
+        }
+        HintView2 hintView2 = this.currentHintView;
+        if (hintView2 != null) {
+            hintView2.hide();
+            this.currentHintView = null;
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$switchPage$33(ValueAnimator valueAnimator) {
+        this.currentPage.setProgress(((Float) valueAnimator.getAnimatedValue()).floatValue());
+        onSwitchedPage();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public void updateUnderButtonContainer() {
+        if (this.underButtonContainer.getVisibility() == 0) {
+            this.buttonContainer.setTranslationY((-this.underButtonContainer.getMeasuredHeight()) * this.currentPage.at(1));
+            this.underButtonContainer.setTranslationY(r0.getMeasuredHeight() * (1.0f - this.currentPage.at(1)));
+            this.bottomBulletinContainer.setTranslationY((-this.underButtonContainer.getMeasuredHeight()) * this.currentPage.at(1));
+            return;
+        }
+        this.buttonContainer.setTranslationY(0.0f);
+        this.underButtonContainer.setTranslationY(0.0f);
+        this.bottomBulletinContainer.setTranslationY(0.0f);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public View getBottomView() {
+        return this.currentPage.to(1) ? this.upgradeLayout : this.currentPage.to(2) ? this.wearLayout : this.infoLayout;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public void onSwitchedPage() {
+        this.infoLayout.setAlpha(this.currentPage.at(0));
+        this.upgradeLayout.setAlpha(this.currentPage.at(1));
+        this.wearLayout.setAlpha(this.currentPage.at(2));
+        this.topView.onSwitchPage(this.currentPage);
+        this.actionView.setAlpha(this.currentPage.at(0) * Utilities.clamp01(AndroidUtilities.ilerp(this.container.top() - this.actionView.getHeight(), 0.0f, AndroidUtilities.dp(32.0f))));
+        this.container.updateTranslations();
+        this.container.invalidate();
+        updateUnderButtonContainer();
+    }
+
+    public int canTransferAt() {
+        TLRPC.Message message;
+        MessageObject messageObject = this.messageObject;
+        if (messageObject != null && (message = messageObject.messageOwner) != null) {
+            TLRPC.MessageAction messageAction = message.action;
+            if (messageAction instanceof TLRPC.TL_messageActionStarGiftUnique) {
+                return ((TLRPC.TL_messageActionStarGiftUnique) messageAction).can_transfer_at;
+            }
+        }
+        TL_stars$SavedStarGift tL_stars$SavedStarGift = this.savedStarGift;
+        if (tL_stars$SavedStarGift != null) {
+            return tL_stars$SavedStarGift.can_transfer_at;
+        }
+        return 0;
+    }
+
+    public int canResellAt() {
+        TLRPC.Message message;
+        MessageObject messageObject = this.messageObject;
+        if (messageObject != null && (message = messageObject.messageOwner) != null) {
+            TLRPC.MessageAction messageAction = message.action;
+            if (messageAction instanceof TLRPC.TL_messageActionStarGiftUnique) {
+                return ((TLRPC.TL_messageActionStarGiftUnique) messageAction).can_resell_at;
+            }
+        }
+        TL_stars$SavedStarGift tL_stars$SavedStarGift = this.savedStarGift;
+        if (tL_stars$SavedStarGift != null) {
+            return tL_stars$SavedStarGift.can_resell_at;
+        }
+        return 0;
+    }
+
+    /* JADX WARN: Removed duplicated region for block: B:18:0x0029  */
+    /* JADX WARN: Removed duplicated region for block: B:23:0x0036  */
+    /*
+        Code decompiled incorrectly, please refer to instructions dump.
+        To view partially-correct add '--show-bad-code' argument
+    */
+    public boolean canTransfer() {
+        /*
+            r4 = this;
+            org.telegram.tgnet.tl.TL_stars$InputSavedStarGift r0 = r4.getInputStarGift()
+            r1 = 0
+            if (r0 != 0) goto L8
+            return r1
+        L8:
+            org.telegram.messenger.MessageObject r0 = r4.messageObject
+            if (r0 == 0) goto L29
+            org.telegram.tgnet.TLRPC$Message r0 = r0.messageOwner
+            if (r0 == 0) goto L29
+            org.telegram.tgnet.TLRPC$MessageAction r0 = r0.action
+            boolean r2 = r0 instanceof org.telegram.tgnet.TLRPC.TL_messageActionStarGiftUnique
+            if (r2 == 0) goto L29
+            org.telegram.tgnet.TLRPC$TL_messageActionStarGiftUnique r0 = (org.telegram.tgnet.TLRPC.TL_messageActionStarGiftUnique) r0
+            int r2 = r0.flags
+            r2 = r2 & 16
+            if (r2 != 0) goto L1f
+            return r1
+        L1f:
+            org.telegram.tgnet.tl.TL_stars$StarGift r0 = r0.gift
+            boolean r2 = r0 instanceof org.telegram.tgnet.tl.TL_stars$TL_starGiftUnique
+            if (r2 != 0) goto L26
+            return r1
+        L26:
+            org.telegram.tgnet.tl.TL_stars$TL_starGiftUnique r0 = (org.telegram.tgnet.tl.TL_stars$TL_starGiftUnique) r0
+            goto L3a
+        L29:
+            org.telegram.tgnet.tl.TL_stars$SavedStarGift r0 = r4.savedStarGift
+            if (r0 == 0) goto L36
+            org.telegram.tgnet.tl.TL_stars$StarGift r0 = r0.gift
+            boolean r2 = r0 instanceof org.telegram.tgnet.tl.TL_stars$TL_starGiftUnique
+            if (r2 == 0) goto L36
+            org.telegram.tgnet.tl.TL_stars$TL_starGiftUnique r0 = (org.telegram.tgnet.tl.TL_stars$TL_starGiftUnique) r0
+            goto L3a
+        L36:
+            org.telegram.tgnet.tl.TL_stars$TL_starGiftUnique r0 = r4.slugStarGift
+            if (r0 == 0) goto L47
+        L3a:
+            int r1 = r4.currentAccount
+            org.telegram.tgnet.TLRPC$Peer r0 = r0.owner_id
+            long r2 = org.telegram.messenger.DialogObject.getPeerDialogId(r0)
+            boolean r0 = isMineWithActions(r1, r2)
+            return r0
+        L47:
+            return r1
+        */
+        throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.Stars.StarGiftSheet.canTransfer():boolean");
+    }
+
+    public static void addAttributeRow(TableView tableView, TL_stars$StarGiftAttribute tL_stars$StarGiftAttribute) {
+        String string;
+        if (tL_stars$StarGiftAttribute instanceof TL_stars$starGiftAttributeModel) {
+            string = LocaleController.getString(R.string.Gift2AttributeModel);
+        } else if (tL_stars$StarGiftAttribute instanceof TL_stars$starGiftAttributePattern) {
+            string = LocaleController.getString(R.string.Gift2AttributeSymbol);
+        } else if (!(tL_stars$StarGiftAttribute instanceof TL_stars$starGiftAttributeBackdrop)) {
+            return;
+        } else {
+            string = LocaleController.getString(R.string.Gift2AttributeBackdrop);
+        }
+        tableView.addRow(string, tL_stars$StarGiftAttribute.name, AffiliateProgramFragment.percents(tL_stars$StarGiftAttribute.rarity_permille), (Runnable) null);
+    }
+
+    private void addAttributeRow(final TL_stars$StarGiftAttribute tL_stars$StarGiftAttribute) {
+        String string;
+        char c;
+        Roller roller;
+        if (tL_stars$StarGiftAttribute instanceof TL_stars$starGiftAttributeModel) {
+            string = LocaleController.getString(R.string.Gift2AttributeModel);
+            c = 2;
+        } else if (tL_stars$StarGiftAttribute instanceof TL_stars$starGiftAttributePattern) {
+            string = LocaleController.getString(R.string.Gift2AttributeSymbol);
+            c = 1;
+        } else {
+            if (!(tL_stars$StarGiftAttribute instanceof TL_stars$starGiftAttributeBackdrop)) {
+                return;
+            }
+            string = LocaleController.getString(R.string.Gift2AttributeBackdrop);
+            c = 0;
+        }
+        if (this.rolling || ((roller = this.roller) != null && roller.isRolling())) {
+            TextViewRoll textViewRoll = new TextViewRoll(getContext(), this.resourcesProvider, new Utilities.Callback3() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda91
+                @Override // org.telegram.messenger.Utilities.Callback3
+                public final void run(Object obj, Object obj2, Object obj3) {
+                    this.f$0.showHint((CharSequence) obj, (View) obj2, ((Boolean) obj3).booleanValue());
+                }
+            });
+            TableRow tableRow = new TableRow(getContext());
+            tableRow.addView(new TableView.TableRowTitle(this.tableView, string), new TableRow.LayoutParams(-2, -1));
+            tableRow.addView(new TableView.TableRowContent(this.tableView, textViewRoll, true), new TableRow.LayoutParams(0, -1, 1.0f));
+            this.tableView.addView(tableRow);
+            Roller roller2 = this.roller;
+            if (roller2 != null) {
+                if (c == 0) {
+                    roller2.backdropText = textViewRoll;
+                }
+                if (c == 1) {
+                    roller2.patternText = textViewRoll;
+                }
+                if (c == 2) {
+                    roller2.modelText = textViewRoll;
+                    return;
+                }
+                return;
+            }
+            return;
+        }
+        final ButtonSpan.TextViewButtons[] textViewButtonsArr = new ButtonSpan.TextViewButtons[1];
+        textViewButtonsArr[0] = (ButtonSpan.TextViewButtons) ((TableView.TableRowContent) this.tableView.addRow(string, tL_stars$StarGiftAttribute.name, AffiliateProgramFragment.percents(tL_stars$StarGiftAttribute.rarity_permille), new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda90
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$addAttributeRow$34(tL_stars$StarGiftAttribute, textViewButtonsArr);
+            }
+        }).getChildAt(1)).getChildAt(0);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$addAttributeRow$34(TL_stars$StarGiftAttribute tL_stars$StarGiftAttribute, ButtonSpan.TextViewButtons[] textViewButtonsArr) {
+        showHint(LocaleController.formatString(R.string.Gift2RarityHint, AffiliateProgramFragment.percents(tL_stars$StarGiftAttribute.rarity_permille)), textViewButtonsArr[0], false);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    static class Roller {
+        private AttrRoller backdropRoller;
+        private AttrRoller backdropRoller2;
+        TextViewRoll backdropText;
+        private boolean drawing;
+        private float durationT;
+        private long lastFrameTime;
+        private AttrRoller modelRoller;
+        TextViewRoll modelText;
+        TextViewRoll patternText;
+        private boolean posted;
+        private TL_stars$TL_starGiftUnique rollingGift;
+        private AttrRoller symbolRoller;
+        public final TopView topView;
+        private Runnable whenDone;
+        private Runnable whenDone2;
+        private final ArrayList models = new ArrayList();
+        private final ArrayList backgrounds = new ArrayList();
+        private final ArrayList symbols = new ArrayList();
+        private float realTime = 0.0f;
+        private boolean rolling = false;
+        private boolean sentDone = false;
+        private boolean sentDone2 = false;
+
+        public static class Attr {
+            public String name;
+            public int rarity_permille;
+
+            public void detach() {
+            }
+
+            public boolean isLoaded() {
+                return true;
+            }
+        }
+
+        private static class AttrRoller {
+            public final ArrayList attributes;
+            public Attr current;
+            public int currentT;
+            private final AnimatedFloat fast;
+            public final Attr finish;
+            private final Runnable invalidate;
+            private int lastNextIndex = -1;
+            public Attr next;
+            public Attr prev;
+            private int slowing;
+            private final float speedMult;
+            public final Attr start;
+            public float time;
+            private final int totalSlowing;
+
+            public AttrRoller(Runnable runnable, ArrayList arrayList, Attr attr, Attr attr2, float f, int i) {
+                this.time = 0.0f;
+                this.invalidate = runnable;
+                this.attributes = arrayList;
+                this.start = attr;
+                this.finish = attr2;
+                this.speedMult = f;
+                this.totalSlowing = i;
+                AnimatedFloat animatedFloat = new AnimatedFloat(runnable, 300L, CubicBezierInterpolator.EASE_OUT_QUINT);
+                this.fast = animatedFloat;
+                animatedFloat.force(true);
+                this.time = -0.5f;
+                this.currentT = 1;
+                this.slowing = i;
+                this.prev = attr;
+                this.current = next(false);
+                this.next = next(false);
+            }
+
+            public void skip() {
+                this.prev = this.current;
+                this.current = this.finish;
+                this.next = null;
+                int i = this.currentT + 1;
+                this.currentT = i;
+                this.time = i + 0.5f;
+            }
+
+            public boolean isFinished() {
+                return this.current == this.finish && this.time >= ((float) this.currentT) + 0.5f;
+            }
+
+            public boolean isAlmostFinished() {
+                return isAlmostFinished(0.25f);
+            }
+
+            public boolean isAlmostFinished(float f) {
+                return this.current == this.finish && this.time + f >= ((float) this.currentT) + 0.5f;
+            }
+
+            public float step(float f, boolean z) {
+                long j;
+                Attr attr;
+                Attr attr2;
+                AnimatedFloat animatedFloat = this.fast;
+                int i = this.slowing;
+                int i2 = this.totalSlowing;
+                if (i >= i2) {
+                    j = 450;
+                } else {
+                    j = i2 == 3 ? 4500 : 2500;
+                }
+                animatedFloat.setDuration(j);
+                float fLerp = this.time + (f * AndroidUtilities.lerp(this.totalSlowing == 3 ? 0.75f : 2.0f, 7.5f, this.fast.set(this.slowing >= this.totalSlowing)) * this.speedMult);
+                this.time = fLerp;
+                if (fLerp >= 0.0f) {
+                    double d = fLerp;
+                    if (Math.floor(d) + 1.0d > this.currentT && (attr = this.current) != (attr2 = this.finish)) {
+                        this.prev = attr;
+                        Attr attr3 = this.next;
+                        this.current = attr3;
+                        this.next = attr3 == attr2 ? null : next(z);
+                        this.currentT = ((int) Math.floor(d)) + 1;
+                    }
+                }
+                return this.current == this.finish ? Math.min(fLerp, this.currentT + 0.5f) : fLerp;
+            }
+
+            public Attr next(boolean z) {
+                if (z && this.finish.isLoaded()) {
+                    int i = this.slowing;
+                    if (i <= 0) {
+                        return this.finish;
+                    }
+                    this.slowing = i - 1;
+                }
+                ArrayList arrayList = new ArrayList();
+                for (int i2 = 0; i2 < this.attributes.size(); i2++) {
+                    if (i2 != this.lastNextIndex && ((Attr) this.attributes.get(i2)).isLoaded()) {
+                        arrayList.add(Integer.valueOf(i2));
+                    }
+                }
+                if (arrayList.isEmpty()) {
+                    for (int i3 = 0; i3 < this.attributes.size(); i3++) {
+                        if (((Attr) this.attributes.get(i3)).isLoaded()) {
+                            arrayList.add(Integer.valueOf(i3));
+                        }
+                    }
+                    if (arrayList.isEmpty()) {
+                        return this.start;
+                    }
+                }
+                int iIntValue = ((Integer) AndroidUtilities.randomOf(arrayList)).intValue();
+                this.lastNextIndex = iIntValue;
+                return (Attr) this.attributes.get(iIntValue);
+            }
+
+            public void detach() {
+                Attr attr = this.start;
+                if (attr != null) {
+                    attr.detach();
+                }
+                Attr attr2 = this.finish;
+                if (attr2 != null) {
+                    attr2.detach();
+                }
+            }
+        }
+
+        public Roller(TopView topView) {
+            this.topView = topView;
+            topView.imagesRollView.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() { // from class: org.telegram.ui.Stars.StarGiftSheet.Roller.1
+                @Override // android.view.View.OnAttachStateChangeListener
+                public void onViewAttachedToWindow(View view) {
+                    Iterator it = Roller.this.models.iterator();
+                    while (it.hasNext()) {
+                        ((Sticker) it.next()).attach();
+                    }
+                }
+
+                @Override // android.view.View.OnAttachStateChangeListener
+                public void onViewDetachedFromWindow(View view) {
+                    Iterator it = Roller.this.models.iterator();
+                    while (it.hasNext()) {
+                        ((Sticker) it.next()).detach();
+                    }
+                }
+            });
+        }
+
+        public void preload(ArrayList arrayList) {
+            Iterator it = this.models.iterator();
+            while (it.hasNext()) {
+                ((Sticker) it.next()).detach();
+            }
+            this.models.clear();
+            this.backgrounds.clear();
+            this.symbols.clear();
+            Iterator it2 = StarsController.findAttributes(arrayList, TL_stars$starGiftAttributeModel.class).iterator();
+            while (it2.hasNext()) {
+                Sticker sticker = new Sticker(this.topView.imagesRollView, (TL_stars$starGiftAttributeModel) it2.next());
+                if (this.topView.isAttachedToWindow()) {
+                    sticker.attach();
+                }
+                this.models.add(sticker);
+            }
+            Iterator it3 = StarsController.findAttributes(arrayList, TL_stars$starGiftAttributeBackdrop.class).iterator();
+            while (it3.hasNext()) {
+                this.backgrounds.add(new Background((TL_stars$starGiftAttributeBackdrop) it3.next()));
+            }
+            Iterator it4 = StarsController.findAttributes(arrayList, TL_stars$starGiftAttributePattern.class).iterator();
+            while (it4.hasNext()) {
+                this.symbols.add(new Symbol((TL_stars$starGiftAttributePattern) it4.next()));
+            }
+        }
+
+        public void stopPreload() {
+            if (this.rolling) {
+                return;
+            }
+            Iterator it = this.models.iterator();
+            while (it.hasNext()) {
+                ((Sticker) it.next()).detach();
+            }
+            this.models.clear();
+            this.backgrounds.clear();
+            this.symbols.clear();
+        }
+
+        public void detach() {
+            this.rolling = false;
+            this.topView.imagesRollView.resetDrawing();
+            AttrRoller attrRoller = this.modelRoller;
+            if (attrRoller != null) {
+                attrRoller.detach();
+            }
+            AttrRoller attrRoller2 = this.symbolRoller;
+            if (attrRoller2 != null) {
+                attrRoller2.detach();
+            }
+            AttrRoller attrRoller3 = this.backdropRoller;
+            if (attrRoller3 != null) {
+                attrRoller3.detach();
+            }
+            AttrRoller attrRoller4 = this.backdropRoller2;
+            if (attrRoller4 != null) {
+                attrRoller4.detach();
+            }
+            stopPreload();
+        }
+
+        public boolean set(TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique, boolean z, Runnable runnable, Runnable runnable2) {
+            boolean z2 = tL_stars$TL_starGiftUnique == null ? false : z;
+            TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique2 = this.rollingGift;
+            if (tL_stars$TL_starGiftUnique2 != null && tL_stars$TL_starGiftUnique2.id == tL_stars$TL_starGiftUnique.id) {
+                return this.rolling;
+            }
+            if (!z2) {
+                return false;
+            }
+            BackupImageView upgradeImageView = this.topView.getUpgradeImageView();
+            TL_stars$starGiftAttributeModel upgradeImageViewAttribute = this.topView.getUpgradeImageViewAttribute();
+            TL_stars$starGiftAttributePattern upgradePatternAttribute = this.topView.getUpgradePatternAttribute();
+            TL_stars$starGiftAttributeBackdrop upgradeBackdropAttribute = this.topView.getUpgradeBackdropAttribute();
+            TL_stars$starGiftAttributeModel tL_stars$starGiftAttributeModel = (TL_stars$starGiftAttributeModel) StarsController.findAttribute(tL_stars$TL_starGiftUnique.attributes, TL_stars$starGiftAttributeModel.class);
+            TL_stars$starGiftAttributePattern tL_stars$starGiftAttributePattern = (TL_stars$starGiftAttributePattern) StarsController.findAttribute(tL_stars$TL_starGiftUnique.attributes, TL_stars$starGiftAttributePattern.class);
+            TL_stars$starGiftAttributeBackdrop tL_stars$starGiftAttributeBackdrop = (TL_stars$starGiftAttributeBackdrop) StarsController.findAttribute(tL_stars$TL_starGiftUnique.attributes, TL_stars$starGiftAttributeBackdrop.class);
+            this.rolling = true;
+            this.rollingGift = tL_stars$TL_starGiftUnique;
+            this.whenDone = runnable;
+            this.whenDone2 = runnable2;
+            this.durationT = (float) Math.random();
+            this.lastFrameTime = System.currentTimeMillis();
+            this.realTime = 0.0f;
+            this.sentDone = false;
+            this.sentDone2 = false;
+            this.rolling = true;
+            AttrRoller attrRoller = this.modelRoller;
+            if (attrRoller != null) {
+                attrRoller.detach();
+            }
+            Sticker sticker = new Sticker(this.topView.imagesRollView, tL_stars$starGiftAttributeModel);
+            if (this.topView.imagesRollView.isAttachedToWindow()) {
+                sticker.attach();
+            }
+            this.modelRoller = new AttrRoller(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$Roller$$ExternalSyntheticLambda0
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.invalidate();
+                }
+            }, this.models, new Sticker(upgradeImageView, upgradeImageViewAttribute), sticker, 0.9f, this.durationT > 0.5f ? 3 : 2);
+            AttrRoller attrRoller2 = this.symbolRoller;
+            if (attrRoller2 != null) {
+                attrRoller2.detach();
+            }
+            this.symbolRoller = new AttrRoller(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$Roller$$ExternalSyntheticLambda0
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.invalidate();
+                }
+            }, this.symbols, new Symbol(upgradePatternAttribute), new Symbol(tL_stars$starGiftAttributePattern), 1.0f, this.durationT > 0.5f ? 2 : 1);
+            AttrRoller attrRoller3 = this.backdropRoller;
+            if (attrRoller3 != null) {
+                attrRoller3.detach();
+            }
+            this.backdropRoller = new AttrRoller(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$Roller$$ExternalSyntheticLambda0
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.invalidate();
+                }
+            }, this.backgrounds, new Background(upgradeBackdropAttribute), new Background(tL_stars$starGiftAttributeBackdrop), 0.5f, this.durationT > 0.5f ? 2 : 1);
+            AttrRoller attrRoller4 = this.backdropRoller2;
+            if (attrRoller4 != null) {
+                attrRoller4.detach();
+            }
+            this.backdropRoller2 = new AttrRoller(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$Roller$$ExternalSyntheticLambda0
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.invalidate();
+                }
+            }, this.backgrounds, new Background(upgradeBackdropAttribute), new Background(tL_stars$starGiftAttributeBackdrop), 1.25f, this.durationT > 0.5f ? 2 : 1);
+            invalidate();
+            return true;
+        }
+
+        public void skip() {
+            this.modelRoller.skip();
+            this.symbolRoller.skip();
+            this.backdropRoller.skip();
+            this.backdropRoller2.skip();
+        }
+
+        public boolean isRolling() {
+            return this.rolling;
+        }
+
+        public void invalidate() {
+            if (this.rolling && !this.posted) {
+                this.posted = true;
+                AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$Roller$$ExternalSyntheticLambda1
+                    @Override // java.lang.Runnable
+                    public final void run() {
+                        this.f$0.update();
+                    }
+                });
+            }
+        }
+
+        public void update() {
+            if (this.drawing) {
+                return;
+            }
+            this.posted = false;
+            if (this.rolling) {
+                this.drawing = true;
+                long jCurrentTimeMillis = System.currentTimeMillis();
+                float fMin = Math.min((jCurrentTimeMillis - this.lastFrameTime) / 1000.0f, 0.25f);
+                float f = this.realTime + fMin;
+                this.realTime = f;
+                float fStep = this.backdropRoller.step(fMin, f > AndroidUtilities.lerp(0.1f, 1.0f, this.durationT));
+                float fStep2 = this.backdropRoller2.step(fMin, this.realTime > AndroidUtilities.lerp(0.1f, 1.0f, this.durationT));
+                float fStep3 = this.symbolRoller.step(fMin, this.backdropRoller.isAlmostFinished(0.5f));
+                float fStep4 = this.modelRoller.step(fMin, this.backdropRoller.isAlmostFinished(0.5f) && this.symbolRoller.isAlmostFinished(0.5f));
+                this.lastFrameTime = jCurrentTimeMillis;
+                if (this.backdropRoller.isFinished() && this.symbolRoller.isFinished() && this.modelRoller.isFinished() && !this.sentDone) {
+                    this.sentDone = true;
+                    AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$Roller$$ExternalSyntheticLambda2
+                        @Override // java.lang.Runnable
+                        public final void run() {
+                            this.f$0.lambda$update$0();
+                        }
+                    });
+                }
+                if (this.backdropRoller.isFinished() && this.symbolRoller.isFinished() && this.modelRoller.isAlmostFinished() && !this.sentDone2) {
+                    this.sentDone2 = true;
+                    AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$Roller$$ExternalSyntheticLambda3
+                        @Override // java.lang.Runnable
+                        public final void run() {
+                            this.f$0.lambda$update$1();
+                        }
+                    });
+                }
+                TextViewRoll textViewRoll = this.modelText;
+                if (textViewRoll != null) {
+                    AttrRoller attrRoller = this.modelRoller;
+                    Attr attr = attrRoller.prev;
+                    float f2 = attrRoller.currentT - fStep4;
+                    float f3 = f2 - 1.0f;
+                    Attr attr2 = attrRoller.finish;
+                    boolean z = attr == attr2;
+                    Attr attr3 = attrRoller.current;
+                    boolean z2 = attr3 == attr2;
+                    Attr attr4 = attrRoller.next;
+                    textViewRoll.update(attr, f3, z, attr3, f2, z2, attr4, f2 + 1.0f, attr4 == attr2);
+                }
+                TextViewRoll textViewRoll2 = this.patternText;
+                if (textViewRoll2 != null) {
+                    AttrRoller attrRoller2 = this.symbolRoller;
+                    Attr attr5 = attrRoller2.prev;
+                    float f4 = attrRoller2.currentT - fStep3;
+                    float f5 = f4 - 1.0f;
+                    Attr attr6 = attrRoller2.finish;
+                    boolean z3 = attr5 == attr6;
+                    Attr attr7 = attrRoller2.current;
+                    boolean z4 = attr7 == attr6;
+                    Attr attr8 = attrRoller2.next;
+                    textViewRoll2.update(attr5, f5, z3, attr7, f4, z4, attr8, f4 + 1.0f, attr8 == attr6);
+                }
+                TextViewRoll textViewRoll3 = this.backdropText;
+                if (textViewRoll3 != null) {
+                    AttrRoller attrRoller3 = this.backdropRoller2;
+                    Attr attr9 = attrRoller3.prev;
+                    float f6 = attrRoller3.currentT - fStep2;
+                    float f7 = f6 - 1.0f;
+                    Attr attr10 = attrRoller3.finish;
+                    boolean z5 = attr9 == attr10;
+                    Attr attr11 = attrRoller3.current;
+                    boolean z6 = attr11 == attr10;
+                    Attr attr12 = attrRoller3.next;
+                    textViewRoll3.update(attr9, f7, z5, attr11, f6, z6, attr12, f6 + 1.0f, attr12 == attr10);
+                }
+                this.topView.setPattern(0, ((Symbol) this.symbolRoller.current).attr, true);
+                StickersRollView stickersRollView = this.topView.imagesRollView;
+                AttrRoller attrRoller4 = this.modelRoller;
+                Attr attr13 = attrRoller4.prev;
+                Sticker sticker = (Sticker) attr13;
+                float f8 = attrRoller4.currentT - fStep4;
+                float f9 = f8 - 1.0f;
+                Attr attr14 = attrRoller4.finish;
+                boolean z7 = attr13 == attr14;
+                Attr attr15 = attrRoller4.current;
+                Sticker sticker2 = (Sticker) attr15;
+                boolean z8 = attr15 == attr14;
+                Attr attr16 = attrRoller4.next;
+                Sticker sticker3 = (Sticker) attr16;
+                float f10 = f8 + 1.0f;
+                boolean z9 = attr16 == attr14;
+                AttrRoller attrRoller5 = this.backdropRoller;
+                Attr attr17 = attrRoller5.prev;
+                Background background = (Background) attr17;
+                float f11 = attrRoller5.currentT - fStep;
+                float f12 = f11 - 1.0f;
+                Attr attr18 = attrRoller5.finish;
+                boolean z10 = attr17 == attr18;
+                Attr attr19 = attrRoller5.current;
+                Background background2 = (Background) attr19;
+                boolean z11 = attr19 == attr18;
+                Attr attr20 = attrRoller5.next;
+                stickersRollView.setDrawing(sticker, f9, z7, sticker2, f8, z8, sticker3, f10, z9, background, f12, z10, background2, f11, z11, (Background) attr20, f11 + 1.0f, attr20 == attr18);
+                this.drawing = false;
+                invalidate();
+            }
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$update$0() {
+            this.rolling = false;
+            this.topView.imagesRollView.resetDrawing();
+            Runnable runnable = this.whenDone;
+            if (runnable != null) {
+                runnable.run();
+            }
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$update$1() {
+            Runnable runnable = this.whenDone2;
+            if (runnable != null) {
+                runnable.run();
+            }
+        }
+
+        public static class Sticker extends Attr {
+            public final ImageReceiver imageReceiver;
+            public final boolean mine;
+
+            public Sticker(View view, TL_stars$starGiftAttributeModel tL_stars$starGiftAttributeModel) {
+                this.name = tL_stars$starGiftAttributeModel.name;
+                this.rarity_permille = tL_stars$starGiftAttributeModel.rarity_permille;
+                this.mine = true;
+                ImageReceiver imageReceiver = new ImageReceiver(view);
+                this.imageReceiver = imageReceiver;
+                StarsIntroActivity.setGiftImage(imageReceiver, tL_stars$starGiftAttributeModel.document, 160);
+            }
+
+            public Sticker(BackupImageView backupImageView, TL_stars$starGiftAttributeModel tL_stars$starGiftAttributeModel) {
+                this.name = tL_stars$starGiftAttributeModel.name;
+                this.rarity_permille = tL_stars$starGiftAttributeModel.rarity_permille;
+                this.mine = false;
+                this.imageReceiver = backupImageView.getImageReceiver();
+            }
+
+            public void attach() {
+                if (this.mine) {
+                    this.imageReceiver.onAttachedToWindow();
+                }
+            }
+
+            @Override // org.telegram.ui.Stars.StarGiftSheet.Roller.Attr
+            public void detach() {
+                if (this.mine) {
+                    this.imageReceiver.onDetachedFromWindow();
+                }
+            }
+
+            @Override // org.telegram.ui.Stars.StarGiftSheet.Roller.Attr
+            public boolean isLoaded() {
+                return this.imageReceiver.getLottieAnimation() != null;
+            }
+        }
+
+        public static class Symbol extends Attr {
+            public final TL_stars$starGiftAttributePattern attr;
+
+            public Symbol(TL_stars$starGiftAttributePattern tL_stars$starGiftAttributePattern) {
+                this.name = tL_stars$starGiftAttributePattern.name;
+                this.rarity_permille = tL_stars$starGiftAttributePattern.rarity_permille;
+                this.attr = tL_stars$starGiftAttributePattern;
+            }
+        }
+
+        public static class Background extends Attr {
+            public final int backgroundColor;
+            public final RadialGradient backgroundGradient;
+            public final Matrix backgroundMatrix;
+            public final Paint backgroundPaint;
+            public final int patternColor;
+            public final int textColor;
+
+            public Background(TL_stars$starGiftAttributeBackdrop tL_stars$starGiftAttributeBackdrop) {
+                this.name = tL_stars$starGiftAttributeBackdrop.name;
+                this.rarity_permille = tL_stars$starGiftAttributeBackdrop.rarity_permille;
+                Paint paint = new Paint(1);
+                this.backgroundPaint = paint;
+                this.backgroundMatrix = new Matrix();
+                RadialGradient radialGradient = new RadialGradient(0.0f, 0.0f, AndroidUtilities.dp(200.0f), new int[]{tL_stars$starGiftAttributeBackdrop.center_color | (-16777216), tL_stars$starGiftAttributeBackdrop.edge_color | (-16777216)}, new float[]{0.0f, 1.0f}, Shader.TileMode.CLAMP);
+                this.backgroundGradient = radialGradient;
+                paint.setShader(radialGradient);
+                this.textColor = tL_stars$starGiftAttributeBackdrop.text_color | (-16777216);
+                int i = tL_stars$starGiftAttributeBackdrop.pattern_color | (-16777216);
+                this.patternColor = i;
+                this.backgroundColor = ColorUtils.blendARGB(tL_stars$starGiftAttributeBackdrop.edge_color | (-16777216), i, 0.25f);
+            }
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    static class TextViewRoll extends FrameLayout {
+        private boolean bounced;
+        private final GradientClip clip;
+        private final TextView current;
+        private final TextView next;
+        private final TextView prev;
+        private final RectF rect;
+        private final Theme.ResourcesProvider resourcesProvider;
+        private final Utilities.Callback3 showHint;
+
+        public TextViewRoll(Context context, Theme.ResourcesProvider resourcesProvider, Utilities.Callback3 callback3) {
+            super(context);
+            this.clip = new GradientClip();
+            this.rect = new RectF();
+            this.showHint = callback3;
+            this.resourcesProvider = resourcesProvider;
+            TextView textView = new TextView(context, resourcesProvider);
+            this.prev = textView;
+            TextView textView2 = new TextView(context, resourcesProvider);
+            this.current = textView2;
+            TextView textView3 = new TextView(context, resourcesProvider);
+            this.next = textView3;
+            addView(textView, LayoutHelper.createFrame(-2, -2.0f, 51, 12.66f, 5.33f, 12.66f, 5.33f));
+            addView(textView2, LayoutHelper.createFrame(-2, -2.0f, 51, 12.66f, 5.33f, 12.66f, 5.33f));
+            addView(textView3, LayoutHelper.createFrame(-2, -2.0f, 51, 12.66f, 5.33f, 12.66f, 5.33f));
+        }
+
+        private void bounce(final View view) {
+            if (this.bounced || view == null) {
+                return;
+            }
+            this.bounced = true;
+            ValueAnimator valueAnimatorOfFloat = ValueAnimator.ofFloat(0.0f, 1.0f);
+            valueAnimatorOfFloat.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$TextViewRoll$$ExternalSyntheticLambda0
+                @Override // android.animation.ValueAnimator.AnimatorUpdateListener
+                public final void onAnimationUpdate(ValueAnimator valueAnimator) {
+                    StarGiftSheet.TextViewRoll.lambda$bounce$0(view, valueAnimator);
+                }
+            });
+            valueAnimatorOfFloat.setDuration(180L);
+            valueAnimatorOfFloat.start();
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public static /* synthetic */ void lambda$bounce$0(View view, ValueAnimator valueAnimator) {
+            float fSin = (((float) Math.sin(((double) ((Float) valueAnimator.getAnimatedValue()).floatValue()) * 3.141592653589793d)) * 0.03f) + 1.0f;
+            view.setScaleX(fSin);
+            view.setScaleY(fSin);
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        static class TextView extends ButtonSpan.TextViewButtons {
+            private String lastName;
+            private int lastRarity;
+            private final Theme.ResourcesProvider resourcesProvider;
+
+            public TextView(Context context, Theme.ResourcesProvider resourcesProvider) {
+                super(context);
+                this.resourcesProvider = resourcesProvider;
+                setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider));
+                setTextSize(1, 14.0f);
+                setPadding(0, AndroidUtilities.dp(4.0f), 0, AndroidUtilities.dp(4.0f));
+            }
+
+            public void set(String str, final int i, final Utilities.Callback3 callback3) {
+                if (str == this.lastName && this.lastRarity == i) {
+                    return;
+                }
+                SpannableStringBuilder spannableStringBuilder = new SpannableStringBuilder(Emoji.replaceEmoji(str, getPaint().getFontMetricsInt(), false));
+                spannableStringBuilder.append((CharSequence) " ").append(ButtonSpan.make(AffiliateProgramFragment.percents(i), callback3 != null ? new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$TextViewRoll$TextView$$ExternalSyntheticLambda0
+                    @Override // java.lang.Runnable
+                    public final void run() {
+                        this.f$0.lambda$set$0(callback3, i);
+                    }
+                } : null, this.resourcesProvider));
+                setText(spannableStringBuilder);
+                this.lastName = str;
+                this.lastRarity = i;
+            }
+
+            /* JADX INFO: Access modifiers changed from: private */
+            public /* synthetic */ void lambda$set$0(Utilities.Callback3 callback3, int i) {
+                callback3.run(LocaleController.formatString(R.string.Gift2RarityHint, AffiliateProgramFragment.percents(i)), this, Boolean.FALSE);
+            }
+        }
+
+        public void update(Roller.Attr attr, float f, boolean z, Roller.Attr attr2, float f2, boolean z2, Roller.Attr attr3, float f3, boolean z3) {
+            if (attr != null) {
+                float fMax = z ? Math.max(0.5f, f) : f;
+                this.prev.setVisibility(0);
+                this.prev.set(attr.name, attr.rarity_permille, this.showHint);
+                this.prev.setTranslationY(AndroidUtilities.dp(36.0f) * ((fMax - 0.5f) / 1.5f));
+            } else {
+                this.prev.setVisibility(4);
+            }
+            if (attr2 != null) {
+                float fMax2 = f2;
+                if (z2) {
+                    fMax2 = Math.max(0.5f, fMax2);
+                }
+                float f4 = (fMax2 - 0.5f) / 1.5f;
+                this.current.setVisibility(0);
+                this.current.set(attr2.name, attr2.rarity_permille, this.showHint);
+                this.current.setTranslationY(AndroidUtilities.dp(36.0f) * f4);
+                if (z2 && f4 <= 0.0f) {
+                    bounce(this.current);
+                }
+            } else {
+                this.current.setVisibility(4);
+            }
+            if (attr3 != null) {
+                float fMax3 = f3;
+                if (z3) {
+                    fMax3 = Math.max(0.5f, fMax3);
+                }
+                this.next.setVisibility(0);
+                this.next.set(attr3.name, attr3.rarity_permille, this.showHint);
+                this.next.setTranslationY(AndroidUtilities.dp(36.0f) * ((fMax3 - 0.5f) / 1.5f));
+                return;
+            }
+            this.next.setVisibility(4);
+        }
+
+        @Override // android.widget.FrameLayout, android.view.View
+        protected void onMeasure(int i, int i2) {
+            super.onMeasure(View.MeasureSpec.makeMeasureSpec(View.MeasureSpec.getSize(i), TLObject.FLAG_30), View.MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(37.66f), TLObject.FLAG_30));
+        }
+
+        @Override // android.view.ViewGroup, android.view.View
+        protected void dispatchDraw(Canvas canvas) {
+            canvas.saveLayerAlpha(0.0f, 0.0f, getWidth(), getHeight(), KotlinVersion.MAX_COMPONENT_VALUE, 31);
+            super.dispatchDraw(canvas);
+            canvas.save();
+            this.rect.set(0.0f, 0.0f, getWidth(), AndroidUtilities.dp(8.0f));
+            this.clip.draw(canvas, this.rect, 1, 1.0f);
+            this.rect.set(0.0f, getHeight() - AndroidUtilities.dp(8.0f), getWidth(), getHeight());
+            this.clip.draw(canvas, this.rect, 3, 1.0f);
+            canvas.restore();
+            canvas.restore();
+        }
+    }
+
+    public StarGiftSheet set(String str, TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique, StarsController.IGiftsList iGiftsList) {
+        Roller roller;
+        this.slug = str;
+        this.slugStarGift = tL_stars$TL_starGiftUnique;
+        this.giftsList = iGiftsList;
+        this.resale = (tL_stars$TL_starGiftUnique.resell_amount == null || isMine(this.currentAccount, DialogObject.getPeerDialogId(tL_stars$TL_starGiftUnique.owner_id))) ? false : true;
+        if (!this.rolling && (roller = this.roller) != null && roller.isRolling()) {
+            Roller roller2 = this.roller;
+            TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique2 = roller2.rollingGift;
+            if (tL_stars$TL_starGiftUnique2 != null && tL_stars$TL_starGiftUnique2.id != tL_stars$TL_starGiftUnique.id) {
+                roller2.detach();
+                this.roller = null;
+                this.topView.imageLayout.setAlpha(1.0f);
+                this.topView.imagesRollView.setAlpha(0.0f);
+            }
+        }
+        this.actionView.set(this.currentAccount, this.savedStarGift);
+        set(tL_stars$TL_starGiftUnique, false);
+        String str2 = tL_stars$TL_starGiftUnique.owner_address;
+        final String str3 = tL_stars$TL_starGiftUnique.gift_address;
+        boolean z = tL_stars$TL_starGiftUnique.host_id != null;
+        if (z && !TextUtils.isEmpty(str2) && !TextUtils.isEmpty(str3)) {
+            this.beforeTableTextView.setText(AndroidUtilities.replaceArrows(AndroidUtilities.replaceSingleTag(LocaleController.getString(R.string.Gift2InBlockchain), new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda21
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.lambda$set$35(str3);
+                }
+            }), true, AndroidUtilities.dp(2.6666667f), AndroidUtilities.dp(0.66f)));
+            this.beforeTableTextView.setVisibility(0);
+            this.beforeTableTextView.setTextColor(Theme.getColor(Theme.key_dialogTextGray2, this.resourcesProvider));
+        } else {
+            this.beforeTableTextView.setVisibility(8);
+        }
+        if (!z && !TextUtils.isEmpty(str2) && !TextUtils.isEmpty(str3)) {
+            this.afterTableTextView.setText(AndroidUtilities.replaceArrows(AndroidUtilities.replaceSingleTag(LocaleController.getString(R.string.Gift2InBlockchain), new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda22
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.lambda$set$36(str3);
+                }
+            }), true, AndroidUtilities.dp(2.6666667f), AndroidUtilities.dp(0.66f)));
+            this.afterTableTextView.setVisibility(0);
+        } else {
+            this.afterTableTextView.setVisibility(8);
+        }
+        if (this.resale) {
+            setButtonTextResale(tL_stars$TL_starGiftUnique);
+            this.button.setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda23
+                @Override // android.view.View.OnClickListener
+                public final void onClick(View view) {
+                    this.f$0.lambda$set$37(view);
+                }
+            });
+        }
+        if (this.firstSet) {
+            switchPage(0, false);
+            this.layoutManager.scrollToPosition(1);
+            this.firstSet = false;
+        }
+        updateViewPager();
+        return this;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$35(String str) {
+        Browser.openUrlInSystemBrowser(getContext(), MessagesController.getInstance(this.currentAccount).tonBlockchainExplorerUrl + str);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$36(String str) {
+        Browser.openUrlInSystemBrowser(getContext(), MessagesController.getInstance(this.currentAccount).tonBlockchainExplorerUrl + str);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$37(View view) {
+        onBuyPressed();
+    }
+
+    private CharSequence releasedByText(TL_stars$StarGift tL_stars$StarGift) {
+        if (tL_stars$StarGift == null || (tL_stars$StarGift instanceof TL_stars$TL_starGiftUnique)) {
+            return null;
+        }
+        return releasedByText(tL_stars$StarGift.released_by);
+    }
+
+    private CharSequence releasedByText(TLRPC.Peer peer) {
+        if (peer == null) {
+            return null;
+        }
+        final String publicUsername = DialogObject.getPublicUsername(MessagesController.getInstance(this.currentAccount).getUserOrChat(DialogObject.getPeerDialogId(peer)));
+        if (TextUtils.isEmpty(publicUsername)) {
+            return null;
+        }
+        return AndroidUtilities.replaceSingleTag(LocaleController.formatString(R.string.Gift2ReleasedBy, "@" + publicUsername), new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda56
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$releasedByText$38(publicUsername);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$releasedByText$38(String str) {
+        lambda$new$0();
+        Browser.openUrl(getContext(), "https://" + MessagesController.getInstance(this.currentAccount).linkPrefix + "/" + str);
+    }
+
+    private CharSequence releasedByUniqueText(int i, TLRPC.Peer peer) {
+        if (peer == null) {
+            return null;
+        }
+        final String publicUsername = DialogObject.getPublicUsername(MessagesController.getInstance(this.currentAccount).getUserOrChat(DialogObject.getPeerDialogId(peer)));
+        if (TextUtils.isEmpty(publicUsername)) {
+            return null;
+        }
+        return replaceSingleTagToLink(LocaleController.formatPluralStringComma("Gift2CollectionNumberBy", i, "@" + publicUsername), new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda89
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$releasedByUniqueText$39(publicUsername);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$releasedByUniqueText$39(String str) {
+        lambda$new$0();
+        Browser.openUrl(getContext(), "https://" + MessagesController.getInstance(this.currentAccount).linkPrefix + "/" + str);
+    }
+
+    public static SpannableStringBuilder replaceSingleTagToLink(String str, final Runnable runnable) {
+        int i;
+        int i2;
+        int iIndexOf = str.indexOf("**");
+        int iIndexOf2 = str.indexOf("**", iIndexOf + 1);
+        String strReplace = str.replace("**", "");
+        if (iIndexOf < 0 || iIndexOf2 < 0 || (i2 = iIndexOf2 - iIndexOf) <= 2) {
+            iIndexOf = -1;
+            i = 0;
+        } else {
+            i = i2 - 2;
+        }
+        SpannableStringBuilder spannableStringBuilder = new SpannableStringBuilder(strReplace);
+        if (iIndexOf >= 0) {
+            spannableStringBuilder.setSpan(new ClickableSpan() { // from class: org.telegram.ui.Stars.StarGiftSheet.9
+                @Override // android.text.style.ClickableSpan, android.text.style.CharacterStyle
+                public void updateDrawState(TextPaint textPaint) {
+                    textPaint.setUnderlineText(false);
+                    textPaint.setColor(-1);
+                }
+
+                @Override // android.text.style.ClickableSpan
+                public void onClick(View view) {
+                    Runnable runnable2 = runnable;
+                    if (runnable2 != null) {
+                        runnable2.run();
+                    }
+                }
+            }, iIndexOf, i + iIndexOf, 0);
+        }
+        return spannableStringBuilder;
+    }
+
+    /* JADX WARN: Removed duplicated region for block: B:13:0x0069  */
+    /* JADX WARN: Type inference fix 'apply assigned field type' failed
+    java.lang.UnsupportedOperationException: ArgType.getObject(), call class: class jadx.core.dex.instructions.args.ArgType$UnknownArg
+    	at jadx.core.dex.instructions.args.ArgType.getObject(ArgType.java:593)
+    	at jadx.core.dex.attributes.nodes.ClassTypeVarsAttr.getTypeVarsMapFor(ClassTypeVarsAttr.java:35)
+    	at jadx.core.dex.nodes.utils.TypeUtils.replaceClassGenerics(TypeUtils.java:177)
+    	at jadx.core.dex.visitors.typeinference.FixTypesVisitor.insertExplicitUseCast(FixTypesVisitor.java:397)
+    	at jadx.core.dex.visitors.typeinference.FixTypesVisitor.tryFieldTypeWithNewCasts(FixTypesVisitor.java:359)
+    	at jadx.core.dex.visitors.typeinference.FixTypesVisitor.applyFieldType(FixTypesVisitor.java:309)
+    	at jadx.core.dex.visitors.typeinference.FixTypesVisitor.visit(FixTypesVisitor.java:94)
+     */
+    /*
+        Code decompiled incorrectly, please refer to instructions dump.
+        To view partially-correct add '--show-bad-code' argument
+    */
+    public void set(final org.telegram.tgnet.tl.TL_stars$TL_starGiftUnique r27, boolean r28) {
+        /*
+            Method dump skipped, instruction units count: 1543
+            To view this dump add '--comments-level debug' option
+        */
+        throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.Stars.StarGiftSheet.set(org.telegram.tgnet.tl.TL_stars$TL_starGiftUnique, boolean):void");
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$40() {
+        getBulletinFactory().createSimpleBulletin(R.raw.copy, LocaleController.getString(R.string.WalletAddressCopied)).show(false);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$42() {
+        getBulletinFactory().createSimpleBulletin(R.raw.copy, LocaleController.getString(R.string.WalletAddressCopied)).show(false);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$44(TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique, String str) {
+        openValueStats(tL_stars$TL_starGiftUnique.gift_id, tL_stars$TL_starGiftUnique.title, getGiftName(), str, tL_stars$TL_starGiftUnique.getDocument(), tL_stars$TL_starGiftUnique.slug);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$45(CharSequence charSequence, View view) {
+        lambda$showDeleteDescriptionAlert$56(charSequence);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$46(View view) {
+        onBuyPressed();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$47(int i, View view) {
+        this.overrideNextIndex = i;
+        ViewPagerFixed viewPagerFixed = this.viewPager;
+        viewPagerFixed.scrollToPosition(viewPagerFixed.getCurrentPosition() + (i > getListPosition() ? 1 : -1));
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$48(View view) {
+        onBackPressed();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$51() {
+        TL_stars$StarGift tL_stars$StarGift;
+        TLRPC.Document document;
+        Roller.Attr attr;
+        Roller.AttrRoller attrRoller = this.roller.modelRoller;
+        ImageReceiver imageReceiver = (attrRoller == null || (attr = attrRoller.current) == null) ? null : ((Roller.Sticker) attr).imageReceiver;
+        BackupImageView backupImageView = this.topView.imageView[0];
+        if (imageReceiver != null && backupImageView != null && backupImageView.getImageReceiver() != null) {
+            RLottieDrawable lottieAnimation = imageReceiver.getLottieAnimation();
+            RLottieDrawable lottieAnimation2 = backupImageView.getImageReceiver().getLottieAnimation();
+            if (lottieAnimation2 != null && lottieAnimation != null) {
+                lottieAnimation2.setProgress(lottieAnimation.getProgress(), false);
+            } else if (lottieAnimation2 == null && lottieAnimation != null) {
+                imageReceiver.clearImage();
+                backupImageView.setImageDrawable(lottieAnimation);
+            }
+        }
+        this.topView.imageLayout.setAlpha(1.0f);
+        this.topView.imagesRollView.setAlpha(0.0f);
+        if (this.upgradedOnce && this.viewPager != null && this.giftsList != null && getListPosition() >= 0 && this.giftsList.findGiftToUpgrade(getListPosition()) >= 0) {
+            this.button.setFilled(false);
+            final int iFindGiftToUpgrade = this.giftsList.findGiftToUpgrade(getListPosition());
+            SpannableStringBuilder spannableStringBuilder = new SpannableStringBuilder();
+            spannableStringBuilder.append((CharSequence) LocaleController.getString(R.string.Gift2UpgradeNext));
+            Object obj = this.giftsList.get(iFindGiftToUpgrade);
+            if ((obj instanceof TL_stars$SavedStarGift) && (tL_stars$StarGift = ((TL_stars$SavedStarGift) obj).gift) != null && (document = tL_stars$StarGift.getDocument()) != null) {
+                spannableStringBuilder.append((CharSequence) " e");
+                spannableStringBuilder.setSpan(new AnimatedEmojiSpan(document, this.button.getTextPaint().getFontMetricsInt()), spannableStringBuilder.length() - 1, spannableStringBuilder.length(), 33);
+            }
+            this.button.setText(spannableStringBuilder, true);
+            this.button.setSubText(null, true);
+            this.button.setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda108
+                @Override // android.view.View.OnClickListener
+                public final void onClick(View view) {
+                    this.f$0.lambda$set$49(iFindGiftToUpgrade, view);
+                }
+            });
+            return;
+        }
+        this.button.setFilled(true);
+        this.button.setText(LocaleController.getString(R.string.OK), true);
+        this.button.setSubText(null, true);
+        this.button.setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda109
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view) {
+                this.f$0.lambda$set$50(view);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$49(int i, View view) {
+        this.overrideNextIndex = i;
+        ViewPagerFixed viewPagerFixed = this.viewPager;
+        viewPagerFixed.scrollToPosition(viewPagerFixed.getCurrentPosition() + (i > getListPosition() ? 1 : -1));
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$50(View view) {
+        onBackPressed();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$52() {
+        String str;
+        if (getGift() == null) {
+            str = "";
+        } else {
+            str = getGift().title + " #" + LocaleController.formatNumber(getGift().num, ',');
+        }
+        getBulletinFactory().createSimpleBulletin(R.raw.gift_upgrade, LocaleController.getString(R.string.Gift2UpgradedTitle), AndroidUtilities.replaceTags(LocaleController.formatString(R.string.Gift2UpgradedText, str))).setDuration(5000).ignoreDetach().show();
+        FireworksOverlay fireworksOverlay = this.fireworksOverlay;
+        if (fireworksOverlay != null) {
+            fireworksOverlay.start(true);
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$53(View view) {
+        this.roller.skip();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$54() {
+        this.recyclerListView.scrollToPosition(this.adapter.getItemCount() - 1);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    /* JADX INFO: renamed from: showDeleteDescriptionAlert, reason: merged with bridge method [inline-methods] */
+    public void lambda$showDeleteDescriptionAlert$56(final CharSequence charSequence) {
+        final TL_stars$TL_starGiftUnique uniqueGift = getUniqueGift();
+        TL_stars$InputSavedStarGift inputStarGift = getInputStarGift();
+        if (inputStarGift == null || uniqueGift == null) {
+            return;
+        }
+        final TLRPC.TL_inputInvoiceStarGiftDropOriginalDetails tL_inputInvoiceStarGiftDropOriginalDetails = new TLRPC.TL_inputInvoiceStarGiftDropOriginalDetails();
+        tL_inputInvoiceStarGiftDropOriginalDetails.stargift = inputStarGift;
+        TLRPC.TL_payments_getPaymentForm tL_payments_getPaymentForm = new TLRPC.TL_payments_getPaymentForm();
+        tL_payments_getPaymentForm.invoice = tL_inputInvoiceStarGiftDropOriginalDetails;
+        JSONObject jSONObjectMakeThemeParams = BotWebViewSheet.makeThemeParams(this.resourcesProvider);
+        if (jSONObjectMakeThemeParams != null) {
+            TLRPC.TL_dataJSON tL_dataJSON = new TLRPC.TL_dataJSON();
+            tL_payments_getPaymentForm.theme_params = tL_dataJSON;
+            tL_dataJSON.data = jSONObjectMakeThemeParams.toString();
+            tL_payments_getPaymentForm.flags |= 1;
+        }
+        ConnectionsManager.getInstance(this.currentAccount).sendRequest(tL_payments_getPaymentForm, new RequestDelegate() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda113
+            @Override // org.telegram.tgnet.RequestDelegate
+            public final void run(TLObject tLObject, TLRPC.TL_error tL_error) {
+                this.f$0.lambda$showDeleteDescriptionAlert$61(charSequence, uniqueGift, tL_inputInvoiceStarGiftDropOriginalDetails, tLObject, tL_error);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$showDeleteDescriptionAlert$61(final CharSequence charSequence, final TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique, final TLRPC.TL_inputInvoiceStarGiftDropOriginalDetails tL_inputInvoiceStarGiftDropOriginalDetails, final TLObject tLObject, final TLRPC.TL_error tL_error) {
+        AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda133
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$showDeleteDescriptionAlert$60(tLObject, charSequence, tL_stars$TL_starGiftUnique, tL_inputInvoiceStarGiftDropOriginalDetails, tL_error);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$showDeleteDescriptionAlert$60(TLObject tLObject, final CharSequence charSequence, final TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique, final TLRPC.TL_inputInvoiceStarGiftDropOriginalDetails tL_inputInvoiceStarGiftDropOriginalDetails, TLRPC.TL_error tL_error) {
+        if (!(tLObject instanceof TLRPC.PaymentForm)) {
+            if (tL_error != null) {
+                getBulletinFactory().showForError(tL_error);
+                return;
+            }
+            return;
+        }
+        final TLRPC.PaymentForm paymentForm = (TLRPC.PaymentForm) tLObject;
+        Iterator it = paymentForm.invoice.prices.iterator();
+        final long j = 0;
+        while (it.hasNext()) {
+            j += ((TLRPC.TL_labeledPrice) it.next()).amount;
+        }
+        LinearLayout linearLayout = new LinearLayout(getContext());
+        linearLayout.setOrientation(1);
+        linearLayout.setPadding(AndroidUtilities.dp(23.0f), 0, AndroidUtilities.dp(23.0f), 0);
+        TextView textViewMakeTextView = TextHelper.makeTextView(getContext(), 16.0f, Theme.key_dialogTextBlack, false);
+        textViewMakeTextView.setText(LocaleController.getString(R.string.Gift2RemoveDescriptionText));
+        linearLayout.addView(textViewMakeTextView, LayoutHelper.createLinear(-1, -2, 0.0f, 0.0f, 0.0f, 16.0f));
+        TableView tableView = new TableView(getContext(), this.resourcesProvider);
+        TableView.TableRowFullContent tableRowFullContentAddFullRow = tableView.addFullRow(charSequence);
+        tableRowFullContentAddFullRow.setFilled(true);
+        SpoilersTextView spoilersTextView = (SpoilersTextView) tableRowFullContentAddFullRow.getChildAt(0);
+        spoilersTextView.setTextSize(1, 12.0f);
+        spoilersTextView.setGravity(17);
+        linearLayout.addView(tableView, LayoutHelper.createLinear(-1, -2, 0.0f, 0.0f, 0.0f, 0.0f));
+        new AlertDialog.Builder(getContext(), this.resourcesProvider).setTitle(LocaleController.getString(R.string.Gift2RemoveDescriptionTitle)).setView(linearLayout).setNegativeButton(LocaleController.getString(R.string.Cancel), null).setPositiveButton(StarsIntroActivity.replaceStars(LocaleController.formatString(R.string.Gift2RemoveDescriptionButton, Integer.valueOf((int) j))), new AlertDialog.OnButtonClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda156
+            @Override // org.telegram.ui.ActionBar.AlertDialog.OnButtonClickListener
+            public final void onClick(AlertDialog alertDialog, int i) {
+                this.f$0.lambda$showDeleteDescriptionAlert$59(tL_stars$TL_starGiftUnique, paymentForm, tL_inputInvoiceStarGiftDropOriginalDetails, j, charSequence, alertDialog, i);
+            }
+        }).show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$showDeleteDescriptionAlert$59(final TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique, TLRPC.PaymentForm paymentForm, TLRPC.TL_inputInvoiceStarGiftDropOriginalDetails tL_inputInvoiceStarGiftDropOriginalDetails, final long j, final CharSequence charSequence, final AlertDialog alertDialog, int i) {
+        if (tL_stars$TL_starGiftUnique == null) {
+            return;
+        }
+        final Browser.Progress progressMakeButtonLoading = alertDialog.makeButtonLoading(-1);
+        progressMakeButtonLoading.init();
+        TL_stars$TL_payments_sendStarsForm tL_stars$TL_payments_sendStarsForm = new TL_stars$TL_payments_sendStarsForm();
+        tL_stars$TL_payments_sendStarsForm.form_id = paymentForm.form_id;
+        tL_stars$TL_payments_sendStarsForm.invoice = tL_inputInvoiceStarGiftDropOriginalDetails;
+        ConnectionsManager.getInstance(this.currentAccount).sendRequest(tL_stars$TL_payments_sendStarsForm, new RequestDelegate() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda170
+            @Override // org.telegram.tgnet.RequestDelegate
+            public final void run(TLObject tLObject, TLRPC.TL_error tL_error) {
+                this.f$0.lambda$showDeleteDescriptionAlert$58(progressMakeButtonLoading, alertDialog, tL_stars$TL_starGiftUnique, j, charSequence, tLObject, tL_error);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$showDeleteDescriptionAlert$58(final Browser.Progress progress, final AlertDialog alertDialog, final TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique, final long j, final CharSequence charSequence, final TLObject tLObject, final TLRPC.TL_error tL_error) {
+        AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda186
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$showDeleteDescriptionAlert$57(progress, alertDialog, tLObject, tL_stars$TL_starGiftUnique, tL_error, j, charSequence);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$showDeleteDescriptionAlert$57(Browser.Progress progress, AlertDialog alertDialog, TLObject tLObject, final TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique, TLRPC.TL_error tL_error, long j, final CharSequence charSequence) {
+        progress.end();
+        alertDialog.dismiss();
+        if (tLObject instanceof TLRPC.TL_payments_paymentResult) {
+            int i = 0;
+            while (i < tL_stars$TL_starGiftUnique.attributes.size()) {
+                if (tL_stars$TL_starGiftUnique.attributes.get(i) instanceof TL_stars$starGiftAttributeOriginalDetails) {
+                    tL_stars$TL_starGiftUnique.attributes.remove(i);
+                    i--;
+                }
+                i++;
+            }
+            TL_stars$SavedStarGift tL_stars$SavedStarGift = this.savedStarGift;
+            set(tL_stars$TL_starGiftUnique, tL_stars$SavedStarGift != null ? tL_stars$SavedStarGift.refunded : false);
+            AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda2
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.lambda$showDeleteDescriptionAlert$55(tL_stars$TL_starGiftUnique);
+                }
+            });
+            return;
+        }
+        if (tL_error != null && "BALANCE_TOO_LOW".equalsIgnoreCase(tL_error.text)) {
+            new StarsIntroActivity.StarsNeededSheet(getContext(), this.resourcesProvider, j, 16, null, new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda3
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.lambda$showDeleteDescriptionAlert$56(charSequence);
+                }
+            }, 0L).show();
+        } else if (tL_error != null) {
+            getBulletinFactory().showForError(tL_error);
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$showDeleteDescriptionAlert$55(TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique) {
+        getBulletinFactory().createSimpleBulletin(R.raw.ic_delete, AndroidUtilities.replaceTags(LocaleController.formatString(R.string.GiftRemovedDescription, tL_stars$TL_starGiftUnique.title + " #" + tL_stars$TL_starGiftUnique.num))).show();
+    }
+
+    private void setButtonTextResale(TL_stars$StarGift tL_stars$StarGift) {
+        AmountUtils$Amount resellAmount = tL_stars$StarGift.getResellAmount(AmountUtils$Currency.STARS);
+        if (tL_stars$StarGift.resale_ton_only) {
+            this.button.setText(StarsIntroActivity.replaceStars(true, (CharSequence) LocaleController.formatString(R.string.ResellGiftBuyTON, tL_stars$StarGift.getResellAmount(AmountUtils$Currency.TON).asFormatString())), !this.firstSet);
+            this.button.setSubText(StarsIntroActivity.replaceStars(LocaleController.formatPluralStringComma("ResellGiftBuyEq", (int) resellAmount.asDecimal())), !this.firstSet);
+        } else {
+            this.button.setText(StarsIntroActivity.replaceStars(LocaleController.formatPluralStringComma("ResellGiftBuy", (int) resellAmount.asDecimal())), !this.firstSet);
+            this.button.setSubText(null, !this.firstSet);
+        }
+    }
+
+    public StarGiftSheet setOnGiftUpdatedListener(Runnable runnable) {
+        this.onGiftUpdatedListener = runnable;
+        return this;
+    }
+
+    /* JADX WARN: Multi-variable type inference failed */
+    /* JADX WARN: Type inference failed for: r2v100 */
+    /* JADX WARN: Type inference failed for: r2v83 */
+    /* JADX WARN: Type inference failed for: r2v89 */
+    /* JADX WARN: Type inference failed for: r2v92, types: [boolean, int] */
+    public StarGiftSheet set(TL_stars$SavedStarGift tL_stars$SavedStarGift, StarsController.IGiftsList iGiftsList) {
+        TLRPC.TL_textWithEntities tL_textWithEntities;
+        long j;
+        String string;
+        CharSequence charSequenceConcat;
+        String string2;
+        char c;
+        CharSequence charSequenceReplaceArrows;
+        String str;
+        TL_stars$StarGift tL_stars$StarGift;
+        final String str2;
+        boolean z;
+        TL_stars$StarGift tL_stars$StarGift2;
+        TLRPC.Document document;
+        String str3;
+        boolean z2;
+        String string3;
+        String string4;
+        SpannableStringBuilder spannableStringBuilderReplaceTags;
+        SpannableStringBuilder spannableStringBuilder;
+        TL_stars$StarGift tL_stars$StarGift3;
+        ?? r2;
+        Roller roller;
+        if (tL_stars$SavedStarGift == null) {
+            return this;
+        }
+        this.myProfile = isMine(this.currentAccount, this.dialogId);
+        this.savedStarGift = tL_stars$SavedStarGift;
+        this.giftsList = iGiftsList;
+        this.messageObject = null;
+        if (!this.rolling && (roller = this.roller) != null && roller.isRolling()) {
+            Roller roller2 = this.roller;
+            if (roller2.rollingGift != null) {
+                roller2.detach();
+                this.roller = null;
+                this.topView.imageLayout.setVisibility(0);
+                this.topView.imagesRollView.setVisibility(4);
+            }
+        }
+        this.actionView.set(this.currentAccount, tL_stars$SavedStarGift);
+        String shortName = DialogObject.getShortName(this.dialogId);
+        long peerDialogId = DialogObject.getPeerDialogId(tL_stars$SavedStarGift.from_id);
+        boolean zIsBot = UserObject.isBot(MessagesController.getInstance(this.currentAccount).getUser(Long.valueOf(peerDialogId)));
+        int currentTime = MessagesController.getInstance(this.currentAccount).stargiftsConvertPeriodMax - (ConnectionsManager.getInstance(this.currentAccount).getCurrentTime() - tL_stars$SavedStarGift.date);
+        long clientUserId = UserConfig.getInstance(this.currentAccount).getClientUserId();
+        if ((tL_stars$SavedStarGift.flags & 2) == 0) {
+            peerDialogId = UserObject.ANONYMOUS;
+        }
+        long j2 = this.dialogId;
+        boolean z3 = j2 < 0;
+        TLRPC.TL_textWithEntities tL_textWithEntities2 = tL_stars$SavedStarGift.message;
+        boolean z4 = tL_stars$SavedStarGift.refunded;
+        TL_stars$StarGift tL_stars$StarGift4 = tL_stars$SavedStarGift.gift;
+        if (tL_stars$StarGift4 instanceof TL_stars$TL_starGiftUnique) {
+            String str4 = tL_stars$StarGift4.owner_address;
+            str2 = tL_stars$StarGift4.gift_address;
+            z2 = tL_stars$StarGift4.host_id != null;
+            set((TL_stars$TL_starGiftUnique) tL_stars$StarGift4, z4);
+            str3 = str4;
+            tL_textWithEntities = tL_textWithEntities2;
+        } else {
+            boolean z5 = this.myProfile && clientUserId == peerDialogId && j2 >= 0;
+            tL_textWithEntities = tL_textWithEntities2;
+            this.topView.setGift(tL_stars$StarGift4, false, false, isWorn(this.currentAccount, getUniqueGift()), getLink() != null, false);
+            this.tableView.clear();
+            CharSequence charSequenceMake = "";
+            if (z5) {
+                if (tL_stars$SavedStarGift.gift_num == 0 || (tL_stars$StarGift3 = tL_stars$SavedStarGift.gift) == null || tL_stars$StarGift3.title == null) {
+                    j = peerDialogId;
+                    string4 = LocaleController.getString(R.string.Gift2TitleSaved);
+                } else {
+                    StringBuilder sb = new StringBuilder();
+                    sb.append(tL_stars$SavedStarGift.gift.title);
+                    sb.append(" #");
+                    j = peerDialogId;
+                    sb.append(LocaleController.formatNumber(tL_stars$SavedStarGift.gift_num, ','));
+                    string4 = sb.toString();
+                }
+                this.title = string4;
+                TopView topView = this.topView;
+                if (z4) {
+                    spannableStringBuilder = null;
+                } else {
+                    if (tL_stars$SavedStarGift.can_upgrade) {
+                        spannableStringBuilderReplaceTags = AndroidUtilities.replaceTags(LocaleController.getString(R.string.Gift2SelfInfoUpgrade));
+                    } else {
+                        long j3 = tL_stars$SavedStarGift.convert_stars;
+                        spannableStringBuilderReplaceTags = j3 > 0 ? AndroidUtilities.replaceTags(LocaleController.formatPluralStringComma("Gift2SelfInfoConvert", (int) j3)) : AndroidUtilities.replaceTags(LocaleController.getString(R.string.Gift2SelfInfo));
+                    }
+                    spannableStringBuilder = spannableStringBuilderReplaceTags;
+                }
+                topView.setText(0, string4, spannableStringBuilder, null, releasedByText(tL_stars$SavedStarGift.gift));
+            } else {
+                j = peerDialogId;
+                if (z3 && !this.myProfile) {
+                    TopView topView2 = this.topView;
+                    String string5 = LocaleController.getString(R.string.Gift2TitleProfile);
+                    this.title = string5;
+                    topView2.setText(0, string5, null, null, releasedByText(tL_stars$SavedStarGift.gift.released_by));
+                } else {
+                    boolean z6 = this.myProfile;
+                    if ((!z6 || tL_stars$SavedStarGift.can_upgrade) && tL_stars$SavedStarGift.upgrade_stars > 0) {
+                        TopView topView3 = this.topView;
+                        String string6 = LocaleController.getString(z6 ? R.string.Gift2TitleReceived : R.string.Gift2TitleProfile);
+                        this.title = string6;
+                        topView3.setText(0, string6, (!z4 && this.myProfile) ? LocaleController.getString(R.string.Gift2InfoInFreeUpgrade) : null, null, releasedByText(tL_stars$SavedStarGift.gift));
+                    } else {
+                        if (tL_stars$SavedStarGift.gift_num == 0 || (tL_stars$StarGift = tL_stars$SavedStarGift.gift) == null || tL_stars$StarGift.title == null) {
+                            string = LocaleController.getString(z6 ? R.string.Gift2TitleReceived : R.string.Gift2TitleProfile);
+                        } else {
+                            string = tL_stars$SavedStarGift.gift.title + " #" + LocaleController.formatNumber(tL_stars$SavedStarGift.gift_num, ',');
+                        }
+                        this.title = string;
+                        TopView topView4 = this.topView;
+                        if (z4 || !this.myProfile) {
+                            charSequenceConcat = null;
+                        } else {
+                            if (zIsBot || !canConvert()) {
+                                if (this.myProfile) {
+                                    string2 = LocaleController.getString(tL_stars$SavedStarGift.unsaved ? z3 ? R.string.Gift2Info2ChannelKeep : R.string.Gift2Info2BotKeep : z3 ? R.string.Gift2Info2ChannelRemove : R.string.Gift2Info2BotRemove);
+                                } else {
+                                    string2 = LocaleController.formatString((!tL_stars$SavedStarGift.can_upgrade || tL_stars$SavedStarGift.upgrade_stars <= 0) ? R.string.Gift2Info2OutExpired : R.string.Gift2Info2OutUpgrade, shortName);
+                                }
+                            } else if (this.myProfile) {
+                                if (currentTime <= 0) {
+                                    str = z3 ? "Gift2Info2ChannelExpired" : "Gift2Info2Expired";
+                                } else {
+                                    str = z3 ? "Gift2Info3Channel" : "Gift2Info3";
+                                }
+                                string2 = LocaleController.formatPluralStringComma(str, (int) tL_stars$SavedStarGift.convert_stars);
+                            } else {
+                                string2 = LocaleController.formatPluralStringComma("Gift2Info2Out", (int) tL_stars$SavedStarGift.convert_stars, shortName);
+                            }
+                            SpannableStringBuilder spannableStringBuilderReplaceTags2 = AndroidUtilities.replaceTags(string2);
+                            if (zIsBot || !canConvert()) {
+                                c = 1;
+                                charSequenceReplaceArrows = "";
+                            } else {
+                                c = 1;
+                                charSequenceReplaceArrows = AndroidUtilities.replaceArrows(AndroidUtilities.replaceSingleTag(LocaleController.getString(R.string.Gift2More).replace(' ', (char) 160), new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda10
+                                    @Override // java.lang.Runnable
+                                    public final void run() {
+                                        this.f$0.lambda$set$62();
+                                    }
+                                }), true);
+                            }
+                            CharSequence[] charSequenceArr = new CharSequence[3];
+                            charSequenceArr[0] = spannableStringBuilderReplaceTags2;
+                            charSequenceArr[c] = " ";
+                            charSequenceArr[2] = charSequenceReplaceArrows;
+                            charSequenceConcat = TextUtils.concat(charSequenceArr);
+                        }
+                        topView4.setText(0, string, charSequenceConcat, null, releasedByText(tL_stars$SavedStarGift.gift));
+                    }
+                }
+            }
+            if (clientUserId != j || z3) {
+                final long j4 = j;
+                this.tableView.addRowUser(LocaleController.getString(R.string.Gift2From), this.currentAccount, j4, new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda12
+                    @Override // java.lang.Runnable
+                    public final void run() {
+                        this.f$0.lambda$set$63(j4);
+                    }
+                }, (j4 == clientUserId || j4 == UserObject.ANONYMOUS || zIsBot || UserObject.isDeleted(MessagesController.getInstance(this.currentAccount).getUser(Long.valueOf(j))) || z3) ? null : LocaleController.getString(R.string.Gift2ButtonSendGift), new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda13
+                    @Override // java.lang.Runnable
+                    public final void run() {
+                        this.f$0.lambda$set$64(j4);
+                    }
+                });
+            }
+            this.tableView.addRow(LocaleController.getString(R.string.StarsTransactionDate), LocaleController.formatString(R.string.formatDateAtTime, LocaleController.getInstance().getFormatterGiveawayCard().format(new Date(((long) tL_stars$SavedStarGift.date) * 1000)), LocaleController.getInstance().getFormatterDay().format(new Date(((long) tL_stars$SavedStarGift.date) * 1000))));
+            TableView tableView = this.tableView;
+            String string7 = LocaleController.getString(R.string.Gift2Value);
+            String str5 = "⭐️ " + LocaleController.formatNumber(tL_stars$SavedStarGift.gift.stars + tL_stars$SavedStarGift.upgrade_stars, ',');
+            if (canConvert() && !z4) {
+                charSequenceMake = ButtonSpan.make(LocaleController.formatPluralStringComma("Gift2ButtonSell", (int) tL_stars$SavedStarGift.convert_stars), new StarGiftSheet$$ExternalSyntheticLambda14(this), this.resourcesProvider);
+            }
+            tableView.addRow(string7, StarsIntroActivity.replaceStarsWithPlain(TextUtils.concat(str5, " ", charSequenceMake), 0.8f));
+            TL_stars$StarGift tL_stars$StarGift5 = tL_stars$SavedStarGift.gift;
+            if (tL_stars$StarGift5.limited && !z4) {
+                StarsIntroActivity.addAvailabilityRow(this.tableView, this.currentAccount, tL_stars$StarGift5, this.resourcesProvider);
+            }
+            TLRPC.TL_textWithEntities tL_textWithEntities3 = tL_stars$SavedStarGift.message;
+            if (tL_textWithEntities3 != null && !TextUtils.isEmpty(tL_textWithEntities3.text) && !z4) {
+                TableView tableView2 = this.tableView;
+                TLRPC.TL_textWithEntities tL_textWithEntities4 = tL_stars$SavedStarGift.message;
+                tableView2.addFullRow(tL_textWithEntities4.text, tL_textWithEntities4.entities);
+            }
+            boolean z7 = this.myProfile;
+            if (z7 && tL_stars$SavedStarGift.can_upgrade) {
+                SpannableStringBuilder spannableStringBuilder2 = new SpannableStringBuilder("^  ");
+                if (this.upgradeIconSpan == null) {
+                    this.upgradeIconSpan = new ColoredImageSpan(new UpgradeIcon(this.button, Theme.getColor(Theme.key_featuredStickers_addButton, this.resourcesProvider)));
+                }
+                spannableStringBuilder2.setSpan(this.upgradeIconSpan, 0, 1, 33);
+                if (tL_stars$SavedStarGift.upgrade_stars > 0) {
+                    string3 = LocaleController.getString(R.string.Gift2UpgradeButtonFree);
+                } else {
+                    string3 = LocaleController.getString(R.string.Gift2UpgradeButtonGift);
+                }
+                spannableStringBuilder2.append((CharSequence) string3);
+                this.button.setFilled(true);
+                this.button.setText(spannableStringBuilder2, !this.firstSet);
+                this.button.setSubText(null, !this.firstSet);
+                this.button.setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda15
+                    @Override // android.view.View.OnClickListener
+                    public final void onClick(View view) {
+                        this.f$0.lambda$set$65(view);
+                    }
+                });
+            } else if (this.upgradedOnce && z7 && this.viewPager != null && this.giftsList != null && getListPosition() >= 0 && this.giftsList.findGiftToUpgrade(getListPosition()) >= 0) {
+                this.button.setFilled(false);
+                final int iFindGiftToUpgrade = this.giftsList.findGiftToUpgrade(getListPosition());
+                SpannableStringBuilder spannableStringBuilder3 = new SpannableStringBuilder();
+                spannableStringBuilder3.append((CharSequence) LocaleController.getString(R.string.Gift2UpgradeNext));
+                Object obj = this.giftsList.get(iFindGiftToUpgrade);
+                if (!(obj instanceof TL_stars$SavedStarGift) || (tL_stars$StarGift2 = ((TL_stars$SavedStarGift) obj).gift) == null || (document = tL_stars$StarGift2.getDocument()) == null) {
+                    z = true;
+                } else {
+                    spannableStringBuilder3.append((CharSequence) " e");
+                    z = true;
+                    spannableStringBuilder3.setSpan(new AnimatedEmojiSpan(document, this.button.getTextPaint().getFontMetricsInt()), spannableStringBuilder3.length() - 1, spannableStringBuilder3.length(), 33);
+                }
+                this.button.setText(spannableStringBuilder3, this.firstSet ^ z);
+                this.button.setSubText(null, this.firstSet ^ z);
+                this.button.setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda16
+                    @Override // android.view.View.OnClickListener
+                    public final void onClick(View view) {
+                        this.f$0.lambda$set$66(iFindGiftToUpgrade, view);
+                    }
+                });
+            } else if ((tL_stars$SavedStarGift.gift instanceof TL_stars$TL_starGift) && !TextUtils.isEmpty(tL_stars$SavedStarGift.prepaid_upgrade_hash)) {
+                SpannableStringBuilder spannableStringBuilder4 = new SpannableStringBuilder("^  ");
+                if (this.upgradeIconSpan == null) {
+                    this.upgradeIconSpan = new ColoredImageSpan(new UpgradeIcon(this.button, Theme.getColor(Theme.key_featuredStickers_addButton, this.resourcesProvider)));
+                }
+                spannableStringBuilder4.setSpan(this.upgradeIconSpan, 0, 1, 33);
+                spannableStringBuilder4.append((CharSequence) LocaleController.getString(R.string.Gift2GiftAnUpgrade));
+                this.button.setFilled(true);
+                this.button.setText(spannableStringBuilder4, !this.firstSet);
+                this.button.setSubText(null, !this.firstSet);
+                this.button.setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda17
+                    @Override // android.view.View.OnClickListener
+                    public final void onClick(View view) {
+                        this.f$0.lambda$set$67(view);
+                    }
+                });
+            } else {
+                this.button.setFilled(true);
+                this.button.setText(LocaleController.getString(R.string.OK), !this.firstSet);
+                str2 = null;
+                this.button.setSubText(null, !this.firstSet);
+                this.button.setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda18
+                    @Override // android.view.View.OnClickListener
+                    public final void onClick(View view) {
+                        this.f$0.lambda$set$68(view);
+                    }
+                });
+                str3 = str2;
+                z2 = false;
+            }
+            str2 = null;
+            str3 = str2;
+            z2 = false;
+        }
+        if (tL_stars$SavedStarGift.refunded) {
+            this.beforeTableTextView.setVisibility(0);
+            this.beforeTableTextView.setText(LocaleController.getString(R.string.Gift2Refunded));
+            this.beforeTableTextView.setTextColor(Theme.getColor(Theme.key_text_RedBold, this.resourcesProvider));
+        } else if (z2 && !TextUtils.isEmpty(str3) && !TextUtils.isEmpty(str2)) {
+            this.beforeTableTextView.setText(AndroidUtilities.replaceArrows(AndroidUtilities.replaceSingleTag(LocaleController.getString(R.string.Gift2InBlockchain), new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda19
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.lambda$set$69(str2);
+                }
+            }), true, AndroidUtilities.dp(2.6666667f), AndroidUtilities.dp(0.66f)));
+            this.beforeTableTextView.setVisibility(0);
+            this.beforeTableTextView.setTextColor(Theme.getColor(Theme.key_dialogTextGray2, this.resourcesProvider));
+        } else if (TextUtils.isEmpty(str3) && TextUtils.isEmpty(str2) && this.myProfile && (tL_stars$SavedStarGift.gift instanceof TL_stars$TL_starGift) && tL_stars$SavedStarGift.name_hidden) {
+            this.beforeTableTextView.setVisibility(0);
+            this.beforeTableTextView.setText(LocaleController.getString((tL_textWithEntities == null || TextUtils.isEmpty(tL_textWithEntities.text)) ? R.string.Gift2InSenderHidden2 : R.string.Gift2InSenderMessageHidden2));
+            this.beforeTableTextView.setTextColor(Theme.getColor(Theme.key_dialogTextGray2, this.resourcesProvider));
+        } else {
+            this.beforeTableTextView.setVisibility(8);
+        }
+        if (!z2 && !TextUtils.isEmpty(str3) && !TextUtils.isEmpty(str2)) {
+            this.afterTableTextView.setText(AndroidUtilities.replaceArrows(AndroidUtilities.replaceSingleTag(LocaleController.getString(R.string.Gift2InBlockchain), new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda20
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.lambda$set$70(str2);
+                }
+            }), true, AndroidUtilities.dp(2.6666667f), AndroidUtilities.dp(0.66f)));
+            r2 = 0;
+            this.afterTableTextView.setVisibility(0);
+        } else if (this.myProfile && isMine(this.currentAccount, this.dialogId)) {
+            if (this.dialogId >= 0) {
+                SpannableStringBuilder spannableStringBuilder5 = new SpannableStringBuilder();
+                if (tL_stars$SavedStarGift.unsaved) {
+                    spannableStringBuilder5.append((CharSequence) ". ");
+                    ColoredImageSpan coloredImageSpan = new ColoredImageSpan(R.drawable.menu_hide_gift);
+                    coloredImageSpan.setScale(0.65f, 0.65f);
+                    spannableStringBuilder5.setSpan(coloredImageSpan, 0, 1, 33);
+                }
+                spannableStringBuilder5.append((CharSequence) AndroidUtilities.replaceSingleTag(LocaleController.getString(!tL_stars$SavedStarGift.unsaved ? R.string.Gift2ProfileVisible4 : R.string.Gift2ProfileInvisible4), new StarGiftSheet$$ExternalSyntheticLambda11(this)));
+                this.afterTableTextView.setText(AndroidUtilities.replaceArrows(spannableStringBuilder5, true, AndroidUtilities.dp(2.6666667f), AndroidUtilities.dp(0.66f)));
+            } else {
+                this.afterTableTextView.setText(AndroidUtilities.replaceArrows(AndroidUtilities.replaceSingleTag(LocaleController.getString(!tL_stars$SavedStarGift.unsaved ? R.string.Gift2ChannelProfileVisible3 : R.string.Gift2ChannelProfileInvisible3), new StarGiftSheet$$ExternalSyntheticLambda11(this)), true, AndroidUtilities.dp(2.6666667f), AndroidUtilities.dp(0.66f)));
+            }
+            r2 = 0;
+            this.afterTableTextView.setVisibility(0);
+        } else {
+            r2 = 0;
+            this.afterTableTextView.setVisibility(8);
+        }
+        if (this.firstSet) {
+            switchPage(r2, r2);
+            this.layoutManager.scrollToPosition(1);
+            this.firstSet = r2;
+        }
+        this.actionBar.setTitle(getTitle());
+        updateViewPager();
+        return this;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$62() {
+        new ExplainStarsSheet(getContext()).show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$64(long j) {
+        new GiftSheet(getContext(), this.currentAccount, j, new StarGiftSheet$$ExternalSyntheticLambda47(this)).show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$65(View view) {
+        openUpgrade();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$66(int i, View view) {
+        this.overrideNextIndex = i;
+        ViewPagerFixed viewPagerFixed = this.viewPager;
+        viewPagerFixed.scrollToPosition(viewPagerFixed.getCurrentPosition() + (i > getListPosition() ? 1 : -1));
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$67(View view) {
+        openUpgrade();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$68(View view) {
+        onBackPressed();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$69(String str) {
+        Browser.openUrlInSystemBrowser(getContext(), MessagesController.getInstance(this.currentAccount).tonBlockchainExplorerUrl + str);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$70(String str) {
+        Browser.openUrlInSystemBrowser(getContext(), MessagesController.getInstance(this.currentAccount).tonBlockchainExplorerUrl + str);
+    }
+
+    public TL_stars$TL_starGiftUnique getUniqueGift() {
+        TL_stars$StarGift gift = getGift();
+        if (gift instanceof TL_stars$TL_starGiftUnique) {
+            return (TL_stars$TL_starGiftUnique) gift;
+        }
+        return null;
+    }
+
+    public String getGiftName() {
+        TL_stars$StarGift gift = getGift();
+        if (gift instanceof TL_stars$TL_starGiftUnique) {
+            return ((TL_stars$TL_starGiftUnique) gift).title + " #" + LocaleController.formatNumber(r0.num, ',');
+        }
+        return "";
+    }
+
+    public static String getGiftName(TL_stars$StarGift tL_stars$StarGift) {
+        if (tL_stars$StarGift instanceof TL_stars$TL_starGiftUnique) {
+            return ((TL_stars$TL_starGiftUnique) tL_stars$StarGift).title + " #" + LocaleController.formatNumber(r3.num, ',');
+        }
+        if ((tL_stars$StarGift instanceof TL_stars$TL_starGift) && !TextUtils.isEmpty(tL_stars$StarGift.title)) {
+            return tL_stars$StarGift.title;
+        }
+        return LocaleController.getString(R.string.Gift2Gift);
+    }
+
+    public TL_stars$StarGift getGift() {
+        MessageObject messageObject = this.messageObject;
+        if (messageObject != null) {
+            TLRPC.Message message = messageObject.messageOwner;
+            if (message == null) {
+                return null;
+            }
+            TLRPC.MessageAction messageAction = message.action;
+            if (messageAction instanceof TLRPC.TL_messageActionStarGift) {
+                return ((TLRPC.TL_messageActionStarGift) messageAction).gift;
+            }
+            if (messageAction instanceof TLRPC.TL_messageActionStarGiftUnique) {
+                return ((TLRPC.TL_messageActionStarGiftUnique) messageAction).gift;
+            }
+        } else {
+            TL_stars$SavedStarGift tL_stars$SavedStarGift = this.savedStarGift;
+            if (tL_stars$SavedStarGift != null) {
+                return tL_stars$SavedStarGift.gift;
+            }
+            TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique = this.slugStarGift;
+            if (tL_stars$TL_starGiftUnique != null) {
+                return tL_stars$TL_starGiftUnique;
+            }
+        }
+        return null;
+    }
+
+    public StarGiftSheet set(MessageObject messageObject) {
+        return set(messageObject, (StarsController.IGiftsList) null);
+    }
+
+    /* JADX WARN: Removed duplicated region for block: B:183:0x03cc  */
+    /* JADX WARN: Removed duplicated region for block: B:184:0x03d1  */
+    /* JADX WARN: Removed duplicated region for block: B:188:0x03da  */
+    /* JADX WARN: Removed duplicated region for block: B:189:0x03df  */
+    /* JADX WARN: Removed duplicated region for block: B:194:0x03f6  */
+    /* JADX WARN: Removed duplicated region for block: B:199:0x0428  */
+    /* JADX WARN: Removed duplicated region for block: B:229:0x04c1  */
+    /* JADX WARN: Removed duplicated region for block: B:238:0x0521 A[ADDED_TO_REGION] */
+    /* JADX WARN: Removed duplicated region for block: B:242:0x0530  */
+    /* JADX WARN: Removed duplicated region for block: B:248:0x0547 A[ADDED_TO_REGION] */
+    /* JADX WARN: Removed duplicated region for block: B:259:0x05ac  */
+    /* JADX WARN: Removed duplicated region for block: B:278:0x0640  */
+    /* JADX WARN: Removed duplicated region for block: B:73:0x01ae  */
+    /* JADX WARN: Removed duplicated region for block: B:74:0x01b1  */
+    /* JADX WARN: Removed duplicated region for block: B:77:0x01ca  */
+    /* JADX WARN: Removed duplicated region for block: B:98:0x0246  */
+    /*
+        Code decompiled incorrectly, please refer to instructions dump.
+        To view partially-correct add '--show-bad-code' argument
+    */
+    public org.telegram.ui.Stars.StarGiftSheet set(org.telegram.messenger.MessageObject r49, org.telegram.ui.Stars.StarsController.IGiftsList r50) {
+        /*
+            Method dump skipped, instruction units count: 2212
+            To view this dump add '--comments-level debug' option
+        */
+        throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.Stars.StarGiftSheet.set(org.telegram.messenger.MessageObject, org.telegram.ui.Stars.StarsController$IGiftsList):org.telegram.ui.Stars.StarGiftSheet");
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$71() {
+        new ExplainStarsSheet(getContext()).show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$73(long j) {
+        new GiftSheet(getContext(), this.currentAccount, j, new StarGiftSheet$$ExternalSyntheticLambda47(this)).show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$75(long j) {
+        new GiftSheet(getContext(), this.currentAccount, j, new StarGiftSheet$$ExternalSyntheticLambda47(this)).show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$77(long j) {
+        new GiftSheet(getContext(), this.currentAccount, j, new StarGiftSheet$$ExternalSyntheticLambda47(this)).show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$78(View view) {
+        openUpgrade();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$79(int i, View view) {
+        this.overrideNextIndex = i;
+        ViewPagerFixed viewPagerFixed = this.viewPager;
+        viewPagerFixed.scrollToPosition(viewPagerFixed.getCurrentPosition() + (i > getListPosition() ? 1 : -1));
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$80(View view) {
+        openUpgrade();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$81(View view) {
+        onBackPressed();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$82(String str) {
+        Browser.openUrlInSystemBrowser(getContext(), MessagesController.getInstance(this.currentAccount).tonBlockchainExplorerUrl + str);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$set$83(String str) {
+        Browser.openUrlInSystemBrowser(getContext(), MessagesController.getInstance(this.currentAccount).tonBlockchainExplorerUrl + str);
+    }
+
+    private void repollMessage() {
+        MessageObject messageObject;
+        if (this.messageObjectRepolling || this.messageObjectRepolled || (messageObject = this.messageObject) == null) {
+            return;
+        }
+        this.messageObjectRepolling = true;
+        final int id = messageObject.getId();
+        TLRPC.TL_messages_getMessages tL_messages_getMessages = new TLRPC.TL_messages_getMessages();
+        tL_messages_getMessages.id.add(Integer.valueOf(id));
+        ConnectionsManager.getInstance(this.currentAccount).sendRequest(tL_messages_getMessages, new RequestDelegate() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda97
+            @Override // org.telegram.tgnet.RequestDelegate
+            public final void run(TLObject tLObject, TLRPC.TL_error tL_error) {
+                this.f$0.lambda$repollMessage$85(id, tLObject, tL_error);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$repollMessage$85(int i, final TLObject tLObject, TLRPC.TL_error tL_error) {
+        final MessageObject messageObject;
+        if (tLObject instanceof TLRPC.messages_Messages) {
+            TLRPC.messages_Messages messages_messages = (TLRPC.messages_Messages) tLObject;
+            for (int i2 = 0; i2 < messages_messages.messages.size(); i2++) {
+                TLRPC.Message message = (TLRPC.Message) messages_messages.messages.get(i2);
+                if (message != null && message.id == i) {
+                    TLRPC.MessageAction messageAction = message.action;
+                    if ((messageAction instanceof TLRPC.TL_messageActionStarGift) || (messageAction instanceof TLRPC.TL_messageActionStarGiftUnique)) {
+                        messageObject = new MessageObject(this.currentAccount, message, false, false);
+                        messageObject.setType();
+                        break;
+                    }
+                }
+            }
+            messageObject = null;
+        } else {
+            messageObject = null;
+        }
+        if (messageObject != null) {
+            AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda142
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.lambda$repollMessage$84(tLObject, messageObject);
+                }
+            });
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$repollMessage$84(TLObject tLObject, MessageObject messageObject) {
+        TLRPC.Message message;
+        TLRPC.messages_Messages messages_messages = (TLRPC.messages_Messages) tLObject;
+        MessagesController.getInstance(this.currentAccount).putUsers(messages_messages.users, false);
+        MessagesController.getInstance(this.currentAccount).putChats(messages_messages.chats, false);
+        this.messageObjectRepolled = true;
+        this.messageObjectRepolling = false;
+        Boolean bool = this.unsavedFromSavedStarGift;
+        if (bool != null && messageObject != null && (message = messageObject.messageOwner) != null) {
+            TLRPC.MessageAction messageAction = message.action;
+            if (messageAction instanceof TLRPC.TL_messageActionStarGift) {
+                ((TLRPC.TL_messageActionStarGift) messageAction).saved = true ^ bool.booleanValue();
+            } else if (messageAction instanceof TLRPC.TL_messageActionStarGiftUnique) {
+                ((TLRPC.TL_messageActionStarGiftUnique) messageAction).saved = true ^ bool.booleanValue();
+            }
+        }
+        set(messageObject);
+    }
+
+    private void repollSavedStarGift() {
+        TL_stars$InputSavedStarGift inputStarGift;
+        if (this.userStarGiftRepolling || this.userStarGiftRepolled || this.messageObject == null || (inputStarGift = getInputStarGift()) == null) {
+            return;
+        }
+        this.userStarGiftRepolling = true;
+        StarsController.getInstance(this.currentAccount).getUserStarGift(inputStarGift, new Utilities.Callback() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda66
+            @Override // org.telegram.messenger.Utilities.Callback
+            public final void run(Object obj) {
+                this.f$0.lambda$repollSavedStarGift$86((TL_stars$SavedStarGift) obj);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$repollSavedStarGift$86(TL_stars$SavedStarGift tL_stars$SavedStarGift) {
+        TLRPC.Message message;
+        this.userStarGiftRepolling = false;
+        this.userStarGiftRepolled = true;
+        if (tL_stars$SavedStarGift != null) {
+            this.unsavedFromSavedStarGift = Boolean.valueOf(tL_stars$SavedStarGift.unsaved);
+            MessageObject messageObject = this.messageObject;
+            if (messageObject == null || (message = messageObject.messageOwner) == null) {
+                return;
+            }
+            TLRPC.MessageAction messageAction = message.action;
+            if (messageAction instanceof TLRPC.TL_messageActionStarGiftUnique) {
+                TLRPC.TL_messageActionStarGiftUnique tL_messageActionStarGiftUnique = (TLRPC.TL_messageActionStarGiftUnique) messageAction;
+                boolean z = tL_messageActionStarGiftUnique.saved;
+                boolean z2 = !tL_stars$SavedStarGift.unsaved;
+                if (z == z2) {
+                    return;
+                } else {
+                    tL_messageActionStarGiftUnique.saved = z2;
+                }
+            } else if (messageAction instanceof TLRPC.TL_messageActionStarGift) {
+                TLRPC.TL_messageActionStarGift tL_messageActionStarGift = (TLRPC.TL_messageActionStarGift) messageAction;
+                boolean z3 = tL_messageActionStarGift.saved;
+                boolean z4 = !tL_stars$SavedStarGift.unsaved;
+                if (z3 == z4) {
+                    return;
+                } else {
+                    tL_messageActionStarGift.saved = z4;
+                }
+            }
+            set(messageObject);
+        }
+    }
+
+    public void openAsLearnMore(long j, final String str) {
+        this.isLearnMore = true;
+        StarsController.getInstance(this.currentAccount).getStarGiftPreview(j, new Utilities.Callback() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda132
+            @Override // org.telegram.messenger.Utilities.Callback
+            public final void run(Object obj) {
+                this.f$0.lambda$openAsLearnMore$88(str, (TL_stars$starGiftUpgradePreview) obj);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$openAsLearnMore$88(String str, TL_stars$starGiftUpgradePreview tL_stars$starGiftUpgradePreview) {
+        if (tL_stars$starGiftUpgradePreview == null) {
+            return;
+        }
+        this.topView.setPreviewingAttributes(tL_stars$starGiftUpgradePreview.sample_attributes);
+        switchPage(1, false);
+        this.topView.setText(1, LocaleController.getString(R.string.Gift2LearnMoreTitle), LocaleController.formatString(R.string.Gift2LearnMoreText, str), null, null);
+        this.upgradeFeatureCells[0].setText(LocaleController.getString(R.string.Gift2UpgradeFeature1TextLearn));
+        this.upgradeFeatureCells[1].setText(LocaleController.getString(R.string.Gift2UpgradeFeature2TextLearn));
+        this.upgradeFeatureCells[2].setText(LocaleController.getString(R.string.Gift2UpgradeFeature3TextLearn));
+        this.checkboxLayout.setVisibility(8);
+        this.checkboxSeparator.setVisibility(8);
+        this.button.setFilled(true);
+        this.button.setText(LocaleController.getString(R.string.OK), false);
+        this.button.setSubText(null, false);
+        this.button.setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda159
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view) {
+                this.f$0.lambda$openAsLearnMore$87(view);
+            }
+        });
+        show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$openAsLearnMore$87(View view) {
+        lambda$new$0();
+    }
+
+    private long getDialogId() {
+        TLRPC.Peer peer;
+        MessageObject messageObject = this.messageObject;
+        if (messageObject != null) {
+            TLRPC.Message message = messageObject.messageOwner;
+            if (message == null) {
+                return 0L;
+            }
+            TLRPC.MessageAction messageAction = message.action;
+            if (messageAction instanceof TLRPC.TL_messageActionStarGift) {
+                TLRPC.Peer peer2 = ((TLRPC.TL_messageActionStarGift) messageAction).peer;
+                if (peer2 != null) {
+                    return DialogObject.getPeerDialogId(peer2);
+                }
+                return messageObject.isOutOwner() ? this.messageObject.getDialogId() : UserConfig.getInstance(this.currentAccount).getClientUserId();
+            }
+            if (messageAction instanceof TLRPC.TL_messageActionStarGiftUnique) {
+                TLRPC.TL_messageActionStarGiftUnique tL_messageActionStarGiftUnique = (TLRPC.TL_messageActionStarGiftUnique) messageAction;
+                TL_stars$StarGift tL_stars$StarGift = tL_messageActionStarGiftUnique.gift;
+                if ((tL_stars$StarGift instanceof TL_stars$TL_starGiftUnique) && (peer = tL_stars$StarGift.owner_id) != null) {
+                    return DialogObject.getPeerDialogId(peer);
+                }
+                TLRPC.Peer peer3 = tL_messageActionStarGiftUnique.peer;
+                if (peer3 != null) {
+                    return DialogObject.getPeerDialogId(peer3);
+                }
+            }
+        } else {
+            TL_stars$SavedStarGift tL_stars$SavedStarGift = this.savedStarGift;
+            if (tL_stars$SavedStarGift != null) {
+                TL_stars$StarGift tL_stars$StarGift2 = tL_stars$SavedStarGift.gift;
+                if (tL_stars$StarGift2 instanceof TL_stars$TL_starGiftUnique) {
+                    return DialogObject.getPeerDialogId(((TL_stars$TL_starGiftUnique) tL_stars$StarGift2).owner_id);
+                }
+                return this.dialogId;
+            }
+            TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique = this.slugStarGift;
+            if (tL_stars$TL_starGiftUnique != null) {
+                return DialogObject.getPeerDialogId(tL_stars$TL_starGiftUnique.owner_id);
+            }
+        }
+        return 0L;
+    }
+
+    private String getLink() {
+        TL_stars$StarGift gift = getGift();
+        if (!(gift instanceof TL_stars$TL_starGiftUnique) || gift.slug == null) {
+            return null;
+        }
+        return MessagesController.getInstance(this.currentAccount).linkPrefix + "/nft/" + gift.slug;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public void openInProfile() {
+        long dialogId = getDialogId();
+        if (dialogId == 0) {
+            return;
+        }
+        lambda$set$76(dialogId);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    /* JADX INFO: renamed from: openProfile, reason: merged with bridge method [inline-methods] and merged with bridge method [inline-methods] and merged with bridge method [inline-methods] and merged with bridge method [inline-methods] and merged with bridge method [inline-methods] and merged with bridge method [inline-methods] */
+    public void lambda$set$76(long j) {
+        HintView2 hintView2 = this.currentHintView;
+        if (hintView2 != null) {
+            hintView2.hide();
+            this.currentHintView = null;
+        }
+        lambda$new$0();
+        BaseFragment safeLastFragment = LaunchActivity.getSafeLastFragment();
+        if (safeLastFragment == null || UserObject.isService(j)) {
+            return;
+        }
+        Bundle bundle = new Bundle();
+        if (j > 0) {
+            bundle.putLong("user_id", j);
+            if (j == UserConfig.getInstance(this.currentAccount).getClientUserId()) {
+                bundle.putBoolean("my_profile", true);
+            }
+        } else {
+            bundle.putLong("chat_id", -j);
+        }
+        bundle.putBoolean("open_gifts", true);
+        safeLastFragment.presentFragment(new ProfileActivity(bundle));
+    }
+
+    private boolean canSomeoneConvert() {
+        TLRPC.Peer peer;
+        if (getInputStarGift() == null) {
+            return false;
+        }
+        MessageObject messageObject = this.messageObject;
+        if (messageObject != null) {
+            TLRPC.MessageAction messageAction = messageObject.messageOwner.action;
+            if (!(messageAction instanceof TLRPC.TL_messageActionStarGift)) {
+                return false;
+            }
+            TLRPC.TL_messageActionStarGift tL_messageActionStarGift = (TLRPC.TL_messageActionStarGift) messageAction;
+            boolean z = tL_messageActionStarGift.peer != null;
+            messageObject.isOutOwner();
+            this.messageObject.getDialogId();
+            UserConfig.getInstance(this.currentAccount).getClientUserId();
+            return (!z || ((peer = tL_messageActionStarGift.peer) != null && isMineWithActions(this.currentAccount, DialogObject.getPeerDialogId(peer)))) && !tL_messageActionStarGift.converted && tL_messageActionStarGift.convert_stars > 0 && MessagesController.getInstance(this.currentAccount).stargiftsConvertPeriodMax - (ConnectionsManager.getInstance(this.currentAccount).getCurrentTime() - this.messageObject.messageOwner.date) > 0;
+        }
+        TL_stars$SavedStarGift tL_stars$SavedStarGift = this.savedStarGift;
+        if (tL_stars$SavedStarGift == null) {
+            return false;
+        }
+        int currentTime = MessagesController.getInstance(this.currentAccount).stargiftsConvertPeriodMax - (ConnectionsManager.getInstance(this.currentAccount).getCurrentTime() - tL_stars$SavedStarGift.date);
+        if (!isMineWithActions(this.currentAccount, this.dialogId)) {
+            return false;
+        }
+        int i = this.savedStarGift.flags;
+        return ((((this.dialogId > 0L ? 1 : (this.dialogId == 0L ? 0 : -1)) < 0 ? 2048 : 8) & i) == 0 || (i & 16) == 0 || (i & 2) == 0 || currentTime <= 0) ? false : true;
+    }
+
+    private boolean canConvert() {
+        TLRPC.Peer peer;
+        if (getInputStarGift() == null) {
+            return false;
+        }
+        MessageObject messageObject = this.messageObject;
+        if (messageObject != null) {
+            TLRPC.MessageAction messageAction = messageObject.messageOwner.action;
+            if (!(messageAction instanceof TLRPC.TL_messageActionStarGift)) {
+                return false;
+            }
+            TLRPC.TL_messageActionStarGift tL_messageActionStarGift = (TLRPC.TL_messageActionStarGift) messageAction;
+            return ((!(tL_messageActionStarGift.peer != null) && (!messageObject.isOutOwner() || ((this.messageObject.getDialogId() > UserConfig.getInstance(this.currentAccount).getClientUserId() ? 1 : (this.messageObject.getDialogId() == UserConfig.getInstance(this.currentAccount).getClientUserId() ? 0 : -1)) == 0))) || ((peer = tL_messageActionStarGift.peer) != null && isMineWithActions(this.currentAccount, DialogObject.getPeerDialogId(peer)))) && !tL_messageActionStarGift.converted && tL_messageActionStarGift.convert_stars > 0 && MessagesController.getInstance(this.currentAccount).stargiftsConvertPeriodMax - (ConnectionsManager.getInstance(this.currentAccount).getCurrentTime() - this.messageObject.messageOwner.date) > 0;
+        }
+        TL_stars$SavedStarGift tL_stars$SavedStarGift = this.savedStarGift;
+        if (tL_stars$SavedStarGift == null) {
+            return false;
+        }
+        int currentTime = MessagesController.getInstance(this.currentAccount).stargiftsConvertPeriodMax - (ConnectionsManager.getInstance(this.currentAccount).getCurrentTime() - tL_stars$SavedStarGift.date);
+        if (!isMineWithActions(this.currentAccount, this.dialogId)) {
+            return false;
+        }
+        int i = this.savedStarGift.flags;
+        return ((((this.dialogId > 0L ? 1 : (this.dialogId == 0L ? 0 : -1)) < 0 ? 2048 : 8) & i) == 0 || (i & 16) == 0 || (i & 2) == 0 || currentTime <= 0) ? false : true;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public void convert() {
+        int i;
+        long peerDialogId;
+        final long j;
+        long dialogId;
+        final long clientUserId = UserConfig.getInstance(this.currentAccount).getClientUserId();
+        final TL_stars$InputSavedStarGift inputStarGift = getInputStarGift();
+        if (inputStarGift == null) {
+            return;
+        }
+        MessageObject messageObject = this.messageObject;
+        if (messageObject != null) {
+            i = messageObject.messageOwner.date;
+            boolean zIsOutOwner = messageObject.isOutOwner();
+            MessageObject messageObject2 = this.messageObject;
+            TLRPC.Message message = messageObject2.messageOwner;
+            if (message == null) {
+                return;
+            }
+            TLRPC.MessageAction messageAction = message.action;
+            if (!(messageAction instanceof TLRPC.TL_messageActionStarGift)) {
+                return;
+            }
+            TLRPC.TL_messageActionStarGift tL_messageActionStarGift = (TLRPC.TL_messageActionStarGift) messageAction;
+            TLRPC.Peer peer = tL_messageActionStarGift.peer;
+            if (peer != null) {
+                dialogId = DialogObject.getPeerDialogId(peer);
+            } else {
+                dialogId = zIsOutOwner ? messageObject2.getDialogId() : clientUserId;
+            }
+            TLRPC.Peer peer2 = tL_messageActionStarGift.from_id;
+            if (peer2 != null) {
+                peerDialogId = DialogObject.getPeerDialogId(peer2);
+            } else {
+                peerDialogId = zIsOutOwner ? clientUserId : this.messageObject.getDialogId();
+            }
+            j = tL_messageActionStarGift.convert_stars;
+        } else {
+            TL_stars$SavedStarGift tL_stars$SavedStarGift = this.savedStarGift;
+            if (tL_stars$SavedStarGift == null) {
+                return;
+            }
+            i = tL_stars$SavedStarGift.date;
+            peerDialogId = ((tL_stars$SavedStarGift.flags & 2) == 0 || tL_stars$SavedStarGift.name_hidden) ? 2666000L : DialogObject.getPeerDialogId(tL_stars$SavedStarGift.from_id);
+            j = this.savedStarGift.convert_stars;
+            dialogId = this.dialogId;
+        }
+        final long j2 = dialogId;
+        new AlertDialog.Builder(getContext(), this.resourcesProvider).setTitle(LocaleController.getString(R.string.Gift2ConvertTitle)).setMessage(AndroidUtilities.replaceTags(LocaleController.formatPluralString("Gift2ConvertText2", Math.max(1, (MessagesController.getInstance(this.currentAccount).stargiftsConvertPeriodMax - (ConnectionsManager.getInstance(this.currentAccount).getCurrentTime() - i)) / 86400), (UserObject.isService(peerDialogId) || peerDialogId == UserObject.ANONYMOUS) ? LocaleController.getString(R.string.StarsTransactionHidden) : DialogObject.getShortName(peerDialogId), LocaleController.formatPluralStringComma("Gift2ConvertStars", (int) j)))).setPositiveButton(LocaleController.getString(R.string.Gift2ConvertButton), new AlertDialog.OnButtonClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda60
+            @Override // org.telegram.ui.ActionBar.AlertDialog.OnButtonClickListener
+            public final void onClick(AlertDialog alertDialog, int i2) {
+                this.f$0.lambda$convert$93(inputStarGift, j2, clientUserId, j, alertDialog, i2);
+            }
+        }).setNegativeButton(LocaleController.getString(R.string.Cancel), null).show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$convert$93(TL_stars$InputSavedStarGift tL_stars$InputSavedStarGift, final long j, final long j2, final long j3, AlertDialog alertDialog, int i) {
+        final AlertDialog alertDialog2 = new AlertDialog(ApplicationLoader.applicationContext, 3);
+        alertDialog2.showDelayed(500L);
+        TL_stars$convertStarGift tL_stars$convertStarGift = new TL_stars$convertStarGift();
+        tL_stars$convertStarGift.stargift = tL_stars$InputSavedStarGift;
+        ConnectionsManager.getInstance(this.currentAccount).sendRequest(tL_stars$convertStarGift, new RequestDelegate() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda112
+            @Override // org.telegram.tgnet.RequestDelegate
+            public final void run(TLObject tLObject, TLRPC.TL_error tL_error) {
+                this.f$0.lambda$convert$92(alertDialog2, j, j2, j3, tLObject, tL_error);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$convert$92(final AlertDialog alertDialog, final long j, final long j2, final long j3, final TLObject tLObject, final TLRPC.TL_error tL_error) {
+        AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda141
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$convert$91(alertDialog, tLObject, j, j2, j3, tL_error);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$convert$91(AlertDialog alertDialog, TLObject tLObject, long j, long j2, final long j3, TLRPC.TL_error tL_error) {
+        alertDialog.dismissUnless(400L);
+        BaseFragment safeLastFragment = LaunchActivity.getSafeLastFragment();
+        if (safeLastFragment == null) {
+            return;
+        }
+        if (!(tLObject instanceof TLRPC.TL_boolTrue)) {
+            if (tL_error != null) {
+                getBulletinFactory().createErrorBulletin(LocaleController.formatString(R.string.UnknownErrorCode, tL_error.text)).show(false);
+                return;
+            } else {
+                getBulletinFactory().createErrorBulletin(LocaleController.getString(R.string.UnknownError)).show(false);
+                return;
+            }
+        }
+        lambda$new$0();
+        StarsController.getInstance(this.currentAccount).invalidateProfileGifts(j);
+        if (j >= 0) {
+            TLRPC.UserFull userFull = MessagesController.getInstance(this.currentAccount).getUserFull(j2);
+            if (userFull != null) {
+                int iMax = Math.max(0, userFull.stargifts_count - 1);
+                userFull.stargifts_count = iMax;
+                if (iMax <= 0) {
+                    userFull.flags2 &= -257;
+                }
+            }
+            StarsController.getInstance(this.currentAccount).invalidateBalance();
+            StarsController.getInstance(this.currentAccount).invalidateTransactions(true);
+            if (!(safeLastFragment instanceof StarsIntroActivity)) {
+                final StarsIntroActivity starsIntroActivity = new StarsIntroActivity();
+                starsIntroActivity.whenFullyVisible(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda154
+                    @Override // java.lang.Runnable
+                    public final void run() {
+                        StarGiftSheet.lambda$convert$89(starsIntroActivity, j3);
+                    }
+                });
+                safeLastFragment.presentFragment(starsIntroActivity);
+                return;
+            }
+            BulletinFactory.of(safeLastFragment).createSimpleBulletin(R.raw.stars_topup, LocaleController.getString(R.string.Gift2ConvertedTitle), LocaleController.formatPluralStringComma("Gift2Converted", (int) j3)).show(true);
+            return;
+        }
+        Bundle bundle = new Bundle();
+        bundle.putLong("chat_id", -j);
+        bundle.putBoolean("start_from_monetization", true);
+        final StatisticActivity statisticActivity = new StatisticActivity(bundle);
+        BotStarsController.getInstance(this.currentAccount).invalidateStarsBalance(j);
+        BotStarsController.getInstance(this.currentAccount).invalidateTransactions(j, true);
+        statisticActivity.whenFullyVisible(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda155
+            @Override // java.lang.Runnable
+            public final void run() {
+                StarGiftSheet.lambda$convert$90(statisticActivity, j3);
+            }
+        });
+        safeLastFragment.presentFragment(statisticActivity);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public static /* synthetic */ void lambda$convert$89(StarsIntroActivity starsIntroActivity, long j) {
+        BulletinFactory.of(starsIntroActivity).createSimpleBulletin(R.raw.stars_topup, LocaleController.getString(R.string.Gift2ConvertedTitle), LocaleController.formatPluralStringComma("Gift2Converted", (int) j)).show(true);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public static /* synthetic */ void lambda$convert$90(StatisticActivity statisticActivity, long j) {
+        BulletinFactory.of(statisticActivity).createSimpleBulletin(R.raw.stars_topup, LocaleController.getString(R.string.Gift2ConvertedTitle), LocaleController.formatPluralStringComma("Gift2ConvertedChannel", (int) j)).show(true);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public void toggleShow() {
+        final boolean z;
+        final TLRPC.Document document;
+        StarsController.GiftsCollections profileGiftCollectionsList;
+        TLRPC.Message message;
+        if (this.button.isLoading()) {
+            return;
+        }
+        TL_stars$InputSavedStarGift inputStarGift = getInputStarGift();
+        MessageObject messageObject = this.messageObject;
+        if (messageObject != null && (message = messageObject.messageOwner) != null) {
+            TLRPC.MessageAction messageAction = message.action;
+            if (messageAction instanceof TLRPC.TL_messageActionStarGift) {
+                TLRPC.TL_messageActionStarGift tL_messageActionStarGift = (TLRPC.TL_messageActionStarGift) messageAction;
+                z = tL_messageActionStarGift.saved;
+                document = tL_messageActionStarGift.gift.getDocument();
+            } else {
+                if (!(messageAction instanceof TLRPC.TL_messageActionStarGiftUnique)) {
+                    return;
+                }
+                TLRPC.TL_messageActionStarGiftUnique tL_messageActionStarGiftUnique = (TLRPC.TL_messageActionStarGiftUnique) messageAction;
+                z = tL_messageActionStarGiftUnique.saved;
+                document = tL_messageActionStarGiftUnique.gift.getDocument();
+            }
+        } else {
+            TL_stars$SavedStarGift tL_stars$SavedStarGift = this.savedStarGift;
+            if (tL_stars$SavedStarGift == null) {
+                return;
+            }
+            z = !tL_stars$SavedStarGift.unsaved;
+            document = tL_stars$SavedStarGift.gift.getDocument();
+        }
+        this.button.setLoading(true);
+        TL_stars$saveStarGift tL_stars$saveStarGift = new TL_stars$saveStarGift();
+        tL_stars$saveStarGift.unsave = z;
+        tL_stars$saveStarGift.stargift = inputStarGift;
+        if (this.savedStarGift != null && (profileGiftCollectionsList = StarsController.getInstance(this.currentAccount).getProfileGiftCollectionsList(this.dialogId, false)) != null) {
+            profileGiftCollectionsList.updateGiftsUnsaved(this.savedStarGift, tL_stars$saveStarGift.unsave);
+        }
+        ConnectionsManager.getInstance(this.currentAccount).sendRequest(tL_stars$saveStarGift, new RequestDelegate() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda67
+            @Override // org.telegram.tgnet.RequestDelegate
+            public final void run(TLObject tLObject, TLRPC.TL_error tL_error) {
+                this.f$0.lambda$toggleShow$96(document, z, tLObject, tL_error);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$toggleShow$96(final TLRPC.Document document, final boolean z, final TLObject tLObject, final TLRPC.TL_error tL_error) {
+        AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda102
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$toggleShow$95(tLObject, document, z, tL_error);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$toggleShow$95(TLObject tLObject, TLRPC.Document document, boolean z, TLRPC.TL_error tL_error) {
+        final BaseFragment safeLastFragment = LaunchActivity.getSafeLastFragment();
+        if (safeLastFragment == null) {
+            return;
+        }
+        if (!(tLObject instanceof TLRPC.TL_boolTrue)) {
+            if (tL_error != null) {
+                getBulletinFactory().createErrorBulletin(LocaleController.formatString(R.string.UnknownErrorCode, tL_error.text)).show(false);
+                return;
+            }
+            return;
+        }
+        lambda$new$0();
+        final long dialogId = getDialogId();
+        StarsController.getInstance(this.currentAccount).invalidateProfileGifts(dialogId);
+        if (dialogId >= 0) {
+            BulletinFactory.of(safeLastFragment).createEmojiBulletin(document, LocaleController.getString(z ? R.string.Gift2MadePrivateTitle : R.string.Gift2MadePublicTitle), AndroidUtilities.replaceSingleTag(LocaleController.getString(z ? R.string.Gift2MadePrivate : R.string.Gift2MadePublic), safeLastFragment instanceof ProfileActivity ? null : new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda140
+                @Override // java.lang.Runnable
+                public final void run() {
+                    StarGiftSheet.lambda$toggleShow$94(dialogId, safeLastFragment);
+                }
+            })).show(true);
+        } else {
+            BulletinFactory.of(safeLastFragment).createEmojiBulletin(document, LocaleController.getString(z ? R.string.Gift2ChannelMadePrivateTitle : R.string.Gift2ChannelMadePublicTitle), LocaleController.getString(z ? R.string.Gift2ChannelMadePrivate : R.string.Gift2ChannelMadePublic)).show();
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public static /* synthetic */ void lambda$toggleShow$94(long j, BaseFragment baseFragment) {
+        Bundle bundle = new Bundle();
+        if (j >= 0) {
+            bundle.putLong("user_id", j);
+        } else {
+            bundle.putLong("chat_id", -j);
+        }
+        bundle.putBoolean("my_profile", true);
+        bundle.putBoolean("open_gifts", true);
+        baseFragment.presentFragment(new ProfileActivity(bundle));
+    }
+
+    @Override // org.telegram.ui.ActionBar.BottomSheet, android.app.Dialog, android.content.DialogInterface, org.telegram.ui.ActionBar.BaseFragment.AttachedSheet
+    /* JADX INFO: renamed from: dismiss */
+    public void lambda$new$0() {
+        Roller roller = this.roller;
+        if (roller != null) {
+            roller.detach();
+        }
+        super.lambda$new$0();
+    }
+
+    @Override // org.telegram.ui.ActionBar.BottomSheet, android.app.Dialog
+    public void show() {
+        MessageObject messageObject;
+        TLRPC.Message message;
+        if (MessagesController.getInstance(this.currentAccount).isFrozen()) {
+            AccountFrozenAlert.show(this.currentAccount);
+            return;
+        }
+        if (this.slug != null && this.slugStarGift == null) {
+            final AlertDialog alertDialog = new AlertDialog(getContext(), 3);
+            alertDialog.showDelayed(500L);
+            TL_stars$getUniqueStarGift tL_stars$getUniqueStarGift = new TL_stars$getUniqueStarGift();
+            tL_stars$getUniqueStarGift.slug = this.slug;
+            ConnectionsManager.getInstance(this.currentAccount).sendRequest(tL_stars$getUniqueStarGift, new RequestDelegate() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda6
+                @Override // org.telegram.tgnet.RequestDelegate
+                public final void run(TLObject tLObject, TLRPC.TL_error tL_error) {
+                    this.f$0.lambda$show$99(alertDialog, tLObject, tL_error);
+                }
+            });
+        } else if (this.savedStarGift == null && (messageObject = this.messageObject) != null && (message = messageObject.messageOwner) != null) {
+            TLRPC.MessageAction messageAction = message.action;
+            if (messageAction instanceof TLRPC.TL_messageActionStarGift) {
+                final TLRPC.TL_messageActionStarGift tL_messageActionStarGift = (TLRPC.TL_messageActionStarGift) messageAction;
+                if (tL_messageActionStarGift.upgraded) {
+                    if (tL_messageActionStarGift.upgrade_msg_id != 0) {
+                        final AlertDialog alertDialog2 = new AlertDialog(getContext(), 3);
+                        alertDialog2.showDelayed(500L);
+                        TLRPC.TL_messages_getMessages tL_messages_getMessages = new TLRPC.TL_messages_getMessages();
+                        tL_messages_getMessages.id.add(Integer.valueOf(tL_messageActionStarGift.upgrade_msg_id));
+                        ConnectionsManager.getInstance(this.currentAccount).sendRequest(tL_messages_getMessages, new RequestDelegate() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda7
+                            @Override // org.telegram.tgnet.RequestDelegate
+                            public final void run(TLObject tLObject, TLRPC.TL_error tL_error) {
+                                this.f$0.lambda$show$102(tL_messageActionStarGift, alertDialog2, tLObject, tL_error);
+                            }
+                        });
+                        return;
+                    }
+                    if (getInputStarGift() != null) {
+                        final AlertDialog alertDialog3 = new AlertDialog(getContext(), 3);
+                        alertDialog3.showDelayed(500L);
+                        StarsController.getInstance(this.currentAccount).getUserStarGift(getInputStarGift(), new Utilities.Callback() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda8
+                            @Override // org.telegram.messenger.Utilities.Callback
+                            public final void run(Object obj) {
+                                this.f$0.lambda$show$103(alertDialog3, (TL_stars$SavedStarGift) obj);
+                            }
+                        });
+                        return;
+                    }
+                }
+            }
+        }
+        super.show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$show$99(final AlertDialog alertDialog, TLObject tLObject, TLRPC.TL_error tL_error) {
+        if (tLObject instanceof TL_stars$TL_payments_uniqueStarGift) {
+            final TL_stars$TL_payments_uniqueStarGift tL_stars$TL_payments_uniqueStarGift = (TL_stars$TL_payments_uniqueStarGift) tLObject;
+            MessagesController.getInstance(this.currentAccount).putUsers(tL_stars$TL_payments_uniqueStarGift.users, false);
+            MessagesController.getInstance(this.currentAccount).putChats(tL_stars$TL_payments_uniqueStarGift.chats, false);
+            if (tL_stars$TL_payments_uniqueStarGift.gift instanceof TL_stars$TL_starGiftUnique) {
+                AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda85
+                    @Override // java.lang.Runnable
+                    public final void run() {
+                        this.f$0.lambda$show$97(tL_stars$TL_payments_uniqueStarGift);
+                    }
+                });
+                return;
+            }
+        }
+        AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda86
+            @Override // java.lang.Runnable
+            public final void run() {
+                StarGiftSheet.lambda$show$98(alertDialog);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$show$97(TL_stars$TL_payments_uniqueStarGift tL_stars$TL_payments_uniqueStarGift) {
+        TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique = (TL_stars$TL_starGiftUnique) tL_stars$TL_payments_uniqueStarGift.gift;
+        this.slugStarGift = tL_stars$TL_starGiftUnique;
+        set(tL_stars$TL_starGiftUnique, false);
+        super.show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public static /* synthetic */ void lambda$show$98(AlertDialog alertDialog) {
+        alertDialog.dismiss();
+        BaseFragment safeLastFragment = LaunchActivity.getSafeLastFragment();
+        if (safeLastFragment != null) {
+            BulletinFactory.of(safeLastFragment).createSimpleBulletin(R.raw.error, LocaleController.getString(R.string.UniqueGiftNotFound)).show();
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$show$102(TLRPC.TL_messageActionStarGift tL_messageActionStarGift, final AlertDialog alertDialog, TLObject tLObject, TLRPC.TL_error tL_error) {
+        final MessageObject messageObject;
+        if (tLObject instanceof TLRPC.messages_Messages) {
+            TLRPC.messages_Messages messages_messages = (TLRPC.messages_Messages) tLObject;
+            MessagesController.getInstance(this.currentAccount).putUsers(messages_messages.users, false);
+            MessagesController.getInstance(this.currentAccount).putChats(messages_messages.chats, false);
+            for (int i = 0; i < messages_messages.messages.size(); i++) {
+                TLRPC.Message message = (TLRPC.Message) messages_messages.messages.get(i);
+                if (message != null && !(message instanceof TLRPC.TL_messageEmpty) && message.id == tL_messageActionStarGift.upgrade_msg_id) {
+                    messageObject = new MessageObject(this.currentAccount, message, false, false);
+                    messageObject.setType();
+                    break;
+                }
+            }
+            messageObject = null;
+        } else {
+            messageObject = null;
+        }
+        if (messageObject != null) {
+            AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda61
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.lambda$show$100(alertDialog, messageObject);
+                }
+            });
+        } else {
+            AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda62
+                @Override // java.lang.Runnable
+                public final void run() {
+                    StarGiftSheet.lambda$show$101(alertDialog);
+                }
+            });
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$show$100(AlertDialog alertDialog, MessageObject messageObject) {
+        alertDialog.dismiss();
+        this.messageObjectRepolled = true;
+        set(messageObject);
+        super.show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public static /* synthetic */ void lambda$show$101(AlertDialog alertDialog) {
+        alertDialog.dismiss();
+        BaseFragment safeLastFragment = LaunchActivity.getSafeLastFragment();
+        if (safeLastFragment != null) {
+            BulletinFactory.of(safeLastFragment).createSimpleBulletin(R.raw.error, LocaleController.getString(R.string.MessageNotFound)).ignoreDetach().show();
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$show$103(AlertDialog alertDialog, TL_stars$SavedStarGift tL_stars$SavedStarGift) {
+        if (tL_stars$SavedStarGift != null) {
+            alertDialog.dismiss();
+            this.userStarGiftRepolled = true;
+            set(tL_stars$SavedStarGift, (StarsController.IGiftsList) null);
+            super.show();
+            return;
+        }
+        alertDialog.dismiss();
+        BaseFragment safeLastFragment = LaunchActivity.getSafeLastFragment();
+        if (safeLastFragment != null) {
+            BulletinFactory.of(safeLastFragment).createSimpleBulletin(R.raw.error, LocaleController.getString(R.string.MessageNotFound)).ignoreDetach().show();
+        }
+    }
+
+    private void openUpgrade() {
+        TL_stars$InputSavedStarGift inputStarGift;
+        boolean z;
+        boolean z2;
+        String str;
+        boolean z3;
+        boolean z4;
+        long j;
+        long j2;
+        HintView2 hintView2 = this.currentHintView;
+        if (hintView2 != null) {
+            hintView2.hide();
+            this.currentHintView = null;
+        }
+        if (this.switchingPagesAnimator == null && (inputStarGift = getInputStarGift()) != null) {
+            MessageObject messageObject = this.messageObject;
+            if (messageObject != null) {
+                TLRPC.MessageAction messageAction = messageObject.messageOwner.action;
+                if (!(messageAction instanceof TLRPC.TL_messageActionStarGift)) {
+                    return;
+                }
+                TLRPC.TL_messageActionStarGift tL_messageActionStarGift = (TLRPC.TL_messageActionStarGift) messageAction;
+                j = tL_messageActionStarGift.gift.id;
+                j2 = tL_messageActionStarGift.upgrade_stars;
+                z4 = tL_messageActionStarGift.name_hidden;
+                TLRPC.TL_textWithEntities tL_textWithEntities = tL_messageActionStarGift.message;
+                z = (tL_textWithEntities == null || TextUtils.isEmpty(tL_textWithEntities.text)) ? false : true;
+                z2 = tL_messageActionStarGift.peer instanceof TLRPC.TL_peerChannel;
+                str = tL_messageActionStarGift.prepaid_upgrade_hash;
+                if (tL_messageActionStarGift.prepaid_upgrade) {
+                    z3 = DialogObject.getPeerDialogId(tL_messageActionStarGift.from_id) != this.messageObject.getFromChatId();
+                } else {
+                    z3 = tL_messageActionStarGift.upgrade_separate;
+                }
+            } else {
+                TL_stars$SavedStarGift tL_stars$SavedStarGift = this.savedStarGift;
+                if (tL_stars$SavedStarGift == null) {
+                    return;
+                }
+                TL_stars$StarGift tL_stars$StarGift = tL_stars$SavedStarGift.gift;
+                long j3 = tL_stars$StarGift.id;
+                long j4 = tL_stars$SavedStarGift.upgrade_stars;
+                boolean z5 = (tL_stars$StarGift instanceof TL_stars$TL_starGift) && tL_stars$SavedStarGift.name_hidden;
+                TLRPC.TL_textWithEntities tL_textWithEntities2 = tL_stars$SavedStarGift.message;
+                z = (tL_textWithEntities2 == null || TextUtils.isEmpty(tL_textWithEntities2.text)) ? false : true;
+                z2 = this.dialogId < 0;
+                TL_stars$SavedStarGift tL_stars$SavedStarGift2 = this.savedStarGift;
+                str = tL_stars$SavedStarGift2.prepaid_upgrade_hash;
+                z3 = tL_stars$SavedStarGift2.upgrade_separate;
+                z4 = z5;
+                j = j3;
+                j2 = j4;
+            }
+            if (z4) {
+                this.checkboxTextView.setText(LocaleController.getString(z2 ? R.string.Gift2AddMyNameNameChannel : R.string.Gift2AddMyNameName));
+            } else if (z) {
+                this.checkboxTextView.setText(LocaleController.getString(R.string.Gift2AddSenderNameComment));
+            } else {
+                this.checkboxTextView.setText(LocaleController.getString(R.string.Gift2AddSenderName));
+            }
+            this.checkbox.setChecked((z4 || j2 <= 0 || z3) ? false : true, false);
+            ArrayList arrayList = this.sample_attributes;
+            if (arrayList == null || (j2 <= 0 && this.upgrade_form == null)) {
+                if (arrayList == null) {
+                    StarsController.getInstance(this.currentAccount).getStarGiftPreview(j, new Utilities.Callback() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda63
+                        @Override // org.telegram.messenger.Utilities.Callback
+                        public final void run(Object obj) {
+                            this.f$0.lambda$openUpgrade$104((TL_stars$starGiftUpgradePreview) obj);
+                        }
+                    });
+                }
+                if (j2 > 0 || this.upgrade_form != null) {
+                    return;
+                }
+                this.requesting_upgrade_form = true;
+                TLRPC.TL_payments_getPaymentForm tL_payments_getPaymentForm = new TLRPC.TL_payments_getPaymentForm();
+                if (!TextUtils.isEmpty(str)) {
+                    TLRPC.TL_inputInvoiceStarGiftPrepaidUpgrade tL_inputInvoiceStarGiftPrepaidUpgrade = new TLRPC.TL_inputInvoiceStarGiftPrepaidUpgrade();
+                    tL_inputInvoiceStarGiftPrepaidUpgrade.hash = str;
+                    tL_inputInvoiceStarGiftPrepaidUpgrade.peer = MessagesController.getInstance(this.currentAccount).getInputPeer(this.dialogId);
+                    tL_payments_getPaymentForm.invoice = tL_inputInvoiceStarGiftPrepaidUpgrade;
+                } else {
+                    TLRPC.TL_inputInvoiceStarGiftUpgrade tL_inputInvoiceStarGiftUpgrade = new TLRPC.TL_inputInvoiceStarGiftUpgrade();
+                    tL_inputInvoiceStarGiftUpgrade.keep_original_details = this.checkbox.isChecked();
+                    tL_inputInvoiceStarGiftUpgrade.stargift = inputStarGift;
+                    tL_payments_getPaymentForm.invoice = tL_inputInvoiceStarGiftUpgrade;
+                }
+                JSONObject jSONObjectMakeThemeParams = BotWebViewSheet.makeThemeParams(this.resourcesProvider);
+                if (jSONObjectMakeThemeParams != null) {
+                    TLRPC.TL_dataJSON tL_dataJSON = new TLRPC.TL_dataJSON();
+                    tL_payments_getPaymentForm.theme_params = tL_dataJSON;
+                    tL_dataJSON.data = jSONObjectMakeThemeParams.toString();
+                    tL_payments_getPaymentForm.flags |= 1;
+                }
+                ConnectionsManager.getInstance(this.currentAccount).sendRequest(tL_payments_getPaymentForm, new RequestDelegate() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda64
+                    @Override // org.telegram.tgnet.RequestDelegate
+                    public final void run(TLObject tLObject, TLRPC.TL_error tL_error) {
+                        this.f$0.lambda$openUpgrade$106(tLObject, tL_error);
+                    }
+                });
+                return;
+            }
+            openUpgradeAfter();
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$openUpgrade$104(TL_stars$starGiftUpgradePreview tL_stars$starGiftUpgradePreview) {
+        if (tL_stars$starGiftUpgradePreview == null) {
+            return;
+        }
+        this.sample_attributes = tL_stars$starGiftUpgradePreview.sample_attributes;
+        this.prices = tL_stars$starGiftUpgradePreview.prices;
+        this.next_prices = tL_stars$starGiftUpgradePreview.next_prices;
+        openUpgradeAfter();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$openUpgrade$106(final TLObject tLObject, final TLRPC.TL_error tL_error) {
+        AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda104
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$openUpgrade$105(tLObject, tL_error);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$openUpgrade$105(TLObject tLObject, TLRPC.TL_error tL_error) {
+        this.requesting_upgrade_form = false;
+        if (tLObject instanceof TLRPC.PaymentForm) {
+            TLRPC.PaymentForm paymentForm = (TLRPC.PaymentForm) tLObject;
+            MessagesController.getInstance(this.currentAccount).putUsers(paymentForm.users, false);
+            this.upgrade_form = paymentForm;
+            openUpgradeAfter();
+            return;
+        }
+        getBulletinFactory().makeForError(tL_error).ignoreDetach().show();
+    }
+
+    /* JADX WARN: Removed duplicated region for block: B:18:0x0036 A[PHI: r6
+      0x0036: PHI (r6v39 long) = (r6v0 long), (r6v41 long) binds: [B:17:0x0034, B:9:0x0020] A[DONT_GENERATE, DONT_INLINE]] */
+    /* JADX WARN: Removed duplicated region for block: B:19:0x0038 A[PHI: r6
+      0x0038: PHI (r6v1 long) = (r6v0 long), (r6v0 long), (r6v41 long), (r6v41 long) binds: [B:15:0x002c, B:17:0x0034, B:7:0x0018, B:9:0x0020] A[DONT_GENERATE, DONT_INLINE]] */
+    /*
+        Code decompiled incorrectly, please refer to instructions dump.
+        To view partially-correct add '--show-bad-code' argument
+    */
+    private void openUpgradeAfter() {
+        /*
+            Method dump skipped, instruction units count: 574
+            To view this dump add '--comments-level debug' option
+        */
+        throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.Stars.StarGiftSheet.openUpgradeAfter():void");
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$openUpgradeAfter$107(View view) {
+        doUpgrade();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$openUpgradeAfter$108(long j) {
+        switchPage(1, true);
+        if (j > 0) {
+            AndroidUtilities.cancelRunOnUIThread(this.tickUpgradePriceRunnable);
+            AndroidUtilities.runOnUIThread(this.tickUpgradePriceRunnable);
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public void openUpgradePrices() {
+        if (this.upgrade_form == null) {
+            return;
+        }
+        long j = 0;
+        for (int i = 0; i < this.upgrade_form.invoice.prices.size(); i++) {
+            j += ((TLRPC.TL_labeledPrice) this.upgrade_form.invoice.prices.get(i)).amount;
+        }
+        UpgradePricesSheet upgradePricesSheet = new UpgradePricesSheet(getContext(), j, this.prices, this.resourcesProvider);
+        this.upgradeSheet = upgradePricesSheet;
+        upgradePricesSheet.show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    /* JADX WARN: Removed duplicated region for block: B:24:0x0046 A[PHI: r2
+      0x0046: PHI (r2v18 java.lang.String) = (r2v2 java.lang.String), (r2v22 java.lang.String) binds: [B:23:0x0044, B:15:0x0030] A[DONT_GENERATE, DONT_INLINE]] */
+    /* JADX WARN: Removed duplicated region for block: B:25:0x0048 A[PHI: r2
+      0x0048: PHI (r2v3 java.lang.String) = (r2v2 java.lang.String), (r2v2 java.lang.String), (r2v22 java.lang.String), (r2v22 java.lang.String) binds: [B:21:0x003e, B:23:0x0044, B:13:0x002a, B:15:0x0030] A[DONT_GENERATE, DONT_INLINE]] */
+    /*
+        Code decompiled incorrectly, please refer to instructions dump.
+        To view partially-correct add '--show-bad-code' argument
+    */
+    public void tickUpgradePrice() {
+        /*
+            Method dump skipped, instruction units count: 394
+            To view this dump add '--comments-level debug' option
+        */
+        throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.Stars.StarGiftSheet.tickUpgradePrice():void");
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$tickUpgradePrice$110(final TLObject tLObject, final TLRPC.TL_error tL_error) {
+        AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda105
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$tickUpgradePrice$109(tLObject, tL_error);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$tickUpgradePrice$109(TLObject tLObject, TLRPC.TL_error tL_error) {
+        this.requesting_upgrade_form = false;
+        if (tLObject instanceof TLRPC.PaymentForm) {
+            TLRPC.PaymentForm paymentForm = (TLRPC.PaymentForm) tLObject;
+            MessagesController.getInstance(this.currentAccount).putUsers(paymentForm.users, false);
+            this.upgrade_form = paymentForm;
+            AndroidUtilities.cancelRunOnUIThread(this.tickUpgradePriceRunnable);
+            AndroidUtilities.runOnUIThread(this.tickUpgradePriceRunnable);
+            return;
+        }
+        getBulletinFactory().makeForError(tL_error).ignoreDetach().show();
+    }
+
+    private int applyNewGiftFromUpdates(TL_stars$InputSavedStarGift tL_stars$InputSavedStarGift, TLRPC.Updates updates, Runnable runnable) {
+        TLRPC.Message message;
+        if (updates == null) {
+            StarsController.getInstance(this.currentAccount).invalidateProfileGifts(getDialogId());
+            lambda$new$0();
+            return 0;
+        }
+        TLRPC.Update update = updates.update;
+        if (update instanceof TLRPC.TL_updateNewMessage) {
+            message = ((TLRPC.TL_updateNewMessage) update).message;
+        } else if (updates.updates != null) {
+            for (int i = 0; i < updates.updates.size(); i++) {
+                TLRPC.Update update2 = updates.updates.get(i);
+                if (update2 instanceof TLRPC.TL_updateNewMessage) {
+                    message = ((TLRPC.TL_updateNewMessage) update2).message;
+                    break;
+                }
+            }
+            message = null;
+        } else {
+            message = null;
+        }
+        if (message != null) {
+            TL_stars$SavedStarGift tL_stars$SavedStarGift = this.savedStarGift;
+            if (tL_stars$SavedStarGift != null && tL_stars$InputSavedStarGift != null && eq(tL_stars$SavedStarGift, tL_stars$InputSavedStarGift)) {
+                TLRPC.MessageAction messageAction = message.action;
+                if (messageAction instanceof TLRPC.TL_messageActionStarGiftUnique) {
+                    this.rolling = true;
+                    TLRPC.TL_messageActionStarGiftUnique tL_messageActionStarGiftUnique = (TLRPC.TL_messageActionStarGiftUnique) messageAction;
+                    TL_stars$SavedStarGift tL_stars$SavedStarGift2 = this.savedStarGift;
+                    tL_stars$SavedStarGift2.gift = tL_messageActionStarGiftUnique.gift;
+                    int i2 = tL_stars$SavedStarGift2.flags | 8;
+                    tL_stars$SavedStarGift2.msg_id = message.id;
+                    tL_stars$SavedStarGift2.flags = i2 & (-2049);
+                    tL_stars$SavedStarGift2.saved_id = 0L;
+                    tL_stars$SavedStarGift2.unsaved = !tL_messageActionStarGiftUnique.saved;
+                    tL_stars$SavedStarGift2.refunded = tL_messageActionStarGiftUnique.refunded;
+                    tL_stars$SavedStarGift2.can_upgrade = false;
+                    tL_stars$SavedStarGift2.can_resell_at = tL_messageActionStarGiftUnique.can_resell_at;
+                    tL_stars$SavedStarGift2.can_transfer_at = tL_messageActionStarGiftUnique.can_transfer_at;
+                    tL_stars$SavedStarGift2.can_export_at = tL_messageActionStarGiftUnique.can_export_at;
+                    set(tL_stars$SavedStarGift2, this.giftsList);
+                    this.sample_attributes = null;
+                    this.rolling = false;
+                    StarsController.IGiftsList iGiftsList = this.giftsList;
+                    if (iGiftsList != null) {
+                        iGiftsList.notifyUpdate();
+                    } else {
+                        StarsController.getInstance(this.currentAccount).invalidateProfileGifts(this.dialogId);
+                    }
+                    AndroidUtilities.runOnUIThread(runnable);
+                    return 1;
+                }
+            }
+            if (this.giftsList == null) {
+                StarsController.getInstance(this.currentAccount).invalidateProfileGifts(getDialogId());
+            }
+            this.rolling = true;
+            this.savedStarGift = null;
+            this.myProfile = false;
+            MessageObject messageObject = new MessageObject(this.currentAccount, message, false, false);
+            messageObject.setType();
+            set(messageObject, this.giftsList);
+            this.sample_attributes = null;
+            this.rolling = false;
+            AndroidUtilities.runOnUIThread(runnable);
+            return 1;
+        }
+        StarsController.getInstance(this.currentAccount).invalidateProfileGifts(getDialogId());
+        lambda$new$0();
+        return 0;
+    }
+
+    /* JADX WARN: Removed duplicated region for block: B:22:0x0038 A[PHI: r5
+      0x0038: PHI (r5v1 long) = (r5v0 long), (r5v16 long) binds: [B:20:0x0033, B:13:0x0024] A[DONT_GENERATE, DONT_INLINE]] */
+    /*
+        Code decompiled incorrectly, please refer to instructions dump.
+        To view partially-correct add '--show-bad-code' argument
+    */
+    private void doUpgrade() {
+        /*
+            Method dump skipped, instruction units count: 230
+            To view this dump add '--comments-level debug' option
+        */
+        throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.Stars.StarGiftSheet.doUpgrade():void");
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$doUpgrade$114(final TL_stars$InputSavedStarGift tL_stars$InputSavedStarGift, final TLObject tLObject, final TLRPC.TL_error tL_error) {
+        if (tLObject instanceof TLRPC.Updates) {
+            TLRPC.Updates updates = (TLRPC.Updates) tLObject;
+            MessagesController.getInstance(this.currentAccount).putUsers(updates.users, false);
+            MessagesController.getInstance(this.currentAccount).putChats(updates.chats, false);
+        }
+        AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda161
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$doUpgrade$113(tL_error, tLObject, tL_stars$InputSavedStarGift);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$doUpgrade$113(TLRPC.TL_error tL_error, final TLObject tLObject, TL_stars$InputSavedStarGift tL_stars$InputSavedStarGift) {
+        if (tL_error != null || !(tLObject instanceof TLRPC.Updates)) {
+            getBulletinFactory().showForError(tL_error);
+            return;
+        }
+        this.upgradedOnce = true;
+        this.upgrade_form = null;
+        applyNewGiftFromUpdates(tL_stars$InputSavedStarGift, (TLRPC.Updates) tLObject, new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda171
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$doUpgrade$111();
+            }
+        });
+        Utilities.stageQueue.postRunnable(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda172
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$doUpgrade$112(tLObject);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$doUpgrade$111() {
+        this.button.setLoading(false);
+        switchPage(0, true);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$doUpgrade$112(TLObject tLObject) {
+        MessagesController.getInstance(this.currentAccount).processUpdates((TLRPC.Updates) tLObject, false);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$doUpgrade$115(StarsController starsController) {
+        if (!starsController.balanceAvailable()) {
+            getBulletinFactory().createSimpleBulletin(R.raw.error, LocaleController.formatString(R.string.UnknownErrorCode, "NO_BALANCE")).ignoreDetach().show();
+        } else {
+            this.button.setLoading(false);
+            doUpgrade();
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$doUpgrade$124(final String str, final TL_stars$InputSavedStarGift tL_stars$InputSavedStarGift, final long j, final TLObject tLObject, final TLRPC.TL_error tL_error) {
+        AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda169
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$doUpgrade$123(tLObject, str, tL_stars$InputSavedStarGift, tL_error, j);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$doUpgrade$123(TLObject tLObject, final String str, TL_stars$InputSavedStarGift tL_stars$InputSavedStarGift, TLRPC.TL_error tL_error, final long j) {
+        TL_stars$SavedStarGift tL_stars$SavedStarGift;
+        if (tLObject instanceof TLRPC.TL_payments_paymentResult) {
+            final TLRPC.TL_payments_paymentResult tL_payments_paymentResult = (TLRPC.TL_payments_paymentResult) tLObject;
+            MessagesController.getInstance(this.currentAccount).putUsers(tL_payments_paymentResult.updates.users, false);
+            MessagesController.getInstance(this.currentAccount).putChats(tL_payments_paymentResult.updates.chats, false);
+            StarsController.getInstance(this.currentAccount).invalidateTransactions(false);
+            StarsController.getInstance(this.currentAccount).invalidateBalance();
+            if (!TextUtils.isEmpty(str) && (tL_stars$SavedStarGift = this.savedStarGift) != null) {
+                tL_stars$SavedStarGift.flags &= -65537;
+                tL_stars$SavedStarGift.prepaid_upgrade_hash = null;
+            }
+            this.upgradedOnce = true;
+            this.upgrade_form = null;
+            applyNewGiftFromUpdates(tL_stars$InputSavedStarGift, tL_payments_paymentResult.updates, new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda175
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.lambda$doUpgrade$118(str);
+                }
+            });
+            Utilities.stageQueue.postRunnable(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda176
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.lambda$doUpgrade$119(tL_payments_paymentResult);
+                }
+            });
+            return;
+        }
+        if (tL_error != null && "BALANCE_TOO_LOW".equals(tL_error.text)) {
+            if (!MessagesController.getInstance(this.currentAccount).starsPurchaseAvailable()) {
+                this.button.setLoading(false);
+                StarsController.showNoSupportDialog(getContext(), this.resourcesProvider);
+                return;
+            } else {
+                StarsController.getInstance(this.currentAccount).invalidateBalance(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda177
+                    @Override // java.lang.Runnable
+                    public final void run() {
+                        this.f$0.lambda$doUpgrade$122(j);
+                    }
+                });
+                return;
+            }
+        }
+        getBulletinFactory().showForError(tL_error);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$doUpgrade$118(String str) {
+        this.button.setLoading(false);
+        if (!TextUtils.isEmpty(str)) {
+            lambda$new$0();
+            BaseFragment lastFragment = LaunchActivity.getLastFragment();
+            if (lastFragment == null) {
+                return;
+            }
+            if (lastFragment instanceof ChatActivity) {
+                ChatActivity chatActivity = (ChatActivity) lastFragment;
+                if (chatActivity.getDialogId() == this.dialogId) {
+                    BulletinFactory.of(chatActivity).createSimpleBulletin(R.raw.gift, LocaleController.getString(R.string.StarsGiftUpgradeCompleted), AndroidUtilities.replaceTags(LocaleController.formatString(R.string.StarsGiftUpgradeCompletedText, DialogObject.getShortName(this.dialogId)))).show(true);
+                    return;
+                }
+            }
+            NotificationCenter notificationCenter = NotificationCenter.getInstance(this.currentAccount);
+            int i = NotificationCenter.closeProfileActivity;
+            Long lValueOf = Long.valueOf(this.dialogId);
+            Boolean bool = Boolean.FALSE;
+            notificationCenter.lambda$postNotificationNameOnUIThread$1(i, lValueOf, bool);
+            NotificationCenter.getInstance(this.currentAccount).lambda$postNotificationNameOnUIThread$1(NotificationCenter.closeChatActivity, Long.valueOf(this.dialogId), bool);
+            final ChatActivity chatActivityOf = ChatActivity.of(this.dialogId);
+            chatActivityOf.whenFullyVisible(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda189
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.lambda$doUpgrade$117(chatActivityOf);
+                }
+            });
+            lastFragment.presentFragment(chatActivityOf);
+            return;
+        }
+        switchPage(0, true);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$doUpgrade$117(ChatActivity chatActivity) {
+        BulletinFactory.of(chatActivity).createSimpleBulletin(R.raw.gift, LocaleController.getString(R.string.StarsGiftUpgradeCompleted), AndroidUtilities.replaceTags(LocaleController.formatString(R.string.StarsGiftUpgradeCompletedText, DialogObject.getShortName(this.dialogId))), LocaleController.getString(R.string.StarsGiftUpgradeCompletedMoreButton), new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda1
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$doUpgrade$116();
+            }
+        }).show(true);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$doUpgrade$116() {
+        Bundle bundle = new Bundle();
+        long j = this.dialogId;
+        if (j >= 0) {
+            bundle.putLong("user_id", j);
+        } else {
+            bundle.putLong("chat_id", -j);
+        }
+        if (this.dialogId == UserConfig.getInstance(this.currentAccount).getClientUserId()) {
+            bundle.putBoolean("my_profile", true);
+        }
+        bundle.putBoolean("open_gifts", true);
+        bundle.putBoolean("open_gifts_upgradable", true);
+        presentFragment(new ProfileActivity(bundle));
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$doUpgrade$119(TLRPC.TL_payments_paymentResult tL_payments_paymentResult) {
+        MessagesController.getInstance(this.currentAccount).processUpdates(tL_payments_paymentResult.updates, false);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$doUpgrade$122(long j) {
+        final boolean[] zArr = {false};
+        StarsIntroActivity.StarsNeededSheet starsNeededSheet = new StarsIntroActivity.StarsNeededSheet(getContext(), this.resourcesProvider, j, 10, null, new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda187
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$doUpgrade$120(zArr);
+            }
+        }, 0L);
+        starsNeededSheet.setOnDismissListener(new DialogInterface.OnDismissListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda188
+            @Override // android.content.DialogInterface.OnDismissListener
+            public final void onDismiss(DialogInterface dialogInterface) {
+                this.f$0.lambda$doUpgrade$121(dialogInterface);
+            }
+        });
+        starsNeededSheet.show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$doUpgrade$120(boolean[] zArr) {
+        zArr[0] = true;
+        this.button.setLoading(false);
+        doUpgrade();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$doUpgrade$121(DialogInterface dialogInterface) {
+        this.button.setLoading(false);
+    }
+
+    private void cantWithBlockchainGiftAlert(int i) {
+        AlertDialog.Builder builder = new AlertDialog.Builder(getContext(), this.resourcesProvider);
+        builder.setTitle(LocaleController.getString(R.string.Gift2CantDoTitle));
+        builder.setMessage(LocaleController.getString(R.string.Gift2CantDoText));
+        final TL_stars$TL_starGiftUnique uniqueGift = getUniqueGift();
+        if (uniqueGift != null && !TextUtils.isEmpty(uniqueGift.slug)) {
+            builder.setPositiveButton(LocaleController.getString(R.string.OpenFragment), new AlertDialog.OnButtonClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda82
+                @Override // org.telegram.ui.ActionBar.AlertDialog.OnButtonClickListener
+                public final void onClick(AlertDialog alertDialog, int i2) {
+                    this.f$0.lambda$cantWithBlockchainGiftAlert$125(uniqueGift, alertDialog, i2);
+                }
+            });
+        }
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        builder.show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$cantWithBlockchainGiftAlert$125(TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique, AlertDialog alertDialog, int i) {
+        Browser.openUrlInSystemBrowser(getContext(), "https://fragment.com/gift/" + tL_stars$TL_starGiftUnique.slug);
+    }
+
+    public void onTransferClick(View view) {
+        if (view.getAlpha() < 0.99f) {
+            cantWithBlockchainGiftAlert(0);
+        } else {
+            openTransfer();
+        }
+    }
+
+    /* JADX WARN: Removed duplicated region for block: B:15:0x003a  */
+    /*
+        Code decompiled incorrectly, please refer to instructions dump.
+        To view partially-correct add '--show-bad-code' argument
+    */
+    public void openTransfer() {
+        /*
+            r18 = this;
+            r7 = r18
+            org.telegram.ui.Stories.recorder.HintView2 r0 = r7.currentHintView
+            if (r0 == 0) goto Lc
+            r0.hide()
+            r0 = 0
+            r7.currentHintView = r0
+        Lc:
+            int r0 = r18.canTransferAt()
+            int r1 = r7.currentAccount
+            org.telegram.tgnet.ConnectionsManager r1 = org.telegram.tgnet.ConnectionsManager.getInstance(r1)
+            int r1 = r1.getCurrentTime()
+            r8 = 0
+            if (r0 <= r1) goto L29
+            android.content.Context r0 = r18.getContext()
+            int r1 = r18.canTransferAt()
+            r7.showTimeoutAlertAt(r0, r8, r1)
+            return
+        L29:
+            org.telegram.tgnet.tl.TL_stars$SavedStarGift r0 = r7.savedStarGift
+            if (r0 == 0) goto L3a
+            org.telegram.tgnet.tl.TL_stars$StarGift r1 = r0.gift
+            boolean r2 = r1 instanceof org.telegram.tgnet.tl.TL_stars$TL_starGiftUnique
+            if (r2 == 0) goto L3a
+            org.telegram.tgnet.tl.TL_stars$TL_starGiftUnique r1 = (org.telegram.tgnet.tl.TL_stars$TL_starGiftUnique) r1
+            int r0 = r0.can_export_at
+        L37:
+            r3 = r0
+            r5 = r1
+            goto L56
+        L3a:
+            org.telegram.messenger.MessageObject r0 = r7.messageObject
+            if (r0 == 0) goto Lbd
+            org.telegram.tgnet.TLRPC$Message r0 = r0.messageOwner
+            if (r0 == 0) goto Lbd
+            org.telegram.tgnet.TLRPC$MessageAction r0 = r0.action
+            boolean r1 = r0 instanceof org.telegram.tgnet.TLRPC.TL_messageActionStarGiftUnique
+            if (r1 == 0) goto Lbd
+            org.telegram.tgnet.TLRPC$TL_messageActionStarGiftUnique r0 = (org.telegram.tgnet.TLRPC.TL_messageActionStarGiftUnique) r0
+            org.telegram.tgnet.tl.TL_stars$StarGift r1 = r0.gift
+            boolean r2 = r1 instanceof org.telegram.tgnet.tl.TL_stars$TL_starGiftUnique
+            if (r2 != 0) goto L51
+            return
+        L51:
+            org.telegram.tgnet.tl.TL_stars$TL_starGiftUnique r1 = (org.telegram.tgnet.tl.TL_stars$TL_starGiftUnique) r1
+            int r0 = r0.can_export_at
+            goto L37
+        L56:
+            int r0 = r7.currentAccount
+            org.telegram.tgnet.ConnectionsManager r0 = org.telegram.tgnet.ConnectionsManager.getInstance(r0)
+            int r2 = r0.getCurrentTime()
+            org.telegram.ui.Components.Premium.boosts.UserSelectorBottomSheet r0 = new org.telegram.ui.Components.Premium.boosts.UserSelectorBottomSheet
+            android.content.Context r10 = r18.getContext()
+            int r11 = r7.currentAccount
+            org.telegram.messenger.BirthdayController r1 = org.telegram.messenger.BirthdayController.getInstance(r11)
+            org.telegram.messenger.BirthdayController$BirthdayState r14 = r1.getState()
+            org.telegram.ui.ActionBar.Theme$ResourcesProvider r1 = r7.resourcesProvider
+            r15 = 3
+            r16 = 1
+            r12 = 0
+            r9 = r0
+            r17 = r1
+            r9.<init>(r10, r11, r12, r14, r15, r16, r17)
+            org.telegram.ui.Components.Premium.boosts.UserSelectorBottomSheet[] r9 = new org.telegram.ui.Components.Premium.boosts.UserSelectorBottomSheet[]{r0}
+            r0 = r9[r8]
+            int r1 = org.telegram.messenger.R.string.Gift2TransferShort
+            java.lang.String r1 = org.telegram.messenger.LocaleController.getString(r1)
+            r0.setTitle(r1)
+            if (r2 <= r3) goto L90
+            r4 = r8
+            goto La5
+        L90:
+            int r0 = r3 - r2
+            int r0 = java.lang.Math.max(r8, r0)
+            float r0 = (float) r0
+            r1 = 1202241536(0x47a8c000, float:86400.0)
+            float r0 = r0 / r1
+            int r0 = java.lang.Math.round(r0)
+            r1 = 1
+            int r0 = java.lang.Math.max(r1, r0)
+            r4 = r0
+        La5:
+            r0 = r9[r8]
+            r0.addTONOption(r4)
+            r10 = r9[r8]
+            org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda84 r11 = new org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda84
+            r0 = r11
+            r1 = r18
+            r6 = r9
+            r0.<init>()
+            r10.setOnUserSelector(r11)
+            r0 = r9[r8]
+            r0.show()
+        Lbd:
+            return
+        */
+        throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.Stars.StarGiftSheet.openTransfer():void");
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$openTransfer$137(int i, int i2, int i3, TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique, final UserSelectorBottomSheet[] userSelectorBottomSheetArr, final Long l) {
+        TLRPC.DisallowedGiftsSettings disallowedGiftsSettings;
+        if (l.longValue() == -99) {
+            if (i < i2) {
+                new AlertDialog.Builder(getContext(), this.resourcesProvider).setTitle(LocaleController.getString(R.string.Gift2ExportTONUnlocksAlertTitle)).setMessage(LocaleController.formatPluralString("Gift2ExportTONUnlocksAlertText", Math.max(1, i3), new Object[0])).setPositiveButton(LocaleController.getString(R.string.OK), null).show();
+                return;
+            }
+            LinearLayout linearLayout = new LinearLayout(getContext());
+            linearLayout.setOrientation(1);
+            linearLayout.addView(new GiftTransferTopView(getContext(), tL_stars$TL_starGiftUnique), LayoutHelper.createLinear(-1, -2, 48, 0, -4, 0, 0));
+            TextView textView = new TextView(getContext());
+            int i4 = Theme.key_dialogTextBlack;
+            textView.setTextColor(Theme.getColor(i4, this.resourcesProvider));
+            textView.setTextSize(1, 20.0f);
+            textView.setTypeface(AndroidUtilities.bold());
+            textView.setText(LocaleController.getString(R.string.Gift2ExportTONFragmentTitle));
+            linearLayout.addView(textView, LayoutHelper.createLinear(-1, -2, 48, 24, 4, 24, 14));
+            TextView textView2 = new TextView(getContext());
+            textView2.setTextColor(Theme.getColor(i4, this.resourcesProvider));
+            textView2.setTextSize(1, 16.0f);
+            textView2.setText(AndroidUtilities.replaceTags(LocaleController.formatString(R.string.Gift2ExportTONFragmentText, getGiftName())));
+            linearLayout.addView(textView2, LayoutHelper.createLinear(-1, -2, 48, 24, 0, 24, 4));
+            new AlertDialog.Builder(getContext(), this.resourcesProvider).setView(linearLayout).setPositiveButton(LocaleController.getString(R.string.Gift2ExportTONFragmentOpen), new AlertDialog.OnButtonClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda93
+                @Override // org.telegram.ui.ActionBar.AlertDialog.OnButtonClickListener
+                public final void onClick(AlertDialog alertDialog, int i5) {
+                    this.f$0.lambda$openTransfer$128(userSelectorBottomSheetArr, alertDialog, i5);
+                }
+            }).setNegativeButton(LocaleController.getString(R.string.Cancel), null).show();
+            return;
+        }
+        final Runnable runnable = new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda94
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$openTransfer$132(l, userSelectorBottomSheetArr);
+            }
+        };
+        if (l.longValue() < 0) {
+            TLRPC.ChatFull chatFull = MessagesController.getInstance(this.currentAccount).getChatFull(-l.longValue());
+            if (chatFull == null) {
+                TLRPC.TL_channels_getFullChannel tL_channels_getFullChannel = new TLRPC.TL_channels_getFullChannel();
+                tL_channels_getFullChannel.channel = MessagesController.getInstance(this.currentAccount).getInputChannel(-l.longValue());
+                ConnectionsManager.getInstance(this.currentAccount).sendRequest(tL_channels_getFullChannel, new RequestDelegate() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda95
+                    @Override // org.telegram.tgnet.RequestDelegate
+                    public final void run(TLObject tLObject, TLRPC.TL_error tL_error) {
+                        this.f$0.lambda$openTransfer$134(runnable, tLObject, tL_error);
+                    }
+                });
+                return;
+            } else if (!chatFull.stargifts_available) {
+                new AlertDialog.Builder(getContext(), this.resourcesProvider).setTitle(LocaleController.getString(R.string.Gift2ChannelDoesntSupportGiftsTitle)).setMessage(LocaleController.getString(R.string.Gift2ChannelDoesntSupportGiftsText)).setPositiveButton(LocaleController.getString(R.string.OK), null).show();
+                return;
+            }
+        } else if (l.longValue() >= 0) {
+            TLRPC.User user = MessagesController.getInstance(this.currentAccount).getUser(l);
+            TLRPC.UserFull userFull = MessagesController.getInstance(this.currentAccount).getUserFull(l.longValue());
+            if (userFull != null && (disallowedGiftsSettings = userFull.disallowed_stargifts) != null && disallowedGiftsSettings.disallow_unique_stargifts) {
+                BulletinFactory.of(userSelectorBottomSheetArr[0].container, this.resourcesProvider).createSimpleBulletin(R.raw.error, AndroidUtilities.replaceTags(LocaleController.formatString(R.string.UserDisallowedGifts, DialogObject.getShortName(l.longValue())))).show();
+                return;
+            } else if (userFull == null && user != null) {
+                TLRPC.TL_users_getFullUser tL_users_getFullUser = new TLRPC.TL_users_getFullUser();
+                tL_users_getFullUser.id = MessagesController.getInstance(this.currentAccount).getInputUser(user);
+                ConnectionsManager.getInstance(this.currentAccount).sendRequest(tL_users_getFullUser, new RequestDelegate() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda96
+                    @Override // org.telegram.tgnet.RequestDelegate
+                    public final void run(TLObject tLObject, TLRPC.TL_error tL_error) {
+                        this.f$0.lambda$openTransfer$136(userSelectorBottomSheetArr, l, runnable, tLObject, tL_error);
+                    }
+                });
+                return;
+            }
+        }
+        runnable.run();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$openTransfer$128(final UserSelectorBottomSheet[] userSelectorBottomSheetArr, AlertDialog alertDialog, int i) {
+        final Browser.Progress progressMakeButtonLoading = alertDialog.makeButtonLoading(i);
+        final TwoStepVerificationActivity twoStepVerificationActivity = new TwoStepVerificationActivity();
+        twoStepVerificationActivity.setDelegate(2, new TwoStepVerificationActivity.TwoStepVerificationActivityDelegate() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda123
+            @Override // org.telegram.ui.TwoStepVerificationActivity.TwoStepVerificationActivityDelegate
+            public final void didEnterPassword(TLRPC.InputCheckPasswordSRP inputCheckPasswordSRP) {
+                this.f$0.lambda$openTransfer$126(twoStepVerificationActivity, inputCheckPasswordSRP);
+            }
+        });
+        twoStepVerificationActivity.setDelegateString(getGiftName());
+        progressMakeButtonLoading.init();
+        twoStepVerificationActivity.preload(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda124
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$openTransfer$127(userSelectorBottomSheetArr, progressMakeButtonLoading, twoStepVerificationActivity);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$openTransfer$127(UserSelectorBottomSheet[] userSelectorBottomSheetArr, Browser.Progress progress, TwoStepVerificationActivity twoStepVerificationActivity) {
+        userSelectorBottomSheetArr[0].lambda$new$0();
+        progress.end();
+        presentFragment(twoStepVerificationActivity);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$openTransfer$132(final Long l, final UserSelectorBottomSheet[] userSelectorBottomSheetArr) {
+        openTransferAlert(l.longValue(), new Utilities.Callback() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda126
+            @Override // org.telegram.messenger.Utilities.Callback
+            public final void run(Object obj) {
+                this.f$0.lambda$openTransfer$131(l, userSelectorBottomSheetArr, (Browser.Progress) obj);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$openTransfer$131(Long l, final UserSelectorBottomSheet[] userSelectorBottomSheetArr, final Browser.Progress progress) {
+        progress.init();
+        doTransfer(l.longValue(), new Utilities.Callback() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda158
+            @Override // org.telegram.messenger.Utilities.Callback
+            public final void run(Object obj) {
+                this.f$0.lambda$openTransfer$130(progress, userSelectorBottomSheetArr, (TLRPC.TL_error) obj);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$openTransfer$130(Browser.Progress progress, UserSelectorBottomSheet[] userSelectorBottomSheetArr, final TLRPC.TL_error tL_error) {
+        progress.end();
+        userSelectorBottomSheetArr[0].lambda$new$0();
+        if (tL_error != null) {
+            AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda174
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.lambda$openTransfer$129(tL_error);
+                }
+            });
+        } else {
+            lambda$new$0();
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$openTransfer$129(TLRPC.TL_error tL_error) {
+        getBulletinFactory().showForError(tL_error);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$openTransfer$134(final Runnable runnable, final TLObject tLObject, final TLRPC.TL_error tL_error) {
+        AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda146
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$openTransfer$133(tLObject, runnable, tL_error);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$openTransfer$133(TLObject tLObject, Runnable runnable, TLRPC.TL_error tL_error) {
+        if (tLObject instanceof TLRPC.TL_messages_chatFull) {
+            TLRPC.TL_messages_chatFull tL_messages_chatFull = (TLRPC.TL_messages_chatFull) tLObject;
+            MessagesController.getInstance(this.currentAccount).putUsers(tL_messages_chatFull.users, false);
+            MessagesController.getInstance(this.currentAccount).putChats(tL_messages_chatFull.chats, false);
+            MessagesController.getInstance(this.currentAccount).putChatFull(tL_messages_chatFull.full_chat);
+            if (!tL_messages_chatFull.full_chat.stargifts_available) {
+                new AlertDialog.Builder(getContext(), this.resourcesProvider).setTitle(LocaleController.getString(R.string.Gift2ChannelDoesntSupportGiftsTitle)).setMessage(LocaleController.getString(R.string.Gift2ChannelDoesntSupportGiftsText)).setPositiveButton(LocaleController.getString(R.string.OK), null).show();
+                return;
+            } else {
+                runnable.run();
+                return;
+            }
+        }
+        getBulletinFactory().makeForError(tL_error).ignoreDetach().show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$openTransfer$136(final UserSelectorBottomSheet[] userSelectorBottomSheetArr, final Long l, final Runnable runnable, final TLObject tLObject, final TLRPC.TL_error tL_error) {
+        AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda148
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$openTransfer$135(tLObject, userSelectorBottomSheetArr, l, runnable, tL_error);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$openTransfer$135(TLObject tLObject, UserSelectorBottomSheet[] userSelectorBottomSheetArr, Long l, Runnable runnable, TLRPC.TL_error tL_error) {
+        TLRPC.DisallowedGiftsSettings disallowedGiftsSettings;
+        if (tLObject instanceof TLRPC.TL_users_userFull) {
+            TLRPC.TL_users_userFull tL_users_userFull = (TLRPC.TL_users_userFull) tLObject;
+            MessagesController.getInstance(this.currentAccount).putUsers(tL_users_userFull.users, false);
+            MessagesController.getInstance(this.currentAccount).putChats(tL_users_userFull.chats, false);
+            TLRPC.UserFull userFull = tL_users_userFull.full_user;
+            if (userFull != null && (disallowedGiftsSettings = userFull.disallowed_stargifts) != null && disallowedGiftsSettings.disallow_unique_stargifts) {
+                BulletinFactory.of(userSelectorBottomSheetArr[0].container, this.resourcesProvider).createSimpleBulletin(R.raw.error, AndroidUtilities.replaceTags(LocaleController.formatString(R.string.UserDisallowedGifts, DialogObject.getShortName(l.longValue())))).show();
+                return;
+            } else {
+                runnable.run();
+                return;
+            }
+        }
+        getBulletinFactory().makeForError(tL_error).ignoreDetach().show();
+    }
+
+    public void openTransferAlert(long j, Utilities.Callback callback) {
+        TLRPC.Message message;
+        long j2;
+        TL_stars$SavedStarGift tL_stars$SavedStarGift = this.savedStarGift;
+        if (tL_stars$SavedStarGift != null && (tL_stars$SavedStarGift.gift instanceof TL_stars$TL_starGiftUnique)) {
+            j2 = tL_stars$SavedStarGift.transfer_stars;
+        } else {
+            MessageObject messageObject = this.messageObject;
+            if (messageObject == null || (message = messageObject.messageOwner) == null) {
+                return;
+            }
+            TLRPC.MessageAction messageAction = message.action;
+            if (!(messageAction instanceof TLRPC.TL_messageActionStarGiftUnique)) {
+                return;
+            }
+            TLRPC.TL_messageActionStarGiftUnique tL_messageActionStarGiftUnique = (TLRPC.TL_messageActionStarGiftUnique) messageAction;
+            if (!(tL_messageActionStarGiftUnique.gift instanceof TL_stars$TL_starGiftUnique)) {
+                return;
+            } else {
+                j2 = tL_messageActionStarGiftUnique.transfer_stars;
+            }
+        }
+        openTransferAlert(j, j2, callback);
+    }
+
+    private void openTransferAlert(long j, long j2, final Utilities.Callback callback) {
+        String forcedFirstName;
+        TLObject tLObject;
+        String string;
+        TL_stars$TL_starGiftUnique uniqueGift = getUniqueGift();
+        if (uniqueGift == null) {
+            return;
+        }
+        if (j >= 0) {
+            TLRPC.User user = MessagesController.getInstance(this.currentAccount).getUser(Long.valueOf(j));
+            forcedFirstName = UserObject.getForcedFirstName(user);
+            tLObject = user;
+        } else {
+            TLRPC.Chat chat = MessagesController.getInstance(this.currentAccount).getChat(Long.valueOf(-j));
+            if (chat == null) {
+                forcedFirstName = "";
+                tLObject = chat;
+            } else {
+                forcedFirstName = chat.title;
+                tLObject = chat;
+            }
+        }
+        LinearLayout linearLayout = new LinearLayout(getContext());
+        linearLayout.setOrientation(1);
+        linearLayout.addView(new GiftTransferTopView(getContext(), uniqueGift, tLObject), LayoutHelper.createLinear(-1, -2, 48, 0, -4, 0, 0));
+        TextView textView = new TextView(getContext());
+        textView.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, this.resourcesProvider));
+        textView.setTextSize(1, 16.0f);
+        if (j2 > 0) {
+            string = LocaleController.formatPluralStringComma("Gift2TransferPriceText", (int) j2, getGiftName(), DialogObject.getShortName(j));
+        } else {
+            string = LocaleController.formatString(R.string.Gift2TransferText, getGiftName(), forcedFirstName);
+        }
+        textView.setText(AndroidUtilities.replaceTags(string));
+        linearLayout.addView(textView, LayoutHelper.createLinear(-1, -2, 48, 24, 4, 24, 4));
+        TableView tableView = new TableView(getContext(), this.resourcesProvider);
+        addAttributeRow(tableView, StarsController.findAttribute(uniqueGift.attributes, TL_stars$starGiftAttributeModel.class));
+        addAttributeRow(tableView, StarsController.findAttribute(uniqueGift.attributes, TL_stars$starGiftAttributeBackdrop.class));
+        addAttributeRow(tableView, StarsController.findAttribute(uniqueGift.attributes, TL_stars$starGiftAttributePattern.class));
+        if (!TextUtils.isEmpty(uniqueGift.slug) && (uniqueGift.flags & 256) != 0) {
+            String currency = BillingController.getInstance().formatCurrency(uniqueGift.value_amount, uniqueGift.value_currency, BillingController.getInstance().getCurrencyExp(uniqueGift.value_currency), true);
+            tableView.addRow(LocaleController.getString(R.string.GiftValue2), "~" + currency);
+        }
+        linearLayout.addView(tableView, LayoutHelper.createLinear(-1, -2, 48, 23, 16, 23, 4));
+        new AlertDialog.Builder(getContext(), this.resourcesProvider).setView(linearLayout).setPositiveButton(j2 > 0 ? StarsIntroActivity.replaceStars(LocaleController.formatString(R.string.Gift2TransferDoPrice, Integer.valueOf((int) j2))) : LocaleController.getString(R.string.Gift2TransferDo), new AlertDialog.OnButtonClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda81
+            @Override // org.telegram.ui.ActionBar.AlertDialog.OnButtonClickListener
+            public final void onClick(AlertDialog alertDialog, int i) {
+                StarGiftSheet.lambda$openTransferAlert$138(callback, alertDialog, i);
+            }
+        }).setNegativeButton(LocaleController.getString(R.string.Cancel), null).create().setShowStarsBalance(true).show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public static /* synthetic */ void lambda$openTransferAlert$138(Utilities.Callback callback, AlertDialog alertDialog, int i) {
+        callback.run(alertDialog.makeButtonLoading(i));
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    /* JADX INFO: renamed from: initTONTransfer, reason: merged with bridge method [inline-methods] */
+    public void lambda$openTransfer$126(TLRPC.InputCheckPasswordSRP inputCheckPasswordSRP, final TwoStepVerificationActivity twoStepVerificationActivity) {
+        TL_stars$getStarGiftWithdrawalUrl tL_stars$getStarGiftWithdrawalUrl = new TL_stars$getStarGiftWithdrawalUrl();
+        TL_stars$InputSavedStarGift inputStarGift = getInputStarGift();
+        tL_stars$getStarGiftWithdrawalUrl.stargift = inputStarGift;
+        if (inputStarGift == null) {
+            return;
+        }
+        tL_stars$getStarGiftWithdrawalUrl.password = inputCheckPasswordSRP;
+        ConnectionsManager.getInstance(this.currentAccount).sendRequest(tL_stars$getStarGiftWithdrawalUrl, new RequestDelegate() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda160
+            @Override // org.telegram.tgnet.RequestDelegate
+            public final void run(TLObject tLObject, TLRPC.TL_error tL_error) {
+                this.f$0.lambda$initTONTransfer$143(twoStepVerificationActivity, tLObject, tL_error);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$initTONTransfer$143(final TwoStepVerificationActivity twoStepVerificationActivity, final TLObject tLObject, final TLRPC.TL_error tL_error) {
+        AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda179
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$initTONTransfer$142(tL_error, twoStepVerificationActivity, tLObject);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$initTONTransfer$142(TLRPC.TL_error tL_error, final TwoStepVerificationActivity twoStepVerificationActivity, TLObject tLObject) {
+        int i;
+        if (getContext() == null) {
+            return;
+        }
+        if (tL_error != null) {
+            if ("PASSWORD_MISSING".equals(tL_error.text) || tL_error.text.startsWith("PASSWORD_TOO_FRESH_") || tL_error.text.startsWith("SESSION_TOO_FRESH_")) {
+                if (twoStepVerificationActivity != null) {
+                    twoStepVerificationActivity.needHideProgress();
+                }
+                AlertDialog.Builder builder = new AlertDialog.Builder(getContext());
+                builder.setTitle(LocaleController.getString(R.string.Gift2TransferToTONAlertTitle));
+                LinearLayout linearLayout = new LinearLayout(getContext());
+                linearLayout.setPadding(AndroidUtilities.dp(24.0f), AndroidUtilities.dp(2.0f), AndroidUtilities.dp(24.0f), 0);
+                linearLayout.setOrientation(1);
+                builder.setView(linearLayout);
+                TextView textView = new TextView(getContext());
+                int i2 = Theme.key_dialogTextBlack;
+                textView.setTextColor(Theme.getColor(i2));
+                textView.setTextSize(1, 16.0f);
+                textView.setGravity((LocaleController.isRTL ? 5 : 3) | 48);
+                textView.setText(AndroidUtilities.replaceTags(LocaleController.getString(R.string.Gift2TransferToTONAlertText)));
+                linearLayout.addView(textView, LayoutHelper.createLinear(-1, -2));
+                LinearLayout linearLayout2 = new LinearLayout(getContext());
+                linearLayout2.setOrientation(0);
+                linearLayout.addView(linearLayout2, LayoutHelper.createLinear(-1, -2, 0.0f, 11.0f, 0.0f, 0.0f));
+                ImageView imageView = new ImageView(getContext());
+                int i3 = R.drawable.list_circle;
+                imageView.setImageResource(i3);
+                imageView.setPadding(LocaleController.isRTL ? AndroidUtilities.dp(11.0f) : 0, AndroidUtilities.dp(9.0f), LocaleController.isRTL ? 0 : AndroidUtilities.dp(11.0f), 0);
+                int color = Theme.getColor(i2);
+                PorterDuff.Mode mode = PorterDuff.Mode.MULTIPLY;
+                imageView.setColorFilter(new PorterDuffColorFilter(color, mode));
+                TextView textView2 = new TextView(getContext());
+                textView2.setTextColor(Theme.getColor(i2));
+                textView2.setTextSize(1, 16.0f);
+                textView2.setGravity((LocaleController.isRTL ? 5 : 3) | 48);
+                textView2.setText(AndroidUtilities.replaceTags(LocaleController.getString(R.string.Gift2TransferToTONAlertText1)));
+                if (LocaleController.isRTL) {
+                    linearLayout2.addView(textView2, LayoutHelper.createLinear(-1, -2));
+                    linearLayout2.addView(imageView, LayoutHelper.createLinear(-2, -2, 5));
+                } else {
+                    linearLayout2.addView(imageView, LayoutHelper.createLinear(-2, -2));
+                    linearLayout2.addView(textView2, LayoutHelper.createLinear(-1, -2));
+                }
+                LinearLayout linearLayout3 = new LinearLayout(getContext());
+                linearLayout3.setOrientation(0);
+                linearLayout.addView(linearLayout3, LayoutHelper.createLinear(-1, -2, 0.0f, 11.0f, 0.0f, 0.0f));
+                ImageView imageView2 = new ImageView(getContext());
+                imageView2.setImageResource(i3);
+                imageView2.setPadding(LocaleController.isRTL ? AndroidUtilities.dp(11.0f) : 0, AndroidUtilities.dp(9.0f), LocaleController.isRTL ? 0 : AndroidUtilities.dp(11.0f), 0);
+                imageView2.setColorFilter(new PorterDuffColorFilter(Theme.getColor(i2), mode));
+                TextView textView3 = new TextView(getContext());
+                textView3.setTextColor(Theme.getColor(i2));
+                textView3.setTextSize(1, 16.0f);
+                textView3.setGravity((LocaleController.isRTL ? 5 : 3) | 48);
+                textView3.setText(AndroidUtilities.replaceTags(LocaleController.getString(R.string.Gift2TransferToTONAlertText2)));
+                if (LocaleController.isRTL) {
+                    linearLayout3.addView(textView3, LayoutHelper.createLinear(-1, -2));
+                    i = 5;
+                    linearLayout3.addView(imageView2, LayoutHelper.createLinear(-2, -2, 5));
+                } else {
+                    i = 5;
+                    linearLayout3.addView(imageView2, LayoutHelper.createLinear(-2, -2));
+                    linearLayout3.addView(textView3, LayoutHelper.createLinear(-1, -2));
+                }
+                if ("PASSWORD_MISSING".equals(tL_error.text)) {
+                    builder.setPositiveButton(LocaleController.getString(R.string.Gift2TransferToTONSetPassword), new AlertDialog.OnButtonClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda185
+                        @Override // org.telegram.ui.ActionBar.AlertDialog.OnButtonClickListener
+                        public final void onClick(AlertDialog alertDialog, int i4) {
+                            this.f$0.lambda$initTONTransfer$139(alertDialog, i4);
+                        }
+                    });
+                    builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+                } else {
+                    TextView textView4 = new TextView(getContext());
+                    textView4.setTextColor(Theme.getColor(i2));
+                    textView4.setTextSize(1, 16.0f);
+                    if (!LocaleController.isRTL) {
+                        i = 3;
+                    }
+                    textView4.setGravity(i | 48);
+                    textView4.setText(LocaleController.getString(R.string.Gift2TransferToTONAlertText3));
+                    linearLayout.addView(textView4, LayoutHelper.createLinear(-1, -2, 0.0f, 11.0f, 0.0f, 0.0f));
+                    builder.setNegativeButton(LocaleController.getString(R.string.OK), null);
+                }
+                if (twoStepVerificationActivity != null) {
+                    twoStepVerificationActivity.showDialog(builder.create());
+                    return;
+                } else {
+                    builder.show();
+                    return;
+                }
+            }
+            if ("SRP_ID_INVALID".equals(tL_error.text)) {
+                ConnectionsManager.getInstance(this.currentAccount).sendRequest(new TL_account$getPassword(), new RequestDelegate() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda184
+                    @Override // org.telegram.tgnet.RequestDelegate
+                    public final void run(TLObject tLObject2, TLRPC.TL_error tL_error2) {
+                        this.f$0.lambda$initTONTransfer$141(twoStepVerificationActivity, tLObject2, tL_error2);
+                    }
+                }, 8);
+                return;
+            }
+            if (twoStepVerificationActivity != null) {
+                twoStepVerificationActivity.needHideProgress();
+                twoStepVerificationActivity.lambda$onBackPressed$342();
+            }
+            BulletinFactory.showError(tL_error);
+            return;
+        }
+        twoStepVerificationActivity.needHideProgress();
+        twoStepVerificationActivity.lambda$onBackPressed$342();
+        if (tLObject instanceof TL_stars$starGiftWithdrawalUrl) {
+            Browser.openUrlInSystemBrowser(getContext(), ((TL_stars$starGiftWithdrawalUrl) tLObject).url);
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$initTONTransfer$139(AlertDialog alertDialog, int i) {
+        presentFragment(new TwoStepVerificationSetupActivity(6, null));
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$initTONTransfer$141(final TwoStepVerificationActivity twoStepVerificationActivity, final TLObject tLObject, final TLRPC.TL_error tL_error) {
+        AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda0
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$initTONTransfer$140(tL_error, tLObject, twoStepVerificationActivity);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$initTONTransfer$140(TLRPC.TL_error tL_error, TLObject tLObject, TwoStepVerificationActivity twoStepVerificationActivity) {
+        if (tL_error == null) {
+            TL_account$Password tL_account$Password = (TL_account$Password) tLObject;
+            twoStepVerificationActivity.setCurrentPasswordInfo(null, tL_account$Password);
+            TwoStepVerificationActivity.initPasswordNewAlgo(tL_account$Password);
+            lambda$openTransfer$126(twoStepVerificationActivity.getNewSrpPassword(), twoStepVerificationActivity);
+        }
+    }
+
+    private void presentFragment(BaseFragment baseFragment) {
+        BaseFragment safeLastFragment = LaunchActivity.getSafeLastFragment();
+        if (safeLastFragment == null) {
+            return;
+        }
+        BaseFragment.BottomSheetParams bottomSheetParams = new BaseFragment.BottomSheetParams();
+        bottomSheetParams.transitionFromLeft = true;
+        bottomSheetParams.allowNestedScroll = false;
+        safeLastFragment.showAsSheet(baseFragment, bottomSheetParams);
+    }
+
+    private TL_stars$InputSavedStarGift getInputStarGift() {
+        TLRPC.Message message;
+        TLRPC.Message message2;
+        TLRPC.Message message3;
+        if (this.dialogId < 0) {
+            TL_stars$TL_inputSavedStarGiftChat tL_stars$TL_inputSavedStarGiftChat = new TL_stars$TL_inputSavedStarGiftChat();
+            tL_stars$TL_inputSavedStarGiftChat.peer = MessagesController.getInstance(this.currentAccount).getInputPeer(this.dialogId);
+            MessageObject messageObject = this.messageObject;
+            if (messageObject != null && (message3 = messageObject.messageOwner) != null) {
+                TLRPC.MessageAction messageAction = message3.action;
+                if (messageAction instanceof TLRPC.TL_messageActionStarGift) {
+                    TLRPC.TL_messageActionStarGift tL_messageActionStarGift = (TLRPC.TL_messageActionStarGift) messageAction;
+                    if ((tL_messageActionStarGift.flags & 4096) == 0) {
+                        return null;
+                    }
+                    tL_stars$TL_inputSavedStarGiftChat.saved_id = tL_messageActionStarGift.saved_id;
+                    return tL_stars$TL_inputSavedStarGiftChat;
+                }
+                if (!(messageAction instanceof TLRPC.TL_messageActionStarGiftUnique)) {
+                    return null;
+                }
+                TLRPC.TL_messageActionStarGiftUnique tL_messageActionStarGiftUnique = (TLRPC.TL_messageActionStarGiftUnique) messageAction;
+                if ((tL_messageActionStarGiftUnique.flags & 128) == 0) {
+                    return null;
+                }
+                tL_stars$TL_inputSavedStarGiftChat.saved_id = tL_messageActionStarGiftUnique.saved_id;
+                return tL_stars$TL_inputSavedStarGiftChat;
+            }
+            TL_stars$SavedStarGift tL_stars$SavedStarGift = this.savedStarGift;
+            if (tL_stars$SavedStarGift != null) {
+                if ((tL_stars$SavedStarGift.flags & 2048) == 0) {
+                    return null;
+                }
+                tL_stars$TL_inputSavedStarGiftChat.saved_id = tL_stars$SavedStarGift.saved_id;
+                return tL_stars$TL_inputSavedStarGiftChat;
+            }
+            if (this.slugStarGift == null || TextUtils.isEmpty(this.slug)) {
+                return tL_stars$TL_inputSavedStarGiftChat;
+            }
+            TL_stars$TL_inputSavedStarGiftSlug tL_stars$TL_inputSavedStarGiftSlug = new TL_stars$TL_inputSavedStarGiftSlug();
+            tL_stars$TL_inputSavedStarGiftSlug.slug = this.slug;
+            return tL_stars$TL_inputSavedStarGiftSlug;
+        }
+        MessageObject messageObject2 = this.messageObject;
+        if (messageObject2 != null && messageObject2.getDialogId() < 0 && (message2 = this.messageObject.messageOwner) != null) {
+            TLRPC.MessageAction messageAction2 = message2.action;
+            if ((messageAction2 instanceof TLRPC.TL_messageActionStarGift) && (messageAction2.flags & 4096) != 0) {
+                TL_stars$TL_inputSavedStarGiftChat tL_stars$TL_inputSavedStarGiftChat2 = new TL_stars$TL_inputSavedStarGiftChat();
+                tL_stars$TL_inputSavedStarGiftChat2.peer = MessagesController.getInstance(this.currentAccount).getInputPeer(this.messageObject.getDialogId());
+                tL_stars$TL_inputSavedStarGiftChat2.saved_id = ((TLRPC.TL_messageActionStarGift) messageAction2).saved_id;
+                return tL_stars$TL_inputSavedStarGiftChat2;
+            }
+        }
+        MessageObject messageObject3 = this.messageObject;
+        if (messageObject3 != null && messageObject3.getDialogId() < 0 && (message = this.messageObject.messageOwner) != null) {
+            TLRPC.MessageAction messageAction3 = message.action;
+            if ((messageAction3 instanceof TLRPC.TL_messageActionStarGiftUnique) && (messageAction3.flags & 128) != 0) {
+                TL_stars$TL_inputSavedStarGiftChat tL_stars$TL_inputSavedStarGiftChat3 = new TL_stars$TL_inputSavedStarGiftChat();
+                tL_stars$TL_inputSavedStarGiftChat3.peer = MessagesController.getInstance(this.currentAccount).getInputPeer(this.messageObject.getDialogId());
+                tL_stars$TL_inputSavedStarGiftChat3.saved_id = ((TLRPC.TL_messageActionStarGiftUnique) messageAction3).saved_id;
+                return tL_stars$TL_inputSavedStarGiftChat3;
+            }
+        }
+        TL_stars$TL_inputSavedStarGiftUser tL_stars$TL_inputSavedStarGiftUser = new TL_stars$TL_inputSavedStarGiftUser();
+        MessageObject messageObject4 = this.messageObject;
+        if (messageObject4 != null) {
+            TLRPC.Message message4 = messageObject4.messageOwner;
+            if (message4 != null) {
+                TLRPC.MessageAction messageAction4 = message4.action;
+                if ((messageAction4 instanceof TLRPC.TL_messageActionStarGift) && (messageAction4.flags & 32768) != 0) {
+                    tL_stars$TL_inputSavedStarGiftUser.msg_id = ((TLRPC.TL_messageActionStarGift) messageAction4).gift_msg_id;
+                    return tL_stars$TL_inputSavedStarGiftUser;
+                }
+            }
+            tL_stars$TL_inputSavedStarGiftUser.msg_id = messageObject4.getId();
+            return tL_stars$TL_inputSavedStarGiftUser;
+        }
+        TL_stars$SavedStarGift tL_stars$SavedStarGift2 = this.savedStarGift;
+        if (tL_stars$SavedStarGift2 != null) {
+            tL_stars$TL_inputSavedStarGiftUser.msg_id = tL_stars$SavedStarGift2.msg_id;
+            return tL_stars$TL_inputSavedStarGiftUser;
+        }
+        if (this.slugStarGift == null || TextUtils.isEmpty(this.slug)) {
+            return tL_stars$TL_inputSavedStarGiftUser;
+        }
+        TL_stars$TL_inputSavedStarGiftSlug tL_stars$TL_inputSavedStarGiftSlug2 = new TL_stars$TL_inputSavedStarGiftSlug();
+        tL_stars$TL_inputSavedStarGiftSlug2.slug = this.slug;
+        return tL_stars$TL_inputSavedStarGiftSlug2;
+    }
+
+    public void doTransfer(final long j, final Utilities.Callback callback) {
+        TLRPC.Message message;
+        final long peerDialogId;
+        long j2;
+        TL_stars$InputSavedStarGift inputStarGift = getInputStarGift();
+        if (inputStarGift == null) {
+            return;
+        }
+        TL_stars$SavedStarGift tL_stars$SavedStarGift = this.savedStarGift;
+        if (tL_stars$SavedStarGift != null && (tL_stars$SavedStarGift.gift instanceof TL_stars$TL_starGiftUnique)) {
+            peerDialogId = this.dialogId;
+            j2 = tL_stars$SavedStarGift.transfer_stars;
+        } else {
+            MessageObject messageObject = this.messageObject;
+            if (messageObject == null || (message = messageObject.messageOwner) == null) {
+                return;
+            }
+            TLRPC.MessageAction messageAction = message.action;
+            if (!(messageAction instanceof TLRPC.TL_messageActionStarGiftUnique)) {
+                return;
+            }
+            TLRPC.TL_messageActionStarGiftUnique tL_messageActionStarGiftUnique = (TLRPC.TL_messageActionStarGiftUnique) messageAction;
+            peerDialogId = DialogObject.getPeerDialogId(tL_messageActionStarGiftUnique.gift.owner_id);
+            j2 = tL_messageActionStarGiftUnique.transfer_stars;
+        }
+        if (j2 <= 0) {
+            TL_stars$transferStarGift tL_stars$transferStarGift = new TL_stars$transferStarGift();
+            tL_stars$transferStarGift.stargift = inputStarGift;
+            tL_stars$transferStarGift.to_id = MessagesController.getInstance(this.currentAccount).getInputPeer(j);
+            ConnectionsManager.getInstance(this.currentAccount).sendRequest(tL_stars$transferStarGift, new RequestDelegate() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda120
+                @Override // org.telegram.tgnet.RequestDelegate
+                public final void run(TLObject tLObject, TLRPC.TL_error tL_error) {
+                    this.f$0.lambda$doTransfer$146(callback, j, peerDialogId, tLObject, tL_error);
+                }
+            });
+            return;
+        }
+        final StarsController starsController = StarsController.getInstance(this.currentAccount);
+        if (!starsController.balanceAvailable()) {
+            starsController.getBalance(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda121
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.lambda$doTransfer$147(starsController, j, callback);
+                }
+            });
+            return;
+        }
+        final TLRPC.TL_inputInvoiceStarGiftTransfer tL_inputInvoiceStarGiftTransfer = new TLRPC.TL_inputInvoiceStarGiftTransfer();
+        tL_inputInvoiceStarGiftTransfer.stargift = inputStarGift;
+        tL_inputInvoiceStarGiftTransfer.to_id = MessagesController.getInstance(this.currentAccount).getInputPeer(j);
+        TLRPC.TL_payments_getPaymentForm tL_payments_getPaymentForm = new TLRPC.TL_payments_getPaymentForm();
+        tL_payments_getPaymentForm.invoice = tL_inputInvoiceStarGiftTransfer;
+        JSONObject jSONObjectMakeThemeParams = BotWebViewSheet.makeThemeParams(this.resourcesProvider);
+        if (jSONObjectMakeThemeParams != null) {
+            TLRPC.TL_dataJSON tL_dataJSON = new TLRPC.TL_dataJSON();
+            tL_payments_getPaymentForm.theme_params = tL_dataJSON;
+            tL_dataJSON.data = jSONObjectMakeThemeParams.toString();
+            tL_payments_getPaymentForm.flags |= 1;
+        }
+        ConnectionsManager.getInstance(this.currentAccount).sendRequest(tL_payments_getPaymentForm, new RequestDelegate() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda122
+            @Override // org.telegram.tgnet.RequestDelegate
+            public final void run(TLObject tLObject, TLRPC.TL_error tL_error) {
+                this.f$0.lambda$doTransfer$156(tL_inputInvoiceStarGiftTransfer, j, peerDialogId, callback, tLObject, tL_error);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$doTransfer$146(final Utilities.Callback callback, final long j, final long j2, final TLObject tLObject, final TLRPC.TL_error tL_error) {
+        if (tLObject instanceof TLRPC.Updates) {
+            MessagesController.getInstance(this.currentAccount).processUpdates((TLRPC.Updates) tLObject, false);
+        }
+        AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda131
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$doTransfer$145(callback, tL_error, tLObject, j, j2);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$doTransfer$145(Utilities.Callback callback, TLRPC.TL_error tL_error, TLObject tLObject, final long j, long j2) {
+        if (callback != null) {
+            callback.run(tL_error);
+        }
+        BaseFragment safeLastFragment = LaunchActivity.getSafeLastFragment();
+        if (safeLastFragment != null) {
+            if (!(tLObject instanceof TLRPC.Updates)) {
+                BulletinFactory.of(safeLastFragment).showForError(tL_error);
+            } else if (j >= 0 && j2 >= 0) {
+                final ChatActivity chatActivityOf = ChatActivity.of(j);
+                chatActivityOf.whenFullyVisible(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda153
+                    @Override // java.lang.Runnable
+                    public final void run() {
+                        this.f$0.lambda$doTransfer$144(chatActivityOf, j);
+                    }
+                });
+                safeLastFragment.presentFragment(chatActivityOf);
+            } else {
+                BulletinFactory.of(safeLastFragment).createSimpleBulletin(R.raw.forward, LocaleController.getString(R.string.Gift2TransferredTitle), AndroidUtilities.replaceTags(LocaleController.formatString(R.string.Gift2TransferredText, getGiftName(), DialogObject.getShortName(j)))).ignoreDetach().show();
+            }
+        }
+        StarsController.getInstance(this.currentAccount).invalidateProfileGifts(j);
+        StarsController.getInstance(this.currentAccount).invalidateProfileGifts(j2);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$doTransfer$144(ChatActivity chatActivity, long j) {
+        BulletinFactory.of(chatActivity).createSimpleBulletin(R.raw.forward, LocaleController.getString(R.string.Gift2TransferredTitle), AndroidUtilities.replaceTags(LocaleController.formatString(R.string.Gift2TransferredText, getGiftName(), DialogObject.getShortName(j)))).ignoreDetach().show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$doTransfer$147(StarsController starsController, long j, Utilities.Callback callback) {
+        if (!starsController.balanceAvailable()) {
+            getBulletinFactory().createSimpleBulletin(R.raw.error, LocaleController.formatString(R.string.UnknownErrorCode, "NO_BALANCE")).ignoreDetach().show();
+        } else {
+            doTransfer(j, callback);
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$doTransfer$156(final TLRPC.TL_inputInvoiceStarGiftTransfer tL_inputInvoiceStarGiftTransfer, final long j, final long j2, final Utilities.Callback callback, final TLObject tLObject, final TLRPC.TL_error tL_error) {
+        AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda125
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$doTransfer$155(tLObject, tL_inputInvoiceStarGiftTransfer, j, j2, callback, tL_error);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$doTransfer$155(TLObject tLObject, TLRPC.TL_inputInvoiceStarGiftTransfer tL_inputInvoiceStarGiftTransfer, final long j, final long j2, final Utilities.Callback callback, TLRPC.TL_error tL_error) {
+        if (tLObject instanceof TLRPC.PaymentForm) {
+            TLRPC.PaymentForm paymentForm = (TLRPC.PaymentForm) tLObject;
+            MessagesController.getInstance(this.currentAccount).putUsers(paymentForm.users, false);
+            TL_stars$TL_payments_sendStarsForm tL_stars$TL_payments_sendStarsForm = new TL_stars$TL_payments_sendStarsForm();
+            tL_stars$TL_payments_sendStarsForm.form_id = paymentForm.form_id;
+            tL_stars$TL_payments_sendStarsForm.invoice = tL_inputInvoiceStarGiftTransfer;
+            Iterator it = paymentForm.invoice.prices.iterator();
+            final long j3 = 0;
+            while (it.hasNext()) {
+                j3 += ((TLRPC.TL_labeledPrice) it.next()).amount;
+            }
+            ConnectionsManager.getInstance(this.currentAccount).sendRequest(tL_stars$TL_payments_sendStarsForm, new RequestDelegate() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda157
+                @Override // org.telegram.tgnet.RequestDelegate
+                public final void run(TLObject tLObject2, TLRPC.TL_error tL_error2) {
+                    this.f$0.lambda$doTransfer$154(j, j2, callback, j3, tLObject2, tL_error2);
+                }
+            });
+            return;
+        }
+        if (callback != null) {
+            callback.run(tL_error);
+        }
+        getBulletinFactory().makeForError(tL_error).ignoreDetach().show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$doTransfer$154(final long j, final long j2, final Utilities.Callback callback, final long j3, final TLObject tLObject, final TLRPC.TL_error tL_error) {
+        AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda178
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$doTransfer$153(tLObject, j, j2, callback, tL_error, j3);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$doTransfer$153(TLObject tLObject, final long j, long j2, final Utilities.Callback callback, TLRPC.TL_error tL_error, final long j3) {
+        if (tLObject instanceof TLRPC.TL_payments_paymentResult) {
+            final TLRPC.TL_payments_paymentResult tL_payments_paymentResult = (TLRPC.TL_payments_paymentResult) tLObject;
+            MessagesController.getInstance(this.currentAccount).putUsers(tL_payments_paymentResult.updates.users, false);
+            MessagesController.getInstance(this.currentAccount).putChats(tL_payments_paymentResult.updates.chats, false);
+            StarsController.getInstance(this.currentAccount).invalidateTransactions(false);
+            StarsController.getInstance(this.currentAccount).invalidateProfileGifts(j);
+            StarsController.getInstance(this.currentAccount).invalidateProfileGifts(j2);
+            StarsController.getInstance(this.currentAccount).invalidateBalance();
+            if (callback != null) {
+                callback.run(null);
+            }
+            BaseFragment safeLastFragment = LaunchActivity.getSafeLastFragment();
+            if (safeLastFragment != null) {
+                if (j >= 0 && j2 >= 0) {
+                    final ChatActivity chatActivityOf = ChatActivity.of(j);
+                    chatActivityOf.whenFullyVisible(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda181
+                        @Override // java.lang.Runnable
+                        public final void run() {
+                            this.f$0.lambda$doTransfer$148(chatActivityOf, j);
+                        }
+                    });
+                    safeLastFragment.presentFragment(chatActivityOf);
+                } else {
+                    BulletinFactory.of(safeLastFragment).createSimpleBulletin(R.raw.forward, LocaleController.getString(R.string.Gift2TransferredTitle), AndroidUtilities.replaceTags(LocaleController.formatString(R.string.Gift2TransferredText, getGiftName(), DialogObject.getShortName(j)))).ignoreDetach().show();
+                }
+            }
+            Utilities.stageQueue.postRunnable(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda182
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.lambda$doTransfer$149(tL_payments_paymentResult);
+                }
+            });
+            return;
+        }
+        if (tL_error != null && "BALANCE_TOO_LOW".equals(tL_error.text)) {
+            if (!MessagesController.getInstance(this.currentAccount).starsPurchaseAvailable()) {
+                this.button.setLoading(false);
+                StarsController.showNoSupportDialog(getContext(), this.resourcesProvider);
+                return;
+            } else {
+                StarsController.getInstance(this.currentAccount).invalidateBalance(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda183
+                    @Override // java.lang.Runnable
+                    public final void run() {
+                        this.f$0.lambda$doTransfer$152(j3, j, callback);
+                    }
+                });
+                return;
+            }
+        }
+        if (callback != null) {
+            callback.run(tL_error);
+        }
+        getBulletinFactory().showForError(tL_error);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$doTransfer$148(ChatActivity chatActivity, long j) {
+        BulletinFactory.of(chatActivity).createSimpleBulletin(R.raw.forward, LocaleController.getString(R.string.Gift2TransferredTitle), AndroidUtilities.replaceTags(LocaleController.formatString(R.string.Gift2TransferredText, getGiftName(), DialogObject.getShortName(j)))).ignoreDetach().show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$doTransfer$149(TLRPC.TL_payments_paymentResult tL_payments_paymentResult) {
+        MessagesController.getInstance(this.currentAccount).processUpdates(tL_payments_paymentResult.updates, false);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$doTransfer$152(long j, final long j2, final Utilities.Callback callback) {
+        final boolean[] zArr = {false};
+        StarsIntroActivity.StarsNeededSheet starsNeededSheet = new StarsIntroActivity.StarsNeededSheet(getContext(), this.resourcesProvider, j, 11, null, new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda4
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$doTransfer$150(zArr, j2, callback);
+            }
+        }, 0L);
+        starsNeededSheet.setOnDismissListener(new DialogInterface.OnDismissListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda5
+            @Override // android.content.DialogInterface.OnDismissListener
+            public final void onDismiss(DialogInterface dialogInterface) {
+                this.f$0.lambda$doTransfer$151(dialogInterface);
+            }
+        });
+        starsNeededSheet.show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$doTransfer$150(boolean[] zArr, long j, Utilities.Callback callback) {
+        zArr[0] = true;
+        this.button.setLoading(false);
+        doTransfer(j, callback);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$doTransfer$151(DialogInterface dialogInterface) {
+        this.button.setLoading(false);
+    }
+
+    public BulletinFactory getBulletinFactory() {
+        return BulletinFactory.of(this.bottomBulletinContainer, this.resourcesProvider);
+    }
+
+    /* JADX WARN: Removed duplicated region for block: B:13:0x0027  */
+    /*
+        Code decompiled incorrectly, please refer to instructions dump.
+        To view partially-correct add '--show-bad-code' argument
+    */
+    public void onBuyPressed() {
+        /*
+            r11 = this;
+            org.telegram.tgnet.tl.TL_stars$TL_starGiftUnique r6 = r11.getUniqueGift()
+            org.telegram.ui.Stories.recorder.ButtonWithCounterView r0 = r11.button
+            boolean r0 = r0.isLoading()
+            if (r0 != 0) goto L4f
+            if (r6 != 0) goto Lf
+            goto L4f
+        Lf:
+            org.telegram.ui.Stories.recorder.ButtonWithCounterView r0 = r11.button
+            r1 = 1
+            r0.setLoading(r1)
+            org.telegram.tgnet.tl.TL_stars$TL_starGiftUnique r0 = r11.slugStarGift
+            if (r0 == 0) goto L27
+            boolean r0 = r11.resale
+            if (r0 == 0) goto L27
+            long r0 = r11.dialogId
+            r2 = 0
+            int r2 = (r0 > r2 ? 1 : (r0 == r2 ? 0 : -1))
+            if (r2 == 0) goto L27
+        L25:
+            r7 = r0
+            goto L32
+        L27:
+            int r0 = r11.currentAccount
+            org.telegram.messenger.UserConfig r0 = org.telegram.messenger.UserConfig.getInstance(r0)
+            long r0 = r0.getClientUserId()
+            goto L25
+        L32:
+            boolean r0 = r6.resale_ton_only
+            if (r0 == 0) goto L3a
+            org.telegram.messenger.utils.tlutils.AmountUtils$Currency r0 = org.telegram.messenger.utils.tlutils.AmountUtils$Currency.TON
+        L38:
+            r2 = r0
+            goto L3d
+        L3a:
+            org.telegram.messenger.utils.tlutils.AmountUtils$Currency r0 = org.telegram.messenger.utils.tlutils.AmountUtils$Currency.STARS
+            goto L38
+        L3d:
+            int r0 = r11.currentAccount
+            org.telegram.ui.Stars.StarsController r9 = org.telegram.ui.Stars.StarsController.getInstance(r0, r2)
+            org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda46 r10 = new org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda46
+            r0 = r10
+            r1 = r11
+            r3 = r6
+            r4 = r7
+            r0.<init>()
+            r9.getResellingGiftForm(r6, r7, r10)
+        L4f:
+            return
+        */
+        throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.Stars.StarGiftSheet.onBuyPressed():void");
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onBuyPressed$159(AmountUtils$Currency amountUtils$Currency, final TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique, final long j, TLRPC.TL_payments_paymentFormStarGift tL_payments_paymentFormStarGift) {
+        this.button.setLoading(false);
+        if (tL_payments_paymentFormStarGift == null) {
+            return;
+        }
+        new ResaleBuyTransferAlert(getContext(), this.resourcesProvider, tL_stars$TL_starGiftUnique, new PaymentFormState(amountUtils$Currency, tL_payments_paymentFormStarGift), this.currentAccount, j, getGiftName(), new Utilities.Callback2() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda103
+            @Override // org.telegram.messenger.Utilities.Callback2
+            public final void run(Object obj, Object obj2) {
+                this.f$0.lambda$onBuyPressed$158(tL_stars$TL_starGiftUnique, j, (StarGiftSheet.PaymentFormState) obj, (Browser.Progress) obj2);
+            }
+        }).show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onBuyPressed$158(final TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique, final long j, PaymentFormState paymentFormState, final Browser.Progress progress) {
+        progress.init();
+        StarsController.getInstance(this.currentAccount, paymentFormState.currency).buyResellingGift(paymentFormState.form, tL_stars$TL_starGiftUnique, j, new Utilities.Callback2() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda145
+            @Override // org.telegram.messenger.Utilities.Callback2
+            public final void run(Object obj, Object obj2) {
+                this.f$0.lambda$onBuyPressed$157(progress, tL_stars$TL_starGiftUnique, j, (Boolean) obj, (String) obj2);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onBuyPressed$157(Browser.Progress progress, TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique, long j, Boolean bool, String str) {
+        progress.end();
+        if (bool.booleanValue()) {
+            Utilities.Callback2 callback2 = this.boughtGift;
+            if (callback2 != null) {
+                callback2.run(tL_stars$TL_starGiftUnique, Long.valueOf(j));
+            }
+            lambda$new$0();
+        }
+    }
+
+    @Override // org.telegram.ui.ActionBar.BottomSheet, android.app.Dialog
+    public void onBackPressed() {
+        if (!this.onlyWearInfo && this.currentPage.to > 0 && !this.button.isLoading() && !this.isLearnMore) {
+            MessageObject messageObject = this.messageObject;
+            if (messageObject != null) {
+                set(messageObject);
+            } else {
+                TL_stars$SavedStarGift tL_stars$SavedStarGift = this.savedStarGift;
+                if (tL_stars$SavedStarGift != null) {
+                    set(tL_stars$SavedStarGift, this.giftsList);
+                } else {
+                    TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique = this.slugStarGift;
+                    if (tL_stars$TL_starGiftUnique != null) {
+                        set(this.slug, tL_stars$TL_starGiftUnique, this.giftsList);
+                    }
+                }
+            }
+            switchPage(0, true);
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    @Override // org.telegram.ui.ActionBar.BottomSheet
+    protected void onSwipeStarts() {
+        HintView2 hintView2 = this.currentHintView;
+        if (hintView2 != null) {
+            hintView2.hide();
+            this.currentHintView = null;
+        }
+    }
+
+    public void showHint(CharSequence charSequence, View view, boolean z) {
+        Layout layout;
+        float paddingLeft;
+        HintView2 hintView2 = this.currentHintView;
+        if ((hintView2 != null && hintView2.shown() && this.currentHintViewTextView == view) || view == null) {
+            return;
+        }
+        if (z) {
+            if (!(view instanceof SimpleTextView)) {
+                return;
+            }
+            SimpleTextView simpleTextView = (SimpleTextView) view;
+            paddingLeft = simpleTextView.getRightDrawableX() + (simpleTextView.getRightDrawableWidth() / 2.0f);
+        } else {
+            if (view instanceof TextView) {
+                layout = ((TextView) view).getLayout();
+            } else if (!(view instanceof SimpleTextView)) {
+                return;
+            } else {
+                layout = ((SimpleTextView) view).getLayout();
+            }
+            if (layout == null) {
+                return;
+            }
+            CharSequence text = layout.getText();
+            if (!(text instanceof Spanned)) {
+                return;
+            }
+            Spanned spanned = (Spanned) text;
+            ButtonSpan[] buttonSpanArr = (ButtonSpan[]) spanned.getSpans(0, spanned.length(), ButtonSpan.class);
+            if (buttonSpanArr == null || buttonSpanArr.length <= 0) {
+                return;
+            }
+            paddingLeft = view.getPaddingLeft() + layout.getPrimaryHorizontal(spanned.getSpanStart(buttonSpanArr[buttonSpanArr.length - 1])) + (r5.getSize() / 2.0f);
+        }
+        int[] iArr = new int[2];
+        int[] iArr2 = new int[2];
+        view.getLocationOnScreen(iArr);
+        this.container.getLocationOnScreen(iArr2);
+        iArr[0] = iArr[0] - iArr2[0];
+        iArr[1] = iArr[1] - iArr2[1];
+        HintView2 hintView22 = this.currentHintView;
+        if (hintView22 != null) {
+            hintView22.hide();
+            this.currentHintView = null;
+        }
+        final HintView2 hintView23 = new HintView2(getContext(), 3);
+        hintView23.setMultilineText(!z);
+        hintView23.setText(charSequence);
+        hintView23.setJointPx(0.0f, (iArr[0] + paddingLeft) - (AndroidUtilities.dp(16.0f) + this.backgroundPaddingLeft));
+        hintView23.setTranslationY(((iArr[1] - AndroidUtilities.dp(100.0f)) - (view.getHeight() / 2.0f)) + AndroidUtilities.dp((z ? 18 : 0) + 4.33f));
+        hintView23.setDuration(3000L);
+        hintView23.setPadding(AndroidUtilities.dp(16.0f) + this.backgroundPaddingLeft, 0, AndroidUtilities.dp(16.0f) + this.backgroundPaddingLeft, 0);
+        hintView23.setOnHiddenListener(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda143
+            @Override // java.lang.Runnable
+            public final void run() {
+                AndroidUtilities.removeFromParent(hintView23);
+            }
+        });
+        hintView23.show();
+        this.container.addView(hintView23, LayoutHelper.createFrame(-1, 100.0f));
+        this.currentHintView = hintView23;
+        this.currentHintViewTextView = view;
+    }
+
+    public static class GiftTransferTopView extends View {
+        private final Paint arrowPaint;
+        private final Path arrowPath;
+        private final StarGiftDrawableIcon giftDrawable;
+        private final ImageReceiver userImageReceiver;
+
+        public GiftTransferTopView(Context context, TL_stars$StarGift tL_stars$StarGift, TLObject tLObject) {
+            super(context);
+            Path path = new Path();
+            this.arrowPath = path;
+            Paint paint = new Paint(1);
+            this.arrowPaint = paint;
+            StarGiftDrawableIcon starGiftDrawableIcon = new StarGiftDrawableIcon(this, tL_stars$StarGift, 60, 0.27f);
+            this.giftDrawable = starGiftDrawableIcon;
+            starGiftDrawableIcon.setPatternsType(3);
+            AvatarDrawable avatarDrawable = new AvatarDrawable();
+            avatarDrawable.setInfo(tLObject);
+            ImageReceiver imageReceiver = new ImageReceiver(this);
+            this.userImageReceiver = imageReceiver;
+            imageReceiver.setRoundRadius(AndroidUtilities.dp(30.0f));
+            imageReceiver.setForUserOrChat(tLObject, avatarDrawable);
+            paint.setColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText7));
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeJoin(Paint.Join.ROUND);
+            paint.setStrokeWidth(AndroidUtilities.dp(2.0f));
+            path.rewind();
+            path.moveTo(0.0f, -AndroidUtilities.dp(8.0f));
+            path.lineTo(AndroidUtilities.dp(6.166f), 0.0f);
+            path.lineTo(0.0f, AndroidUtilities.dp(8.0f));
+        }
+
+        public GiftTransferTopView(Context context, TL_stars$StarGift tL_stars$StarGift) {
+            super(context);
+            Path path = new Path();
+            this.arrowPath = path;
+            Paint paint = new Paint(1);
+            this.arrowPaint = paint;
+            StarGiftDrawableIcon starGiftDrawableIcon = new StarGiftDrawableIcon(this, tL_stars$StarGift, 60, 0.27f);
+            this.giftDrawable = starGiftDrawableIcon;
+            starGiftDrawableIcon.setPatternsType(3);
+            ImageReceiver imageReceiver = new ImageReceiver(this);
+            this.userImageReceiver = imageReceiver;
+            imageReceiver.setRoundRadius(AndroidUtilities.dp(30.0f));
+            imageReceiver.setImageBitmap(SessionCell.createDrawable(60, "fragment"));
+            paint.setColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText7));
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeJoin(Paint.Join.ROUND);
+            paint.setStrokeWidth(AndroidUtilities.dp(2.33f));
+            path.rewind();
+            path.moveTo(0.0f, -AndroidUtilities.dp(8.0f));
+            path.lineTo(AndroidUtilities.dp(6.166f), 0.0f);
+            path.lineTo(0.0f, AndroidUtilities.dp(8.0f));
+        }
+
+        @Override // android.view.View
+        protected void onMeasure(int i, int i2) {
+            super.onMeasure(View.MeasureSpec.makeMeasureSpec(View.MeasureSpec.getSize(i), TLObject.FLAG_30), View.MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(100.0f), TLObject.FLAG_30));
+        }
+
+        @Override // android.view.View
+        protected void onDraw(Canvas canvas) {
+            int width = (getWidth() / 2) - (AndroidUtilities.dp(156.0f) / 2);
+            int height = (getHeight() / 2) - AndroidUtilities.dp(30.0f);
+            this.giftDrawable.setBounds(width, height, AndroidUtilities.dp(60.0f) + width, AndroidUtilities.dp(60.0f) + height);
+            this.giftDrawable.draw(canvas);
+            canvas.save();
+            canvas.translate((getWidth() / 2.0f) - (AndroidUtilities.dp(6.166f) / 2.0f), getHeight() / 2.0f);
+            canvas.drawPath(this.arrowPath, this.arrowPaint);
+            canvas.restore();
+            this.userImageReceiver.setImageCoords(width + AndroidUtilities.dp(96.0f), height, AndroidUtilities.dp(60.0f), AndroidUtilities.dp(60.0f));
+            this.userImageReceiver.draw(canvas);
+        }
+
+        @Override // android.view.View
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            this.userImageReceiver.onAttachedToWindow();
+        }
+
+        @Override // android.view.View
+        protected void onDetachedFromWindow() {
+            super.onDetachedFromWindow();
+            this.userImageReceiver.onDetachedFromWindow();
+        }
+    }
+
+    public static class UserToUserTransferTopView extends View {
+        private final Paint arrowPaint;
+        private final Path arrowPath;
+        private final ImageReceiver fromUserImageReceiver;
+        private final ImageReceiver toUserImageReceiver;
+
+        public UserToUserTransferTopView(Context context, TLObject tLObject, TLObject tLObject2) {
+            super(context);
+            Path path = new Path();
+            this.arrowPath = path;
+            Paint paint = new Paint(1);
+            this.arrowPaint = paint;
+            AvatarDrawable avatarDrawable = new AvatarDrawable();
+            avatarDrawable.setInfo(tLObject);
+            ImageReceiver imageReceiver = new ImageReceiver(this);
+            this.fromUserImageReceiver = imageReceiver;
+            imageReceiver.setRoundRadius(AndroidUtilities.dp(30.0f));
+            imageReceiver.setForUserOrChat(tLObject, avatarDrawable);
+            AvatarDrawable avatarDrawable2 = new AvatarDrawable();
+            avatarDrawable2.setInfo(tLObject2);
+            ImageReceiver imageReceiver2 = new ImageReceiver(this);
+            this.toUserImageReceiver = imageReceiver2;
+            imageReceiver2.setRoundRadius(AndroidUtilities.dp(30.0f));
+            imageReceiver2.setForUserOrChat(tLObject2, avatarDrawable2);
+            paint.setColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText7));
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeJoin(Paint.Join.ROUND);
+            paint.setStrokeWidth(AndroidUtilities.dp(2.0f));
+            path.rewind();
+            path.moveTo(0.0f, -AndroidUtilities.dp(8.0f));
+            path.lineTo(AndroidUtilities.dp(6.166f), 0.0f);
+            path.lineTo(0.0f, AndroidUtilities.dp(8.0f));
+        }
+
+        @Override // android.view.View
+        protected void onMeasure(int i, int i2) {
+            super.onMeasure(View.MeasureSpec.makeMeasureSpec(View.MeasureSpec.getSize(i), TLObject.FLAG_30), View.MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(100.0f), TLObject.FLAG_30));
+        }
+
+        @Override // android.view.View
+        protected void onDraw(Canvas canvas) {
+            int width = (getWidth() / 2) - (AndroidUtilities.dp(156.0f) / 2);
+            float height = (getHeight() / 2) - AndroidUtilities.dp(30.0f);
+            this.fromUserImageReceiver.setImageCoords(width, height, AndroidUtilities.dp(60.0f), AndroidUtilities.dp(60.0f));
+            this.fromUserImageReceiver.draw(canvas);
+            canvas.save();
+            canvas.translate((getWidth() / 2.0f) - (AndroidUtilities.dp(6.166f) / 2.0f), getHeight() / 2.0f);
+            canvas.drawPath(this.arrowPath, this.arrowPaint);
+            canvas.restore();
+            this.toUserImageReceiver.setImageCoords(width + AndroidUtilities.dp(96.0f), height, AndroidUtilities.dp(60.0f), AndroidUtilities.dp(60.0f));
+            this.toUserImageReceiver.draw(canvas);
+        }
+
+        @Override // android.view.View
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            this.fromUserImageReceiver.onAttachedToWindow();
+            this.toUserImageReceiver.onAttachedToWindow();
+        }
+
+        @Override // android.view.View
+        protected void onDetachedFromWindow() {
+            super.onDetachedFromWindow();
+            this.fromUserImageReceiver.onDetachedFromWindow();
+            this.toUserImageReceiver.onDetachedFromWindow();
+        }
+    }
+
+    public static class GiftThemeReuseTopView extends View {
+        private final Drawable drawable;
+        private final StarGiftDrawableIcon giftDrawable;
+        private final ImageReceiver userImageReceiver;
+
+        public GiftThemeReuseTopView(Context context, TL_stars$StarGift tL_stars$StarGift, TLObject tLObject) {
+            super(context);
+            StarGiftDrawableIcon starGiftDrawableIcon = new StarGiftDrawableIcon(this, tL_stars$StarGift, 60, 0.27f);
+            this.giftDrawable = starGiftDrawableIcon;
+            starGiftDrawableIcon.setPatternsType(3);
+            AvatarDrawable avatarDrawable = new AvatarDrawable();
+            avatarDrawable.setInfo(tLObject);
+            ImageReceiver imageReceiver = new ImageReceiver(this);
+            this.userImageReceiver = imageReceiver;
+            imageReceiver.setRoundRadius(AndroidUtilities.dp(30.0f));
+            imageReceiver.setForUserOrChat(tLObject, avatarDrawable);
+            Drawable drawableMutate = context.getDrawable(R.drawable.chats_undo).mutate();
+            this.drawable = drawableMutate;
+            drawableMutate.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2), PorterDuff.Mode.MULTIPLY));
+            drawableMutate.setBounds(AndroidUtilities.dp(-12.0f), AndroidUtilities.dp(-12.0f), AndroidUtilities.dp(12.0f), AndroidUtilities.dp(12.0f));
+        }
+
+        @Override // android.view.View
+        protected void onMeasure(int i, int i2) {
+            super.onMeasure(View.MeasureSpec.makeMeasureSpec(View.MeasureSpec.getSize(i), TLObject.FLAG_30), View.MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(100.0f), TLObject.FLAG_30));
+        }
+
+        @Override // android.view.View
+        protected void onDraw(Canvas canvas) {
+            int width = (getWidth() / 2) - (AndroidUtilities.dp(156.0f) / 2);
+            int height = (getHeight() / 2) - AndroidUtilities.dp(30.0f);
+            this.giftDrawable.setBounds(width, height, AndroidUtilities.dp(60.0f) + width, AndroidUtilities.dp(60.0f) + height);
+            this.giftDrawable.draw(canvas);
+            canvas.save();
+            canvas.translate(getWidth() / 2.0f, getHeight() / 2.0f);
+            this.drawable.draw(canvas);
+            canvas.restore();
+            this.userImageReceiver.setImageCoords(width + AndroidUtilities.dp(96.0f), height, AndroidUtilities.dp(60.0f), AndroidUtilities.dp(60.0f));
+            this.userImageReceiver.draw(canvas);
+        }
+
+        @Override // android.view.View
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            this.userImageReceiver.onAttachedToWindow();
+        }
+
+        @Override // android.view.View
+        protected void onDetachedFromWindow() {
+            super.onDetachedFromWindow();
+            this.userImageReceiver.onDetachedFromWindow();
+        }
+    }
+
+    public static class StarGiftDrawableIcon extends CompatDrawable {
+        private final Paint countdownPaint;
+        private AnimatedTextView.AnimatedTextDrawable countdownText;
+        private CountdownTimer countdownTimer;
+        private int endTime;
+        private Text giftName;
+        private Text giftStatus;
+        private RadialGradient gradient;
+        private final ImageReceiver imageReceiver;
+        private final Matrix matrix;
+        private StarsReactionsSheet.Particles particles;
+        private final Path path;
+        private final AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable pattern;
+        private float patternsScale;
+        private int patternsType;
+        private final RectF rect;
+        private int rounding;
+        private final int sizeDp;
+        private final TL_stars$StarGift starGift;
+        private int startTime;
+        private final View view;
+
+        public StarGiftDrawableIcon(View view, TL_stars$StarGift tL_stars$StarGift, int i, float f) {
+            super(view);
+            this.path = new Path();
+            this.rect = new RectF();
+            this.matrix = new Matrix();
+            this.countdownPaint = new Paint(1);
+            this.rounding = AndroidUtilities.dp(16.0f);
+            this.patternsType = 0;
+            this.starGift = tL_stars$StarGift;
+            this.view = view;
+            this.patternsScale = f;
+            ImageReceiver imageReceiver = new ImageReceiver(view);
+            this.imageReceiver = imageReceiver;
+            AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable swapAnimatedEmojiDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(view, false, AndroidUtilities.dp(i > 180 ? 24.0f : 18.0f));
+            this.pattern = swapAnimatedEmojiDrawable;
+            this.sizeDp = i;
+            if (tL_stars$StarGift instanceof TL_stars$TL_starGift) {
+                float f2 = i;
+                StarsIntroActivity.setGiftImage(imageReceiver, tL_stars$StarGift.sticker, (int) (0.75f * f2));
+                String str = tL_stars$StarGift.title;
+                Text text = new Text(str == null ? "Gift" : str, 16.0f, AndroidUtilities.bold());
+                this.giftName = text;
+                text.setColor(-1);
+                float f3 = i - 30;
+                this.giftName.setMaxWidth(AndroidUtilities.dp(f3));
+                Text text2 = this.giftName;
+                Layout.Alignment alignment = Layout.Alignment.ALIGN_CENTER;
+                text2.align(alignment);
+                this.giftName.multiline(1);
+                Text text3 = new Text(tL_stars$StarGift.sold_out ? LocaleController.getString(R.string.Gift2SoldOutTitle) : LocaleController.formatPluralString("Gift2SoldAuctionPreviewGifts", tL_stars$StarGift.availability_total, new Object[0]), 13.0f);
+                this.giftStatus = text3;
+                text3.setMaxWidth(AndroidUtilities.dp(f3));
+                this.giftStatus.align(alignment);
+                this.giftStatus.multiline(1);
+                StarsReactionsSheet.Particles particles = new StarsReactionsSheet.Particles(1, 40);
+                this.particles = particles;
+                float f4 = 0.45f * f2;
+                particles.setBounds(-AndroidUtilities.dp(f4), -AndroidUtilities.dp(f4), AndroidUtilities.dp(f4), AndroidUtilities.dp(f2 * 0.25f));
+                this.particles.generateGrid();
+            } else if (tL_stars$StarGift != null) {
+                TL_stars$starGiftAttributeBackdrop tL_stars$starGiftAttributeBackdrop = (TL_stars$starGiftAttributeBackdrop) StarsController.findAttribute(tL_stars$StarGift.attributes, TL_stars$starGiftAttributeBackdrop.class);
+                TL_stars$starGiftAttributePattern tL_stars$starGiftAttributePattern = (TL_stars$starGiftAttributePattern) StarsController.findAttribute(tL_stars$StarGift.attributes, TL_stars$starGiftAttributePattern.class);
+                TL_stars$starGiftAttributeModel tL_stars$starGiftAttributeModel = (TL_stars$starGiftAttributeModel) StarsController.findAttribute(tL_stars$StarGift.attributes, TL_stars$starGiftAttributeModel.class);
+                if (tL_stars$starGiftAttributePattern != null) {
+                    swapAnimatedEmojiDrawable.set(tL_stars$starGiftAttributePattern.document, false);
+                }
+                if (tL_stars$starGiftAttributeBackdrop != null) {
+                    this.gradient = new RadialGradient(0.0f, 0.0f, AndroidUtilities.dpf2(i) / 2.0f, new int[]{tL_stars$starGiftAttributeBackdrop.center_color | (-16777216), tL_stars$starGiftAttributeBackdrop.edge_color | (-16777216)}, new float[]{0.0f, 1.0f}, Shader.TileMode.CLAMP);
+                    swapAnimatedEmojiDrawable.setColor(Integer.valueOf(tL_stars$starGiftAttributeBackdrop.pattern_color | (-16777216)));
+                }
+                if (tL_stars$starGiftAttributeModel != null) {
+                    StarsIntroActivity.setGiftImage(imageReceiver, tL_stars$starGiftAttributeModel.document, (int) (i * 0.75f));
+                }
+            }
+            this.paint.setShader(this.gradient);
+            if (view.isAttachedToWindow()) {
+                onAttachedToWindow();
+            }
+        }
+
+        public void setGradient(int i, int i2) {
+            RadialGradient radialGradient = new RadialGradient(0.0f, 0.0f, AndroidUtilities.dpf2(this.sizeDp) / 2.0f, new int[]{i | (-16777216), i2 | (-16777216)}, new float[]{0.0f, 1.0f}, Shader.TileMode.CLAMP);
+            this.gradient = radialGradient;
+            this.paint.setShader(radialGradient);
+        }
+
+        public void setAuctionStateTextColor(int i) {
+            Text text = this.giftStatus;
+            if (text != null) {
+                text.setColor(i | (-16777216));
+            }
+        }
+
+        public void setCountdownRemainingTime(int i, int i2) {
+            this.startTime = i;
+            this.endTime = i2;
+            if (this.countdownTimer == null) {
+                this.countdownTimer = new CountdownTimer(new CountdownTimer.Callback() { // from class: org.telegram.ui.Stars.StarGiftSheet$StarGiftDrawableIcon$$ExternalSyntheticLambda0
+                    @Override // org.telegram.messenger.utils.CountdownTimer.Callback
+                    public final void onTimerUpdate(long j) {
+                        this.f$0.lambda$setCountdownRemainingTime$0(j);
+                    }
+                });
+            }
+            int currentTime = ConnectionsManager.getInstance(UserConfig.selectedAccount).getCurrentTime();
+            long j = currentTime < i ? i - currentTime : i2 - currentTime;
+            this.countdownTimer.start(j);
+            if (this.countdownText == null) {
+                AnimatedTextView.AnimatedTextDrawable animatedTextDrawable = new AnimatedTextView.AnimatedTextDrawable();
+                this.countdownText = animatedTextDrawable;
+                animatedTextDrawable.setTextColor(-1);
+                this.countdownText.setTextSize(AndroidUtilities.dp(12.0f));
+                this.countdownText.setCallback(new Drawable.Callback() { // from class: org.telegram.ui.Stars.StarGiftSheet.StarGiftDrawableIcon.1
+                    @Override // android.graphics.drawable.Drawable.Callback
+                    public void scheduleDrawable(Drawable drawable, Runnable runnable, long j2) {
+                    }
+
+                    @Override // android.graphics.drawable.Drawable.Callback
+                    public void unscheduleDrawable(Drawable drawable, Runnable runnable) {
+                    }
+
+                    @Override // android.graphics.drawable.Drawable.Callback
+                    public void invalidateDrawable(Drawable drawable) {
+                        StarGiftDrawableIcon.this.view.invalidate();
+                    }
+                });
+            }
+            updateCountdownText(j, false);
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$setCountdownRemainingTime$0(long j) {
+            updateCountdownText(j, true);
+        }
+
+        private void updateCountdownText(long j, boolean z) {
+            Text text;
+            int currentTime = ConnectionsManager.getInstance(UserConfig.selectedAccount).getCurrentTime();
+            int i = this.endTime;
+            if (currentTime > i) {
+                this.countdownText.setText(LocaleController.getString(R.string.Gift2AuctionCountdownFinished));
+            } else {
+                int i2 = this.startTime;
+                if (currentTime < i2) {
+                    this.countdownText.setText(LocaleController.formatString(R.string.Gift2AuctionCountdownStartsIn, AndroidUtilities.formatDuration(i2 - currentTime, true)));
+                } else {
+                    this.countdownText.setText(AndroidUtilities.formatDuration(i - currentTime, true));
+                }
+            }
+            if (currentTime <= this.endTime || (text = this.giftStatus) == null) {
+                return;
+            }
+            text.setText(LocaleController.getString(R.string.Gift2SoldOutTitle));
+        }
+
+        public StarGiftDrawableIcon setRounding(int i) {
+            this.rounding = i;
+            return this;
+        }
+
+        public StarGiftDrawableIcon setPatternsType(int i) {
+            this.patternsType = i;
+            return this;
+        }
+
+        @Override // android.graphics.drawable.Drawable
+        public void draw(Canvas canvas) {
+            this.rect.set(getBounds());
+            canvas.save();
+            this.path.rewind();
+            Path path = this.path;
+            RectF rectF = this.rect;
+            float f = this.rounding;
+            path.addRoundRect(rectF, f, f, Path.Direction.CW);
+            canvas.clipPath(this.path);
+            if (this.gradient != null) {
+                this.matrix.reset();
+                this.matrix.postTranslate(this.rect.centerX(), this.rect.centerY());
+                this.gradient.setLocalMatrix(this.matrix);
+                this.paint.setShader(this.gradient);
+            }
+            canvas.drawPaint(this.paint);
+            canvas.save();
+            canvas.translate(this.rect.centerX(), this.rect.centerY());
+            StarGiftPatterns.drawPattern(canvas, this.patternsType, this.pattern, this.rect.width(), this.rect.height(), 1.0f, this.patternsScale);
+            StarsReactionsSheet.Particles particles = this.particles;
+            if (particles != null) {
+                particles.draw(canvas, -1, 1.0f);
+            }
+            canvas.restore();
+            if (this.giftName != null && this.giftStatus != null) {
+                if (this.countdownText != null) {
+                    this.countdownPaint.setColor(1342177280);
+                    canvas.drawRoundRect(this.rect.left + AndroidUtilities.dp(6.0f), this.rect.top + AndroidUtilities.dp(6.0f), this.rect.left + AndroidUtilities.dp(20.0f) + Math.max(this.countdownText.getCurrentWidth(), AndroidUtilities.dp(3.0f)), this.rect.top + AndroidUtilities.dp(23.0f), AndroidUtilities.dp(8.5f), AndroidUtilities.dp(8.5f), this.countdownPaint);
+                    canvas.save();
+                    canvas.translate(this.rect.left + AndroidUtilities.dp(13.0f), this.rect.top + AndroidUtilities.dp(14.0f));
+                    this.countdownText.draw(canvas);
+                    canvas.restore();
+                }
+                float fMin = Math.min(this.rect.width(), this.rect.height()) * 0.6f;
+                ImageReceiver imageReceiver = this.imageReceiver;
+                float fCenterX = this.rect.centerX() - (fMin / 2.0f);
+                RectF rectF2 = this.rect;
+                imageReceiver.setImageCoords(fCenterX, rectF2.top + (rectF2.height() * 0.12f), fMin, fMin);
+                this.imageReceiver.draw(canvas);
+                this.giftName.draw(canvas, this.rect.centerX() - (this.giftName.getWidth() / 2.0f), this.rect.bottom - AndroidUtilities.dp(50.0f));
+                this.giftStatus.draw(canvas, this.rect.centerX() - (this.giftStatus.getWidth() / 2.0f), this.rect.bottom - AndroidUtilities.dp(30.0f));
+            } else {
+                float fMin2 = Math.min(this.rect.width(), this.rect.height()) * 0.75f;
+                float f2 = fMin2 / 2.0f;
+                this.imageReceiver.setImageCoords(this.rect.centerX() - f2, this.rect.centerY() - f2, fMin2, fMin2);
+                this.imageReceiver.draw(canvas);
+            }
+            canvas.restore();
+        }
+
+        @Override // org.telegram.ui.Components.CompatDrawable
+        public void onAttachedToWindow() {
+            this.pattern.attach();
+            this.imageReceiver.onAttachedToWindow();
+            if (this.countdownTimer != null) {
+                int currentTime = ConnectionsManager.getInstance(UserConfig.selectedAccount).getCurrentTime();
+                int i = this.startTime;
+                if (currentTime >= i) {
+                    i = this.endTime;
+                }
+                this.countdownTimer.start(i - currentTime);
+            }
+        }
+
+        @Override // org.telegram.ui.Components.CompatDrawable
+        public void onDetachedToWindow() {
+            this.pattern.detach();
+            this.imageReceiver.onDetachedFromWindow();
+            CountdownTimer countdownTimer = this.countdownTimer;
+            if (countdownTimer != null) {
+                countdownTimer.stop();
+            }
+        }
+
+        @Override // android.graphics.drawable.Drawable
+        public int getIntrinsicWidth() {
+            return AndroidUtilities.dp(this.sizeDp);
+        }
+
+        @Override // android.graphics.drawable.Drawable
+        public int getIntrinsicHeight() {
+            return AndroidUtilities.dp(this.sizeDp);
+        }
+    }
+
+    public static class UpgradeIcon extends CompatDrawable {
+        private float alpha;
+        private final Path arrow;
+        private final long start;
+        private final Paint strokePaint;
+        private final View view;
+
+        public UpgradeIcon(View view, int i) {
+            super(view);
+            Paint paint = new Paint(1);
+            this.strokePaint = paint;
+            Path path = new Path();
+            this.arrow = path;
+            this.start = System.currentTimeMillis();
+            this.alpha = 1.0f;
+            this.view = view;
+            this.paint.setColor(-1);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeJoin(Paint.Join.ROUND);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setColor(i);
+            path.rewind();
+            path.moveTo(-AndroidUtilities.dpf2(2.91f), AndroidUtilities.dpf2(1.08f));
+            path.lineTo(0.0f, -AndroidUtilities.dpf2(1.08f));
+            path.lineTo(AndroidUtilities.dpf2(2.91f), AndroidUtilities.dpf2(1.08f));
+        }
+
+        @Override // android.graphics.drawable.Drawable
+        public void draw(Canvas canvas) {
+            this.paint.setAlpha((int) (this.alpha * 255.0f));
+            canvas.drawCircle(getBounds().centerX(), getBounds().centerY(), getBounds().width() / 2.0f, this.paint);
+            float fCurrentTimeMillis = ((System.currentTimeMillis() - this.start) % 400) / 400.0f;
+            int alpha = this.strokePaint.getAlpha();
+            this.strokePaint.setAlpha((int) (alpha * this.alpha));
+            this.strokePaint.setStrokeWidth(AndroidUtilities.dpf2(1.33f));
+            canvas.save();
+            canvas.translate(getBounds().centerX(), getBounds().centerY() - (((AndroidUtilities.dpf2(2.16f) * 3.0f) + (AndroidUtilities.dpf2(1.166f) * 2.0f)) / 2.0f));
+            int i = 0;
+            while (i < 4) {
+                float f = i == 0 ? 1.0f - fCurrentTimeMillis : i == 3 ? fCurrentTimeMillis : 1.0f;
+                this.strokePaint.setAlpha((int) (f * 255.0f * this.alpha));
+                canvas.save();
+                float fLerp = AndroidUtilities.lerp(0.5f, 1.0f, f);
+                canvas.scale(fLerp, fLerp);
+                canvas.drawPath(this.arrow, this.strokePaint);
+                canvas.restore();
+                canvas.translate(0.0f, AndroidUtilities.dpf2(3.3260002f) * f);
+                i++;
+            }
+            canvas.restore();
+            this.strokePaint.setAlpha(alpha);
+            View view = this.view;
+            if (view != null) {
+                view.invalidate();
+            }
+        }
+
+        @Override // org.telegram.ui.Components.CompatDrawable, android.graphics.drawable.Drawable
+        public void setAlpha(int i) {
+            this.alpha = i / 255.0f;
+        }
+
+        @Override // android.graphics.drawable.Drawable
+        public int getIntrinsicWidth() {
+            return AndroidUtilities.dp(18.0f);
+        }
+
+        @Override // android.graphics.drawable.Drawable
+        public int getIntrinsicHeight() {
+            return AndroidUtilities.dp(18.0f);
+        }
+    }
+
+    public static class PageTransition {
+        public int from;
+        public float progress;
+        public int to;
+
+        public PageTransition(int i, int i2, float f) {
+            this.from = i;
+            this.to = i2;
+        }
+
+        public void setProgress(float f) {
+            this.progress = f;
+        }
+
+        public float at(int i) {
+            int i2 = this.to;
+            if (i2 == i && this.from == i) {
+                return 1.0f;
+            }
+            if (i2 == i) {
+                return this.progress;
+            }
+            if (this.from == i) {
+                return 1.0f - this.progress;
+            }
+            return 0.0f;
+        }
+
+        public boolean to(int i) {
+            return this.to == i;
+        }
+
+        public float at(int i, int i2) {
+            if (contains(i) && contains(i2)) {
+                return 1.0f;
+            }
+            return Math.max(at(i), at(i2));
+        }
+
+        public boolean contains(int i) {
+            return this.from == i || this.to == i;
+        }
+
+        public boolean is(int i) {
+            return this.to == i;
+        }
+    }
+
+    @Override // org.telegram.messenger.NotificationCenter.NotificationCenterDelegate
+    public void didReceivedNotification(int i, int i2, Object... objArr) {
+        if (i == NotificationCenter.starUserGiftsLoaded) {
+            if (this.giftsList == ((StarsController.GiftsList) objArr[1])) {
+                updateViewPager();
+            }
+        }
+    }
+
+    public static class PaymentFormState {
+        public final AmountUtils$Amount amount;
+        public final AmountUtils$Currency currency;
+        public final TLRPC.TL_payments_paymentFormStarGift form;
+
+        public PaymentFormState(AmountUtils$Currency amountUtils$Currency, TLRPC.TL_payments_paymentFormStarGift tL_payments_paymentFormStarGift) {
+            this.currency = amountUtils$Currency;
+            this.form = tL_payments_paymentFormStarGift;
+            long formStarsPrice = StarsController.getFormStarsPrice(tL_payments_paymentFormStarGift);
+            AmountUtils$Currency amountUtils$Currency2 = AmountUtils$Currency.STARS;
+            if (amountUtils$Currency == amountUtils$Currency2) {
+                this.amount = AmountUtils$Amount.fromDecimal(formStarsPrice, amountUtils$Currency2);
+                return;
+            }
+            AmountUtils$Currency amountUtils$Currency3 = AmountUtils$Currency.TON;
+            if (amountUtils$Currency == amountUtils$Currency3) {
+                this.amount = AmountUtils$Amount.fromNano(formStarsPrice, amountUtils$Currency3);
+            } else {
+                this.amount = AmountUtils$Amount.fromNano(0L, amountUtils$Currency2);
+            }
+        }
+    }
+
+    public static class ResaleBuyTransferAlert {
+        public final AlertDialog alertDialog;
+        private BalanceCloud balanceCloud;
+        private final boolean canSwitchToTON;
+        public final Context context;
+        private final HorizontalRoundTabsLayout currencyTabsView;
+        public final int currentAccount;
+        public final long dialogId;
+        private final HashMap forms;
+        public final TL_stars$TL_starGiftUnique gift;
+        private final String giftName;
+        private Browser.Progress lastPositiveButtonProgress;
+        private final HashSet loadingForms;
+        private TextView positiveButton;
+        private final Theme.ResourcesProvider resourcesProvider;
+        private FrameLayout rootView;
+        private AmountUtils$Currency selectedCurrency;
+        private final TextView textInfoView;
+        private HintView2 tonHint;
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public static /* synthetic */ void lambda$onUpdateCurrency$3(View view) {
+        }
+
+        public ResaleBuyTransferAlert(final Context context, final Theme.ResourcesProvider resourcesProvider, TL_stars$TL_starGiftUnique tL_stars$TL_starGiftUnique, PaymentFormState paymentFormState, final int i, long j, String str, final Utilities.Callback2 callback2) {
+            TLObject chat;
+            HashMap map = new HashMap();
+            this.forms = map;
+            this.loadingForms = new HashSet();
+            this.context = context;
+            this.gift = tL_stars$TL_starGiftUnique;
+            this.dialogId = j;
+            this.currentAccount = i;
+            AmountUtils$Currency amountUtils$Currency = paymentFormState.currency;
+            this.selectedCurrency = amountUtils$Currency;
+            map.put(amountUtils$Currency, paymentFormState);
+            this.resourcesProvider = resourcesProvider;
+            this.giftName = str;
+            boolean z = tL_stars$TL_starGiftUnique.resale_ton_only;
+            this.canSwitchToTON = !z;
+            if (j >= 0) {
+                chat = MessagesController.getInstance(i).getUser(Long.valueOf(j));
+            } else {
+                chat = MessagesController.getInstance(i).getChat(Long.valueOf(-j));
+            }
+            LinearLayout linearLayout = new LinearLayout(context);
+            linearLayout.setOrientation(1);
+            FrameLayout frameLayout = new FrameLayout(context) { // from class: org.telegram.ui.Stars.StarGiftSheet.ResaleBuyTransferAlert.1
+                private final int[] c = new int[2];
+
+                @Override // android.widget.FrameLayout, android.view.ViewGroup, android.view.View
+                protected void onLayout(boolean z2, int i2, int i3, int i4, int i5) {
+                    FrameLayout frameLayout2;
+                    super.onLayout(z2, i2, i3, i4, i5);
+                    HorizontalRoundTabsLayout horizontalRoundTabsLayout = ResaleBuyTransferAlert.this.currencyTabsView;
+                    if (horizontalRoundTabsLayout == null || horizontalRoundTabsLayout.linearLayout.getChildCount() < 2) {
+                        return;
+                    }
+                    ResaleBuyTransferAlert resaleBuyTransferAlert = ResaleBuyTransferAlert.this;
+                    if (resaleBuyTransferAlert.tonHint == null || (frameLayout2 = resaleBuyTransferAlert.rootView) == null) {
+                        return;
+                    }
+                    frameLayout2.getLocationInWindow(this.c);
+                    float translationX = this.c[0] - ResaleBuyTransferAlert.this.rootView.getTranslationX();
+                    float translationY = this.c[1] - ResaleBuyTransferAlert.this.rootView.getTranslationY();
+                    View childAt = ResaleBuyTransferAlert.this.currencyTabsView.linearLayout.getChildAt(1);
+                    childAt.getLocationInWindow(this.c);
+                    float translationX2 = this.c[0] - childAt.getTranslationX();
+                    float translationY2 = this.c[1] - childAt.getTranslationY();
+                    ResaleBuyTransferAlert.this.tonHint.setTranslationY(((translationY2 - translationY) - r0.getMeasuredHeight()) - ResaleBuyTransferAlert.this.currencyTabsView.getMeasuredHeight());
+                    ResaleBuyTransferAlert.this.tonHint.setJointPx(0.0f, ((translationX2 - translationX) + (childAt.getMeasuredWidth() / 2.0f)) - AndroidUtilities.dp(12.0f));
+                }
+            };
+            frameLayout.addView(linearLayout, LayoutHelper.createFrame(-1, -2.0f));
+            if (!z) {
+                HorizontalRoundTabsLayout horizontalRoundTabsLayout = new HorizontalRoundTabsLayout(context);
+                this.currencyTabsView = horizontalRoundTabsLayout;
+                ArrayList arrayList = new ArrayList();
+                arrayList.add(LocaleController.getString(R.string.Gift2BuyInStars));
+                arrayList.add(LocaleController.getString(R.string.Gift2BuyInTON));
+                horizontalRoundTabsLayout.setTabs(arrayList, new MessagesStorage.IntCallback() { // from class: org.telegram.ui.Stars.StarGiftSheet$ResaleBuyTransferAlert$$ExternalSyntheticLambda0
+                    @Override // org.telegram.messenger.MessagesStorage.IntCallback
+                    public final void run(int i2) {
+                        this.f$0.lambda$new$0(i2);
+                    }
+                });
+                linearLayout.addView(horizontalRoundTabsLayout, LayoutHelper.createLinear(-2, -2, 1, 18, 0, 18, 12));
+            } else {
+                this.currencyTabsView = null;
+                TextView textView = new TextView(context);
+                textView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, resourcesProvider));
+                textView.setTextSize(1, 14.0f);
+                textView.setText(LocaleController.getString(R.string.Gift2BuyPriceOnlyTON));
+                textView.setGravity(17);
+                linearLayout.addView(textView, LayoutHelper.createLinear(-2, -2, 17, 24, 4, 24, 4));
+            }
+            linearLayout.addView(new GiftTransferTopView(context, tL_stars$TL_starGiftUnique, chat), LayoutHelper.createLinear(-1, -2, 48, 0, -4, 0, 0));
+            TextView textView2 = new TextView(context);
+            this.textInfoView = textView2;
+            textView2.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, resourcesProvider));
+            textView2.setTextSize(1, 16.0f);
+            linearLayout.addView(textView2, LayoutHelper.createLinear(-1, -2, 48, 24, 4, 24, 4));
+            this.alertDialog = new AlertDialog.Builder(context, resourcesProvider).setView(frameLayout).setPositiveButton("_", new AlertDialog.OnButtonClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$ResaleBuyTransferAlert$$ExternalSyntheticLambda1
+                @Override // org.telegram.ui.ActionBar.AlertDialog.OnButtonClickListener
+                public final void onClick(AlertDialog alertDialog, int i2) {
+                    this.f$0.lambda$new$1(i, context, resourcesProvider, callback2, alertDialog, i2);
+                }
+            }).setNegativeButton(LocaleController.getString(R.string.Cancel), null).create();
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$new$0(int i) {
+            AmountUtils$Currency amountUtils$Currency;
+            if (i == 0) {
+                amountUtils$Currency = AmountUtils$Currency.STARS;
+            } else {
+                amountUtils$Currency = AmountUtils$Currency.TON;
+            }
+            this.selectedCurrency = amountUtils$Currency;
+            onUpdateCurrency(true);
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$new$1(int i, Context context, Theme.ResourcesProvider resourcesProvider, Utilities.Callback2 callback2, AlertDialog alertDialog, int i2) {
+            PaymentFormState paymentFormState = (PaymentFormState) this.forms.get(this.selectedCurrency);
+            if (paymentFormState == null) {
+                return;
+            }
+            StarsController starsController = StarsController.getInstance(i, this.selectedCurrency);
+            AmountUtils$Amount amountUtils$AmountOf = starsController.balanceAvailable() ? AmountUtils$Amount.of(starsController.getBalance()) : null;
+            if (amountUtils$AmountOf != null && paymentFormState.amount.asNano() > amountUtils$AmountOf.asNano()) {
+                AmountUtils$Currency amountUtils$Currency = this.selectedCurrency;
+                if (amountUtils$Currency == AmountUtils$Currency.STARS) {
+                    new StarsIntroActivity.StarsNeededSheet(context, resourcesProvider, paymentFormState.amount.asDecimal(), 14, null, null, 0L).show();
+                    return;
+                } else {
+                    if (amountUtils$Currency == AmountUtils$Currency.TON) {
+                        new TONIntroActivity.StarsNeededSheet(context, resourcesProvider, paymentFormState.amount, true, null).show();
+                        return;
+                    }
+                    return;
+                }
+            }
+            Browser.Progress progress = this.lastPositiveButtonProgress;
+            if (progress != null) {
+                progress.cancel();
+                this.lastPositiveButtonProgress = null;
+            }
+            callback2.run(paymentFormState, alertDialog.makeButtonLoading(i2));
+        }
+
+        public void show() {
+            this.alertDialog.setShowStarsBalance(true).show();
+            this.positiveButton = (TextView) this.alertDialog.getButton(-1);
+            this.balanceCloud = this.alertDialog.getStarsBalanceCloud();
+            FrameLayout fullscreenContainerView = this.alertDialog.getFullscreenContainerView();
+            this.rootView = fullscreenContainerView;
+            if (fullscreenContainerView != null && this.canSwitchToTON) {
+                HintView2 hintView2Show = new HintView2(this.context, 3).setMultilineText(true).setTextAlign(Layout.Alignment.ALIGN_NORMAL).setDuration(5000L).setText(LocaleController.getString(R.string.Gift2BuyPricePayHintTON)).show();
+                this.tonHint = hintView2Show;
+                hintView2Show.setPadding(AndroidUtilities.dp(7.33f), 0, AndroidUtilities.dp(7.33f), 0);
+                this.rootView.addView(this.tonHint, LayoutHelper.createFrame(-2, 100.0f, 48, 0.0f, 26.0f, 0.0f, 0.0f));
+            }
+            onUpdateCurrency(false);
+        }
+
+        private void onUpdateCurrency(boolean z) {
+            String string;
+            String pluralStringComma;
+            HintView2 hintView2;
+            final AmountUtils$Currency amountUtils$Currency = this.selectedCurrency;
+            PaymentFormState paymentFormState = (PaymentFormState) this.forms.get(amountUtils$Currency);
+            this.textInfoView.animate().alpha(paymentFormState != null ? 1.0f : 0.25f).start();
+            this.textInfoView.setEnabled(paymentFormState != null);
+            this.positiveButton.setEnabled(paymentFormState != null);
+            this.balanceCloud.setCurrency(amountUtils$Currency, z);
+            HorizontalRoundTabsLayout horizontalRoundTabsLayout = this.currencyTabsView;
+            if (horizontalRoundTabsLayout != null) {
+                horizontalRoundTabsLayout.setSelectedIndex(amountUtils$Currency == AmountUtils$Currency.TON ? 1 : 0, z);
+            }
+            AmountUtils$Currency amountUtils$Currency2 = AmountUtils$Currency.TON;
+            if (amountUtils$Currency == amountUtils$Currency2 && (hintView2 = this.tonHint) != null && hintView2.shown()) {
+                this.tonHint.hide();
+            }
+            BalanceCloud balanceCloud = this.balanceCloud;
+            if (balanceCloud != null) {
+                if (amountUtils$Currency == AmountUtils$Currency.STARS) {
+                    balanceCloud.setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$ResaleBuyTransferAlert$$ExternalSyntheticLambda2
+                        @Override // android.view.View.OnClickListener
+                        public final void onClick(View view) {
+                            this.f$0.lambda$onUpdateCurrency$2(view);
+                        }
+                    });
+                } else {
+                    balanceCloud.setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$ResaleBuyTransferAlert$$ExternalSyntheticLambda3
+                        @Override // android.view.View.OnClickListener
+                        public final void onClick(View view) {
+                            StarGiftSheet.ResaleBuyTransferAlert.lambda$onUpdateCurrency$3(view);
+                        }
+                    });
+                }
+            }
+            Browser.Progress progress = this.lastPositiveButtonProgress;
+            if (progress != null) {
+                progress.cancel();
+                this.lastPositiveButtonProgress = null;
+            }
+            if (paymentFormState != null) {
+                boolean z2 = this.dialogId == UserConfig.getInstance(this.currentAccount).getClientUserId();
+                if (paymentFormState.currency == AmountUtils$Currency.STARS) {
+                    this.positiveButton.setText(StarsIntroActivity.replaceStars(LocaleController.formatPluralStringComma("Gift2BuyDoPrice2", (int) paymentFormState.amount.asDecimal())));
+                    TextView textView = this.textInfoView;
+                    if (z2) {
+                        pluralStringComma = LocaleController.formatPluralStringComma("Gift2BuyPriceSelfText", (int) paymentFormState.amount.asDecimal(), this.giftName);
+                    } else {
+                        pluralStringComma = LocaleController.formatPluralStringComma("Gift2BuyPriceText", (int) paymentFormState.amount.asDecimal(), this.giftName, DialogObject.getShortName(this.dialogId));
+                    }
+                    textView.setText(AndroidUtilities.replaceTags(pluralStringComma));
+                }
+                if (paymentFormState.currency == amountUtils$Currency2) {
+                    this.positiveButton.setText(StarsIntroActivity.replaceStars(true, (CharSequence) LocaleController.formatString(R.string.Gift2BuyDoPrice2TON, paymentFormState.amount.asFormatString())));
+                    TextView textView2 = this.textInfoView;
+                    if (z2) {
+                        string = LocaleController.formatString(R.string.Gift2BuyPriceSelfTextTON, paymentFormState.amount.asFormatString(), this.giftName);
+                    } else {
+                        string = LocaleController.formatString(R.string.Gift2BuyPriceTextTON, paymentFormState.amount.asFormatString(), this.giftName, DialogObject.getShortName(this.dialogId));
+                    }
+                    textView2.setText(AndroidUtilities.replaceTags(string));
+                    return;
+                }
+                return;
+            }
+            Browser.Progress progressMakeButtonLoading = this.alertDialog.makeButtonLoading(-1, false, false);
+            this.lastPositiveButtonProgress = progressMakeButtonLoading;
+            progressMakeButtonLoading.init();
+            if (this.loadingForms.add(amountUtils$Currency)) {
+                StarsController.getInstance(this.currentAccount, amountUtils$Currency).getResellingGiftForm(this.gift, this.dialogId, new Utilities.Callback() { // from class: org.telegram.ui.Stars.StarGiftSheet$ResaleBuyTransferAlert$$ExternalSyntheticLambda4
+                    @Override // org.telegram.messenger.Utilities.Callback
+                    public final void run(Object obj) {
+                        this.f$0.lambda$onUpdateCurrency$4(amountUtils$Currency, (TLRPC.TL_payments_paymentFormStarGift) obj);
+                    }
+                });
+            }
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$onUpdateCurrency$2(View view) {
+            new StarsIntroActivity.StarsOptionsSheet(this.context, this.resourcesProvider).show();
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$onUpdateCurrency$4(AmountUtils$Currency amountUtils$Currency, TLRPC.TL_payments_paymentFormStarGift tL_payments_paymentFormStarGift) {
+            Browser.Progress progress = this.lastPositiveButtonProgress;
+            if (progress != null && amountUtils$Currency == this.selectedCurrency) {
+                progress.end();
+            }
+            this.loadingForms.remove(amountUtils$Currency);
+            if (tL_payments_paymentFormStarGift != null) {
+                this.forms.put(amountUtils$Currency, new PaymentFormState(amountUtils$Currency, tL_payments_paymentFormStarGift));
+                onUpdateCurrency(true);
+            }
+        }
+    }
+
+    private void openValueStats(final long j, final String str, final String str2, final String str3, final TLRPC.Document document, String str4) {
+        final AlertDialog alertDialog = new AlertDialog(ApplicationLoader.applicationContext, 3);
+        alertDialog.showDelayed(500L);
+        TL_stars$getUniqueStarGiftValueInfo tL_stars$getUniqueStarGiftValueInfo = new TL_stars$getUniqueStarGiftValueInfo();
+        tL_stars$getUniqueStarGiftValueInfo.slug = str4;
+        ConnectionsManager.getInstance(this.currentAccount).sendRequest(tL_stars$getUniqueStarGiftValueInfo, new RequestDelegate() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda111
+            @Override // org.telegram.tgnet.RequestDelegate
+            public final void run(TLObject tLObject, TLRPC.TL_error tL_error) {
+                this.f$0.lambda$openValueStats$171(alertDialog, document, str3, str, str2, j, tLObject, tL_error);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$openValueStats$171(final AlertDialog alertDialog, final TLRPC.Document document, final String str, final String str2, final String str3, final long j, final TLObject tLObject, final TLRPC.TL_error tL_error) {
+        AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda134
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$openValueStats$170(alertDialog, tLObject, document, str, str2, str3, j, tL_error);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$openValueStats$170(AlertDialog alertDialog, TLObject tLObject, TLRPC.Document document, String str, final String str2, String str3, final long j, TLRPC.TL_error tL_error) {
+        alertDialog.dismiss();
+        if (!(tLObject instanceof TL_stars$UniqueStarGiftValueInfo)) {
+            if (tL_error != null) {
+                getBulletinFactory().showForError(tL_error);
+                return;
+            }
+            return;
+        }
+        final TL_stars$UniqueStarGiftValueInfo tL_stars$UniqueStarGiftValueInfo = (TL_stars$UniqueStarGiftValueInfo) tLObject;
+        BottomSheet.Builder builder = new BottomSheet.Builder(getContext(), false, this.resourcesProvider);
+        LinearLayout linearLayout = new LinearLayout(getContext());
+        linearLayout.setOrientation(1);
+        linearLayout.setPadding(AndroidUtilities.dp(16.0f), AndroidUtilities.dp(20.0f), AndroidUtilities.dp(16.0f), AndroidUtilities.dp(8.0f));
+        linearLayout.setClipChildren(false);
+        linearLayout.setClipToPadding(false);
+        BackupImageView backupImageView = new BackupImageView(getContext());
+        StarsIntroActivity.setGiftImage(backupImageView.getImageReceiver(), document, 160);
+        linearLayout.addView(backupImageView, LayoutHelper.createLinear(160, 160, 1, 0, 0, 0, 0));
+        TextView textView = new TextView(getContext());
+        textView.setTextSize(1, 20.0f);
+        textView.setTextColor(Theme.getColor(Theme.key_featuredStickers_buttonText, this.resourcesProvider));
+        textView.setTypeface(AndroidUtilities.bold());
+        textView.setPadding(AndroidUtilities.dp(20.0f), 0, AndroidUtilities.dp(20.0f), 0);
+        textView.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(21.0f), Theme.getColor(Theme.key_featuredStickers_addButton, this.resourcesProvider)));
+        textView.setGravity(17);
+        linearLayout.addView(textView, LayoutHelper.createLinear(-2, 42, 1, 0, 12, 0, 15));
+        textView.setText(str);
+        TextView textView2 = new TextView(getContext());
+        textView2.setTextSize(1, 14.0f);
+        textView2.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, this.resourcesProvider));
+        textView2.setGravity(17);
+        linearLayout.addView(textView2, LayoutHelper.createLinear(-2, -2, 1, 16, 0, 16, 19));
+        if (tL_stars$UniqueStarGiftValueInfo.value_is_average) {
+            textView2.setText(AndroidUtilities.replaceTags(LocaleController.formatString(R.string.GiftValueAverage, str2)));
+        } else if (tL_stars$UniqueStarGiftValueInfo.last_sale_on_fragment) {
+            textView2.setText(AndroidUtilities.replaceTags(LocaleController.formatString(R.string.GiftValueLastFragment, str3)));
+        } else {
+            textView2.setText(AndroidUtilities.replaceTags(LocaleController.formatString(R.string.GiftValueLastTelegram, str3)));
+        }
+        final FrameLayout frameLayout = new FrameLayout(getContext());
+        frameLayout.setClipChildren(false);
+        frameLayout.setClipToPadding(false);
+        final HintView2[] hintView2Arr = new HintView2[1];
+        final Utilities.Callback2 callback2 = new Utilities.Callback2() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda162
+            @Override // org.telegram.messenger.Utilities.Callback2
+            public final void run(Object obj, Object obj2) {
+                this.f$0.lambda$openValueStats$162(hintView2Arr, frameLayout, (View) obj, (CharSequence) obj2);
+            }
+        };
+        TableView tableView = new TableView(getContext(), this.resourcesProvider);
+        frameLayout.addView(tableView, LayoutHelper.createFrame(-1, -1, 119));
+        tableView.addRow(LocaleController.getString(R.string.GiftValueInitialSale), LocaleController.formatYearMonthDay(tL_stars$UniqueStarGiftValueInfo.initial_sale_date, true));
+        tableView.addRow(LocaleController.getString(R.string.GiftValueInitialPrice), StarsIntroActivity.replaceStarsWithPlain("⭐️" + tL_stars$UniqueStarGiftValueInfo.initial_sale_stars + " (~" + BillingController.getInstance().formatCurrency(tL_stars$UniqueStarGiftValueInfo.initial_sale_price, tL_stars$UniqueStarGiftValueInfo.currency) + ")", 0.8f));
+        if (TLObject.hasFlag(tL_stars$UniqueStarGiftValueInfo.flags, 1)) {
+            tableView.addRow(LocaleController.getString(R.string.GiftValueLastSale), LocaleController.formatYearMonthDay(tL_stars$UniqueStarGiftValueInfo.last_sale_date, true));
+            int iRound = ((int) (Math.round((tL_stars$UniqueStarGiftValueInfo.last_sale_price / tL_stars$UniqueStarGiftValueInfo.initial_sale_price) * 1000.0d) / 10)) - 100;
+            if (iRound > 0) {
+                tableView.addRow(LocaleController.getString(R.string.GiftValueLastPrice), BillingController.getInstance().formatCurrency(tL_stars$UniqueStarGiftValueInfo.last_sale_price, tL_stars$UniqueStarGiftValueInfo.currency), "+" + LocaleController.formatNumber(iRound, ' ') + "%", (Runnable) null);
+            } else {
+                tableView.addRow(LocaleController.getString(R.string.GiftValueLastPrice), BillingController.getInstance().formatCurrency(tL_stars$UniqueStarGiftValueInfo.last_sale_price, tL_stars$UniqueStarGiftValueInfo.currency));
+            }
+        }
+        if (TLObject.hasFlag(tL_stars$UniqueStarGiftValueInfo.flags, 4)) {
+            final ButtonSpan.TextViewButtons[] textViewButtonsArr = {(ButtonSpan.TextViewButtons) ((TableView.TableRowContent) tableRowAddRow.getChildAt(1)).getChildAt(0)};
+            final Runnable runnable = new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda163
+                @Override // java.lang.Runnable
+                public final void run() {
+                    StarGiftSheet.lambda$openValueStats$163(callback2, textViewButtonsArr, tL_stars$UniqueStarGiftValueInfo, str2);
+                }
+            };
+            TableRow tableRowAddRow = tableView.addRow(LocaleController.getString(R.string.GiftValueMinPrice), BillingController.getInstance().formatCurrency(tL_stars$UniqueStarGiftValueInfo.floor_price, tL_stars$UniqueStarGiftValueInfo.currency), "?", runnable);
+            tableRowAddRow.setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda164
+                @Override // android.view.View.OnClickListener
+                public final void onClick(View view) {
+                    runnable.run();
+                }
+            });
+        }
+        if (TLObject.hasFlag(tL_stars$UniqueStarGiftValueInfo.flags, 8)) {
+            final ButtonSpan.TextViewButtons[] textViewButtonsArr2 = {(ButtonSpan.TextViewButtons) ((TableView.TableRowContent) tableRowAddRow.getChildAt(1)).getChildAt(0)};
+            final Runnable runnable2 = new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda165
+                @Override // java.lang.Runnable
+                public final void run() {
+                    StarGiftSheet.lambda$openValueStats$165(callback2, textViewButtonsArr2, tL_stars$UniqueStarGiftValueInfo, str2);
+                }
+            };
+            TableRow tableRowAddRow2 = tableView.addRow(LocaleController.getString(R.string.GiftValueAveragePrice), BillingController.getInstance().formatCurrency(tL_stars$UniqueStarGiftValueInfo.average_price, tL_stars$UniqueStarGiftValueInfo.currency), "?", runnable2);
+            tableRowAddRow2.setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda166
+                @Override // android.view.View.OnClickListener
+                public final void onClick(View view) {
+                    runnable2.run();
+                }
+            });
+        }
+        linearLayout.addView(frameLayout, LayoutHelper.createLinear(-1, -2, 7, 0, 0, 0, 12));
+        if (tL_stars$UniqueStarGiftValueInfo.listed_count > 0) {
+            ButtonWithCounterView buttonWithCounterView = new ButtonWithCounterView(getContext(), false, this.resourcesProvider);
+            SpannableStringBuilder spannableStringBuilder = new SpannableStringBuilder();
+            spannableStringBuilder.append((CharSequence) LocaleController.formatNumber(tL_stars$UniqueStarGiftValueInfo.listed_count, ' '));
+            spannableStringBuilder.append((CharSequence) " ");
+            spannableStringBuilder.append((CharSequence) "e");
+            spannableStringBuilder.setSpan(new AnimatedEmojiSpan(document, 1.5f, buttonWithCounterView.getTextPaint().getFontMetricsInt()), spannableStringBuilder.length() - 1, spannableStringBuilder.length(), 33);
+            spannableStringBuilder.append((CharSequence) " ");
+            spannableStringBuilder.append((CharSequence) LocaleController.getString(R.string.GiftValueOnSaleTelegram));
+            buttonWithCounterView.setText(AndroidUtilities.replaceArrows(spannableStringBuilder, false, AndroidUtilities.dp(2.0f), AndroidUtilities.dp(1.0f)), false);
+            buttonWithCounterView.setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda167
+                @Override // android.view.View.OnClickListener
+                public final void onClick(View view) {
+                    this.f$0.lambda$openValueStats$168(str2, j, view);
+                }
+            });
+            linearLayout.addView(buttonWithCounterView, LayoutHelper.createLinear(-1, 42, 7, 0, 0, 0, 2));
+        }
+        if (tL_stars$UniqueStarGiftValueInfo.fragment_listed_count > 0) {
+            ButtonWithCounterView buttonWithCounterView2 = new ButtonWithCounterView(getContext(), false, this.resourcesProvider);
+            SpannableStringBuilder spannableStringBuilder2 = new SpannableStringBuilder();
+            spannableStringBuilder2.append((CharSequence) LocaleController.formatNumber(tL_stars$UniqueStarGiftValueInfo.fragment_listed_count, ' '));
+            spannableStringBuilder2.append((CharSequence) "e");
+            spannableStringBuilder2.setSpan(new AnimatedEmojiSpan(document, 1.5f, buttonWithCounterView2.getTextPaint().getFontMetricsInt()), spannableStringBuilder2.length() - 1, spannableStringBuilder2.length(), 33);
+            spannableStringBuilder2.append((CharSequence) " ");
+            spannableStringBuilder2.append((CharSequence) LocaleController.getString(R.string.GiftValueOnSaleFragment));
+            buttonWithCounterView2.setText(AndroidUtilities.replaceArrows(spannableStringBuilder2, false, AndroidUtilities.dp(2.0f), AndroidUtilities.dp(1.0f)), false);
+            buttonWithCounterView2.setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda168
+                @Override // android.view.View.OnClickListener
+                public final void onClick(View view) {
+                    this.f$0.lambda$openValueStats$169(tL_stars$UniqueStarGiftValueInfo, view);
+                }
+            });
+            linearLayout.addView(buttonWithCounterView2, LayoutHelper.createLinear(-1, 42, 7, 0, 0, 0, 0));
+        }
+        builder.setCustomView(linearLayout);
+        builder.show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$openValueStats$162(HintView2[] hintView2Arr, FrameLayout frameLayout, View view, CharSequence charSequence) {
+        ButtonSpan buttonSpan;
+        HintView2 hintView2 = hintView2Arr[0];
+        if (hintView2 != null) {
+            hintView2.hide();
+        }
+        CharSequence charSequenceReplaceTags = AndroidUtilities.replaceTags(charSequence);
+        float x = view.getX() + ((View) view.getParent()).getX() + ((View) ((View) view.getParent()).getParent()).getX();
+        float y = view.getY() + ((View) view.getParent()).getY() + ((View) ((View) view.getParent()).getParent()).getY();
+        if (view instanceof ButtonSpan.TextViewButtons) {
+            Layout layout = ((ButtonSpan.TextViewButtons) view).getLayout();
+            CharSequence text = layout.getText();
+            if (text instanceof Spanned) {
+                Spanned spanned = (Spanned) text;
+                ButtonSpan[] buttonSpanArr = (ButtonSpan[]) spanned.getSpans(0, text.length(), ButtonSpan.class);
+                if (buttonSpanArr.length > 0 && (buttonSpan = buttonSpanArr[0]) != null) {
+                    x += layout.getPrimaryHorizontal(spanned.getSpanStart(buttonSpan)) + (buttonSpanArr[0].getSize() / 2);
+                    y += layout.getLineTop(layout.getLineForOffset(r4));
+                }
+            }
+        }
+        final HintView2 hintView22 = new HintView2(getContext(), 3);
+        hintView2Arr[0] = hintView22;
+        hintView22.setMultilineText(true);
+        hintView22.setInnerPadding(11.0f, 8.0f, 11.0f, 7.0f);
+        hintView22.setRounding(10.0f);
+        hintView22.setText(charSequenceReplaceTags);
+        hintView22.setOnHiddenListener(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda180
+            @Override // java.lang.Runnable
+            public final void run() {
+                AndroidUtilities.removeFromParent(hintView22);
+            }
+        });
+        hintView22.setTranslationY((-AndroidUtilities.dp(100.0f)) + y);
+        hintView22.setMaxWidthPx(AndroidUtilities.dp(300.0f));
+        hintView22.setPadding(AndroidUtilities.dp(4.0f), AndroidUtilities.dp(4.0f), AndroidUtilities.dp(4.0f), AndroidUtilities.dp(4.0f));
+        hintView22.setJointPx(0.0f, x - AndroidUtilities.dp(4.0f));
+        frameLayout.addView(hintView22, LayoutHelper.createFrame(-1, 100, 55));
+        hintView22.show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public static /* synthetic */ void lambda$openValueStats$163(Utilities.Callback2 callback2, ButtonSpan.TextViewButtons[] textViewButtonsArr, TL_stars$UniqueStarGiftValueInfo tL_stars$UniqueStarGiftValueInfo, String str) {
+        callback2.run(textViewButtonsArr[0], LocaleController.formatString(R.string.GiftValueMinPriceInfo, BillingController.getInstance().formatCurrency(tL_stars$UniqueStarGiftValueInfo.floor_price, tL_stars$UniqueStarGiftValueInfo.currency), str));
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public static /* synthetic */ void lambda$openValueStats$165(Utilities.Callback2 callback2, ButtonSpan.TextViewButtons[] textViewButtonsArr, TL_stars$UniqueStarGiftValueInfo tL_stars$UniqueStarGiftValueInfo, String str) {
+        callback2.run(textViewButtonsArr[0], LocaleController.formatString(R.string.GiftValueAveragePriceInfo, BillingController.getInstance().formatCurrency(tL_stars$UniqueStarGiftValueInfo.average_price, tL_stars$UniqueStarGiftValueInfo.currency), str));
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$openValueStats$168(String str, long j, View view) {
+        BaseFragment lastFragment = LaunchActivity.getLastFragment();
+        if (lastFragment == null) {
+            return;
+        }
+        BaseFragment.BottomSheetParams bottomSheetParams = new BaseFragment.BottomSheetParams();
+        bottomSheetParams.transitionFromLeft = true;
+        bottomSheetParams.allowNestedScroll = false;
+        ResaleGiftsFragment resaleGiftsFragment = new ResaleGiftsFragment(this.dialogId, str, j, this.resourcesProvider);
+        resaleGiftsFragment.setCloseParentSheet(new Runnable() { // from class: org.telegram.ui.Stars.StarGiftSheet$$ExternalSyntheticLambda173
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$openValueStats$167();
+            }
+        });
+        lastFragment.showAsSheet(resaleGiftsFragment, bottomSheetParams);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$openValueStats$167() {
+        Runnable runnable = this.closeParentSheet;
+        if (runnable != null) {
+            runnable.run();
+        }
+        lambda$new$0();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$openValueStats$169(TL_stars$UniqueStarGiftValueInfo tL_stars$UniqueStarGiftValueInfo, View view) {
+        Browser.openUrlInSystemBrowser(getContext(), tL_stars$UniqueStarGiftValueInfo.fragment_listed_url);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    static final class UpgradePricesSheet extends BottomSheetLayouted {
+        private LimitPreviewView limitPreviewView;
+        private ArrayList prices;
+
+        public UpgradePricesSheet(Context context, long j, ArrayList arrayList, Theme.ResourcesProvider resourcesProvider) {
+            int i;
+            int i2;
+            super(context, resourcesProvider);
+            this.prices = arrayList;
+            float f = this.backgroundPaddingLeft / AndroidUtilities.density;
+            LimitPreviewView limitPreviewView = new LimitPreviewView(getContext(), R.drawable.star, 0, 0, resourcesProvider);
+            this.limitPreviewView = limitPreviewView;
+            limitPreviewView.setTranslationY(-AndroidUtilities.dp(14.0f));
+            limitPreviewView.setIconScale(1.8f);
+            this.layout.addView(limitPreviewView, LayoutHelper.createLinear(-1, -2, 17, f, 20.0f, f, 10.0f));
+            setCurrentPrice(j);
+            int i3 = Theme.key_windowBackgroundWhiteBlackText;
+            TextView textViewMakeTextView = TextHelper.makeTextView(context, 20.0f, i3, true);
+            textViewMakeTextView.setGravity(17);
+            int i4 = R.string.Gift2UpgradeCostsTitle;
+            textViewMakeTextView.setText(LocaleController.getString(i4));
+            setTitle(LocaleController.getString(i4));
+            this.layout.addView(textViewMakeTextView, LayoutHelper.createLinear(-1, -2, 17, 32, 0, 32, 0));
+            TextView textViewMakeTextView2 = TextHelper.makeTextView(context, 14.0f, i3, false);
+            textViewMakeTextView2.setGravity(17);
+            textViewMakeTextView2.setText(LocaleController.getString(R.string.Gift2UpgradeCostsText));
+            this.layout.addView(textViewMakeTextView2, LayoutHelper.createLinear(-1, -2, 17, 32, 10, 32, 10));
+            int currentTime = ConnectionsManager.getInstance(this.currentAccount).getCurrentTime();
+            TableView tableView = new TableView(context, resourcesProvider);
+            int i5 = 0;
+            boolean z = false;
+            while (i5 < arrayList.size()) {
+                TL_stars$StarGiftUpgradePrice tL_stars$StarGiftUpgradePrice = (TL_stars$StarGiftUpgradePrice) arrayList.get(i5);
+                if (currentTime <= tL_stars$StarGiftUpgradePrice.date || ((i2 = i5 + 1) < arrayList.size() && currentTime <= ((TL_stars$StarGiftUpgradePrice) arrayList.get(i2)).date)) {
+                    i = currentTime;
+                    Date date = new Date(((long) tL_stars$StarGiftUpgradePrice.date) * 1000);
+                    tableView.addRow(LocaleController.getInstance().getFormatterDay().format(date) + ", " + LocaleController.getInstance().getFormatterDayMonth().format(date), StarsIntroActivity.replaceStarsWithPlain("⭐️ " + LocaleController.formatNumber((int) tL_stars$StarGiftUpgradePrice.upgrade_stars, ','), 0.8f));
+                    z = true;
+                } else {
+                    i = currentTime;
+                }
+                i5++;
+                currentTime = i;
+            }
+            if (!z) {
+                Iterator it = arrayList.iterator();
+                while (it.hasNext()) {
+                    Date date2 = new Date(((long) ((TL_stars$StarGiftUpgradePrice) it.next()).date) * 1000);
+                    tableView.addRow(LocaleController.getInstance().getFormatterDay().format(date2) + ", " + LocaleController.getInstance().getFormatterDayMonth().format(date2), StarsIntroActivity.replaceStarsWithPlain("⭐️ " + LocaleController.formatNumber((int) r3.upgrade_stars, ','), 0.8f));
+                }
+            }
+            float f2 = f + 14.0f;
+            this.layout.addView(tableView, LayoutHelper.createLinear(-1, -2, 7, f2, 16.0f, f2, 15.0f));
+            TextView textViewMakeTextView3 = TextHelper.makeTextView(context, 12.0f, Theme.key_windowBackgroundWhiteGrayText, false);
+            textViewMakeTextView3.setGravity(17);
+            textViewMakeTextView3.setText(LocaleController.getString(R.string.Gift2UpgradeCostsFooter));
+            this.layout.addView(textViewMakeTextView3, LayoutHelper.createLinear(-1, -2, 17, 32, 0, 32, 15));
+            createButton();
+            this.button.setText(StarGiftSheet.replaceUnderstood(LocaleController.getString(R.string.Understood)), false);
+            this.button.setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.Stars.StarGiftSheet$UpgradePricesSheet$$ExternalSyntheticLambda0
+                @Override // android.view.View.OnClickListener
+                public final void onClick(View view) {
+                    this.f$0.lambda$new$0(view);
+                }
+            });
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$new$0(View view) {
+            lambda$new$0();
+        }
+
+        public void setCurrentPrice(long j) {
+            ArrayList arrayList = this.prices;
+            if (arrayList == null || arrayList.isEmpty()) {
+                return;
+            }
+            this.limitPreviewView.setStarsUpgradePrice((TL_stars$StarGiftUpgradePrice) this.prices.get(0), j, (TL_stars$StarGiftUpgradePrice) this.prices.get(r1.size() - 1));
+        }
+    }
+
+    public static CharSequence replaceUnderstood(CharSequence charSequence) {
+        return replaceUnderstood(charSequence, null);
+    }
+
+    public static CharSequence replaceUnderstood(CharSequence charSequence, ColoredImageSpan[] coloredImageSpanArr) {
+        SpannableStringBuilder spannableStringBuilder;
+        if (charSequence == null) {
+            return null;
+        }
+        if (!(charSequence instanceof SpannableStringBuilder)) {
+            spannableStringBuilder = new SpannableStringBuilder(charSequence);
+        } else {
+            spannableStringBuilder = (SpannableStringBuilder) charSequence;
+        }
+        SpannableString spannableString = new SpannableString("👌");
+        spannableString.setSpan(new ColoredImageSpan(R.drawable.filled_understood), 0, spannableString.length(), 33);
+        SpannableString spannableString2 = new SpannableString("👍");
+        spannableString2.setSpan(new ColoredImageSpan(R.drawable.filled_reactions), 0, spannableString2.length(), 33);
+        AndroidUtilities.replaceMultipleCharSequence("👌", spannableStringBuilder, spannableString);
+        AndroidUtilities.replaceMultipleCharSequence("👍", spannableStringBuilder, spannableString2);
+        return spannableStringBuilder;
+    }
+
+    public static class ActionView extends View {
+        private final Paint bgDarkerPaint;
+        private final Paint bgPaint;
+        private BitmapShader blurBitmapShader;
+        private Matrix blurInvertMatrix;
+        private Matrix blurMatrix;
+        private StaticLayout layout;
+        private final TextPaint paint;
+        private final LinkPath path;
+        private CharSequence textToSet;
+
+        public ActionView(Context context) {
+            super(context);
+            TextPaint textPaint = new TextPaint(1);
+            this.paint = textPaint;
+            textPaint.setColor(-1);
+            textPaint.setTextSize(AndroidUtilities.dp(13.0f));
+            Paint paint = new Paint(1);
+            this.bgPaint = paint;
+            paint.setPathEffect(new CornerPathEffect(AndroidUtilities.dp(9.66f)));
+            Paint paint2 = new Paint(1);
+            this.bgDarkerPaint = paint2;
+            paint2.setPathEffect(new CornerPathEffect(AndroidUtilities.dp(9.66f)));
+            this.path = new LinkPath(true);
+        }
+
+        public void prepareBlur(View view) {
+            ArrayList arrayList = new ArrayList();
+            if (view != null) {
+                arrayList.add(view);
+            }
+            AndroidUtilities.makeGlobalBlurBitmap(new Utilities.Callback() { // from class: org.telegram.ui.Stars.StarGiftSheet$ActionView$$ExternalSyntheticLambda0
+                @Override // org.telegram.messenger.Utilities.Callback
+                public final void run(Object obj) {
+                    this.f$0.lambda$prepareBlur$0((Bitmap) obj);
+                }
+            }, 12.0f, 12, null, arrayList);
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$prepareBlur$0(Bitmap bitmap) {
+            this.blurMatrix = new Matrix();
+            this.blurInvertMatrix = new Matrix();
+            Shader.TileMode tileMode = Shader.TileMode.CLAMP;
+            BitmapShader bitmapShader = new BitmapShader(bitmap, tileMode, tileMode);
+            this.blurBitmapShader = bitmapShader;
+            this.bgPaint.setShader(bitmapShader);
+            ColorMatrix colorMatrix = new ColorMatrix();
+            AndroidUtilities.adjustSaturationColorMatrix(colorMatrix, 0.25f);
+            this.bgPaint.setColorFilter(new ColorMatrixColorFilter(colorMatrix));
+        }
+
+        @Override // android.view.View
+        protected void onMeasure(int i, int i2) {
+            int size = View.MeasureSpec.getSize(i);
+            CharSequence charSequence = this.textToSet;
+            if (charSequence != null) {
+                set(charSequence, size);
+            }
+            int iMakeMeasureSpec = View.MeasureSpec.makeMeasureSpec(size, TLObject.FLAG_30);
+            StaticLayout staticLayout = this.layout;
+            super.onMeasure(iMakeMeasureSpec, View.MeasureSpec.makeMeasureSpec(staticLayout == null ? 0 : staticLayout.getHeight() + AndroidUtilities.dp(32.0f), TLObject.FLAG_30));
+            setPivotX(getMeasuredWidth() / 2.0f);
+            setPivotY(getMeasuredHeight());
+        }
+
+        public void set(MessageObject messageObject) {
+            TLRPC.Message message;
+            if (messageObject == null || (message = messageObject.messageOwner) == null || message.action == null) {
+                setVisibility(8);
+                return;
+            }
+            int i = messageObject.currentAccount;
+            long clientUserId = UserConfig.getInstance(i).getClientUserId();
+            TLRPC.MessageAction messageAction = messageObject.messageOwner.action;
+            if (messageAction instanceof TLRPC.TL_messageActionStarGift) {
+                setVisibility(8);
+                return;
+            }
+            if (messageAction instanceof TLRPC.TL_messageActionStarGiftUnique) {
+                TLRPC.Peer peer = ((TLRPC.TL_messageActionStarGiftUnique) messageAction).from_id;
+                if (peer == null) {
+                    setVisibility(8);
+                    return;
+                }
+                long peerDialogId = DialogObject.getPeerDialogId(peer);
+                if (clientUserId == peerDialogId) {
+                    set(AndroidUtilities.replaceTags(LocaleController.formatString(R.string.GiftSelfTopAction, LocaleController.formatDate(messageObject.messageOwner.date))));
+                } else {
+                    set(AndroidUtilities.replaceTags(LocaleController.formatString(R.string.GiftTopAction, DialogObject.getShortName(i, peerDialogId), LocaleController.formatDate(messageObject.messageOwner.date))));
+                }
+                setVisibility(0);
+                return;
+            }
+            setVisibility(8);
+        }
+
+        public void set(int i, TL_stars$SavedStarGift tL_stars$SavedStarGift) {
+            if (tL_stars$SavedStarGift == null || tL_stars$SavedStarGift.from_id == null || !(tL_stars$SavedStarGift.gift instanceof TL_stars$TL_starGiftUnique)) {
+                setVisibility(8);
+                return;
+            }
+            setVisibility(0);
+            long clientUserId = UserConfig.getInstance(i).getClientUserId();
+            long peerDialogId = DialogObject.getPeerDialogId(tL_stars$SavedStarGift.from_id);
+            if (clientUserId == peerDialogId) {
+                set(AndroidUtilities.replaceTags(LocaleController.formatString(R.string.GiftSelfTopAction, LocaleController.formatDate(tL_stars$SavedStarGift.date))));
+            } else {
+                set(AndroidUtilities.replaceTags(LocaleController.formatString(R.string.GiftTopAction, DialogObject.getShortName(i, peerDialogId), LocaleController.formatDate(tL_stars$SavedStarGift.date))));
+            }
+        }
+
+        public void set(CharSequence charSequence) {
+            set(charSequence, getMeasuredWidth());
+        }
+
+        private void set(CharSequence charSequence, int i) {
+            if (i <= 0) {
+                this.textToSet = charSequence;
+                return;
+            }
+            this.layout = new StaticLayout(charSequence, this.paint, i - AndroidUtilities.dp(18.0f), Layout.Alignment.ALIGN_CENTER, 1.0f, 0.0f, false);
+            this.path.rewind();
+            this.path.setPadding(AndroidUtilities.dp(6.0f), AndroidUtilities.dp(2.0f));
+            this.path.setCurrentLayout(this.layout, 0, 0.0f, 0.0f);
+            StaticLayout staticLayout = this.layout;
+            staticLayout.getSelectionPath(0, staticLayout.getText().length(), this.path);
+            this.path.closeRects();
+            invalidate();
+        }
+
+        @Override // android.view.View
+        public void setTranslationY(float f) {
+            super.setTranslationY(f);
+            invalidate();
+        }
+
+        @Override // android.view.View
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            if (this.layout != null) {
+                canvas.save();
+                canvas.translate((getWidth() - this.layout.getWidth()) / 2.0f, AndroidUtilities.dp(16.0f));
+                Matrix matrix = this.blurMatrix;
+                if (matrix != null) {
+                    matrix.reset();
+                    this.blurInvertMatrix.reset();
+                    View view = this;
+                    while (view != null) {
+                        this.blurInvertMatrix.postConcat(view.getMatrix());
+                        view = view.getParent() instanceof View ? (View) view.getParent() : null;
+                    }
+                    this.blurInvertMatrix.invert(this.blurMatrix);
+                    this.blurMatrix.preTranslate(-AndroidUtilities.dp(3.0f), -AndroidUtilities.dp(16.0f));
+                    this.blurMatrix.preScale(12.0f, 12.0f);
+                    this.blurBitmapShader.setLocalMatrix(this.blurMatrix);
+                }
+                canvas.drawPath(this.path, this.bgPaint);
+                this.bgDarkerPaint.setColor(Theme.multAlpha(-16777216, 0.35f));
+                canvas.drawPath(this.path, this.bgDarkerPaint);
+                this.layout.draw(canvas);
+                canvas.restore();
+            }
+        }
+    }
+}

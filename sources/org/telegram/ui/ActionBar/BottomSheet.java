@@ -1,0 +1,2264 @@
+package org.telegram.ui.ActionBar;
+
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.AnimatorSet;
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
+import android.app.Dialog;
+import android.content.Context;
+import android.content.DialogInterface;
+import android.content.res.Configuration;
+import android.graphics.Canvas;
+import android.graphics.Insets;
+import android.graphics.Paint;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
+import android.graphics.Rect;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.os.Build;
+import android.os.Bundle;
+import android.text.TextUtils;
+import android.util.Property;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.VelocityTracker;
+import android.view.View;
+import android.view.ViewConfiguration;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowManager;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.animation.Interpolator;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.TextView;
+import androidx.core.graphics.ColorUtils;
+import androidx.core.view.NestedScrollingParentHelper;
+import java.util.ArrayList;
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.AnimationNotificationsLocker;
+import org.telegram.messenger.FileLog;
+import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.NotificationCenter;
+import org.telegram.messenger.R;
+import org.telegram.messenger.UserConfig;
+import org.telegram.messenger.Utilities;
+import org.telegram.messenger.camera.CameraView;
+import org.telegram.tgnet.TLObject;
+import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.AnimatedEmojiSpan;
+import org.telegram.ui.Components.AnimationProperties;
+import org.telegram.ui.Components.Bulletin;
+import org.telegram.ui.Components.CubicBezierInterpolator;
+import org.telegram.ui.Components.LayoutHelper;
+import org.telegram.ui.LaunchActivity;
+
+/* JADX INFO: loaded from: classes3.dex */
+public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
+    private static final boolean AVOID_SYSTEM_CUTOUT_FULLSCREEN = false;
+    private boolean allowCustomAnimation;
+    private boolean allowDrawContent;
+    protected boolean allowNestedScroll;
+    private boolean applyBottomPadding;
+    private boolean applyTopPadding;
+    public BaseFragment attachedFragment;
+    protected ColorDrawable backDrawable;
+    protected int backgroundPaddingLeft;
+    protected int backgroundPaddingTop;
+    protected int behindKeyboardColor;
+    protected int behindKeyboardColorKey;
+    private boolean bigTitle;
+    private int bottomInset;
+    protected boolean calcMandatoryInsets;
+    private boolean canDismissWithBackButton;
+    private boolean canDismissWithSwipe;
+    private boolean canDismissWithTouchOutside;
+    private int cellType;
+    public ContainerView container;
+    protected ViewGroup containerView;
+    protected int currentAccount;
+    private float currentPanTranslationY;
+    protected AnimatorSet currentSheetAnimation;
+    protected int currentSheetAnimationType;
+    private View customView;
+    protected int customViewGravity;
+    protected BottomSheetDelegateInterface delegate;
+    protected boolean dimBehind;
+    protected int dimBehindAlpha;
+    private boolean disableScroll;
+    private Runnable dismissRunnable;
+    private boolean dismissed;
+    public boolean drawDoubleNavigationBar;
+    public boolean drawNavigationBar;
+    private boolean focusable;
+    private int focusableSoftInputMode;
+    private boolean forceKeyboardOnDismiss;
+    protected boolean fullHeight;
+    protected boolean fullWidth;
+    private float hideSystemVerticalInsetsProgress;
+    private int internalBackgroundColor;
+    protected boolean isFullscreen;
+    protected boolean isPortrait;
+    private int[] itemIcons;
+    private ArrayList<BottomSheetCell> itemViews;
+    private CharSequence[] items;
+    private ValueAnimator keyboardContentAnimator;
+    protected int keyboardHeight;
+    protected boolean keyboardVisible;
+    private WindowInsets lastInsets;
+    private int lastKeyboardHeight;
+    private int layoutCount;
+    private int leftInset;
+    private boolean multipleLinesTitle;
+    protected int navBarColor;
+    protected int navBarColorKey;
+    protected float navigationBarAlpha;
+    protected ValueAnimator navigationBarAnimation;
+    protected int navigationBarHeight;
+    protected View nestedScrollChild;
+    private AnimationNotificationsLocker notificationsLocker;
+    public boolean occupyNavigationBar;
+    public boolean occupyNavigationBarWithoutKeyboard;
+    private DialogInterface.OnClickListener onClickListener;
+    private DialogInterface.OnDismissListener onHideListener;
+    protected Interpolator openInterpolator;
+    private boolean openNoDelay;
+    protected int openedLayerNum;
+    private int overlayDrawNavBarColor;
+    public boolean pauseAllHeavyOperations;
+    protected int playingImagesLayerNum;
+    protected Theme.ResourcesProvider resourcesProvider;
+    private int rightInset;
+    public boolean scrollNavBar;
+    private Integer selectedPos;
+    protected Drawable shadowDrawable;
+    private boolean showWithoutAnimation;
+    boolean showing;
+    private boolean skipDismissAnimation;
+    private long smoothContainerViewLayoutUntil;
+    public boolean smoothKeyboardAnimationEnabled;
+    public boolean smoothKeyboardByBottom;
+    protected Runnable startAnimationRunnable;
+    private int statusBarHeight;
+    private int tag;
+    private CharSequence title;
+    private TextView titleView;
+    public FrameLayout topBulletinContainer;
+    private int topInset;
+    private int touchSlop;
+    private boolean transitionFromRight;
+    public boolean useBackgroundTopPadding;
+    private boolean useFastDismiss;
+    protected boolean useHardwareLayer;
+    protected boolean useLightNavBar;
+    protected boolean useLightStatusBar;
+    protected boolean useSmoothKeyboard;
+    protected boolean waitingKeyboard;
+
+    public static class BottomSheetDelegate implements BottomSheetDelegateInterface {
+        @Override // org.telegram.ui.ActionBar.BottomSheet.BottomSheetDelegateInterface
+        public boolean canDismiss() {
+            return true;
+        }
+
+        @Override // org.telegram.ui.ActionBar.BottomSheet.BottomSheetDelegateInterface
+        public void onOpenAnimationEnd() {
+        }
+
+        public void onOpenAnimationStart() {
+        }
+    }
+
+    public interface BottomSheetDelegateInterface {
+        boolean canDismiss();
+
+        void onOpenAnimationEnd();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public static /* synthetic */ boolean lambda$onCreateInternal$4(View view, MotionEvent motionEvent) {
+        return true;
+    }
+
+    protected void appendOpenAnimator(boolean z, ArrayList<Animator> arrayList) {
+    }
+
+    protected boolean canSwipeToBack(MotionEvent motionEvent) {
+        return false;
+    }
+
+    protected int getTargetOpenTranslationY() {
+        return 0;
+    }
+
+    public ArrayList<ThemeDescription> getThemeDescriptions() {
+        return null;
+    }
+
+    @Override // org.telegram.ui.ActionBar.BaseFragment.AttachedSheet
+    public boolean isFullyVisible() {
+        return false;
+    }
+
+    protected void mainContainerDispatchDraw(Canvas canvas) {
+    }
+
+    public void onConfigurationChanged(Configuration configuration) {
+    }
+
+    public void onContainerDraw(Canvas canvas) {
+    }
+
+    protected boolean onContainerTouchEvent(MotionEvent motionEvent) {
+        return false;
+    }
+
+    protected boolean onCustomCloseAnimation() {
+        return false;
+    }
+
+    protected boolean onCustomLayout(View view, int i, int i2, int i3, int i4) {
+        return false;
+    }
+
+    protected boolean onCustomMeasure(View view, int i, int i2) {
+        return false;
+    }
+
+    protected boolean onCustomOpenAnimation() {
+        return false;
+    }
+
+    public void onDismissAnimationStart() {
+    }
+
+    protected void onInsetsChanged() {
+    }
+
+    public void onOpenAnimationEnd() {
+    }
+
+    protected boolean onScrollUp(float f) {
+        return false;
+    }
+
+    protected void onScrollUpBegin(float f) {
+    }
+
+    protected void onScrollUpEnd(float f) {
+    }
+
+    protected void onSmoothContainerViewLayout(float f) {
+    }
+
+    protected void onSwipeStarts() {
+    }
+
+    @Override // org.telegram.ui.ActionBar.BaseFragment.AttachedSheet
+    public void setKeyboardHeightFromParent(int i) {
+    }
+
+    protected boolean shouldOverlayCameraViewOverNavBar() {
+        return false;
+    }
+
+    @Override // org.telegram.ui.ActionBar.BaseFragment.AttachedSheet
+    public boolean showDialog(Dialog dialog) {
+        return false;
+    }
+
+    public void setDisableScroll(boolean z) {
+        this.disableScroll = z;
+    }
+
+    public void transitionFromRight(boolean z) {
+        this.transitionFromRight = z;
+    }
+
+    public class ContainerView extends FrameLayout {
+        private boolean allowedSwipeToBack;
+        private Paint backgroundPaint;
+        private AnimatorSet currentAnimation;
+        private final Paint internalBackgroundPaint;
+        private int internalPaddingBottom;
+        private boolean keyboardChanged;
+        private boolean maybeStartTracking;
+        private NestedScrollingParentHelper nestedScrollingParentHelper;
+        private Rect rect;
+        private boolean startedTracking;
+        private int startedTrackingPointerId;
+        private int startedTrackingX;
+        private int startedTrackingY;
+        private float swipeBackX;
+        private VelocityTracker velocityTracker;
+        private float y;
+
+        @Override // android.view.View
+        public boolean hasOverlappingRendering() {
+            return false;
+        }
+
+        @Override // android.view.ViewGroup, android.view.ViewParent
+        public boolean onNestedFling(View view, float f, float f2, boolean z) {
+            return false;
+        }
+
+        @Override // android.view.ViewGroup, android.view.ViewParent
+        public boolean onNestedPreFling(View view, float f, float f2) {
+            return false;
+        }
+
+        public ContainerView(Context context) {
+            super(context);
+            this.velocityTracker = null;
+            this.startedTrackingPointerId = -1;
+            this.maybeStartTracking = false;
+            this.startedTracking = false;
+            this.currentAnimation = null;
+            this.rect = new Rect();
+            this.backgroundPaint = new Paint();
+            this.y = 0.0f;
+            this.swipeBackX = 0.0f;
+            this.internalBackgroundPaint = new Paint(1);
+            this.nestedScrollingParentHelper = new NestedScrollingParentHelper(this);
+            setWillNotDraw(false);
+        }
+
+        @Override // android.view.ViewGroup, android.view.ViewParent
+        public boolean onStartNestedScroll(View view, View view2, int i) {
+            BottomSheet bottomSheet = BottomSheet.this;
+            View view3 = bottomSheet.nestedScrollChild;
+            return (view3 == null || view == view3) && !bottomSheet.dismissed && bottomSheet.allowNestedScroll && i == 2 && !bottomSheet.canDismissWithSwipe();
+        }
+
+        @Override // android.view.ViewGroup, android.view.ViewParent
+        public void onNestedScrollAccepted(View view, View view2, int i) {
+            this.nestedScrollingParentHelper.onNestedScrollAccepted(view, view2, i);
+            BottomSheet bottomSheet = BottomSheet.this;
+            if (bottomSheet.dismissed || !bottomSheet.allowNestedScroll) {
+                return;
+            }
+            cancelCurrentAnimation();
+        }
+
+        @Override // android.view.ViewGroup, android.view.ViewParent
+        public void onStopNestedScroll(View view) {
+            this.nestedScrollingParentHelper.onStopNestedScroll(view);
+            BottomSheet bottomSheet = BottomSheet.this;
+            if (bottomSheet.dismissed || !bottomSheet.allowNestedScroll) {
+                return;
+            }
+            bottomSheet.containerView.getTranslationY();
+            checkDismiss(0.0f, 0.0f);
+        }
+
+        @Override // android.view.ViewGroup, android.view.ViewParent
+        public void onNestedScroll(View view, int i, int i2, int i3, int i4) {
+            BottomSheet bottomSheet = BottomSheet.this;
+            if (bottomSheet.dismissed || !bottomSheet.allowNestedScroll) {
+                return;
+            }
+            cancelCurrentAnimation();
+            if (i4 != 0) {
+                float translationY = BottomSheet.this.containerView.getTranslationY() - i4;
+                if (translationY < 0.0f) {
+                    translationY = 0.0f;
+                }
+                BottomSheet.this.containerView.setTranslationY(translationY);
+                BottomSheet.this.container.invalidate();
+            }
+        }
+
+        @Override // android.view.ViewGroup, android.view.ViewParent
+        public void onNestedPreScroll(View view, int i, int i2, int[] iArr) {
+            BottomSheet bottomSheet = BottomSheet.this;
+            if (bottomSheet.dismissed || !bottomSheet.allowNestedScroll) {
+                return;
+            }
+            cancelCurrentAnimation();
+            float translationY = BottomSheet.this.containerView.getTranslationY();
+            if (translationY <= 0.0f || i2 <= 0) {
+                return;
+            }
+            float f = translationY - i2;
+            iArr[1] = i2;
+            BottomSheet.this.containerView.setTranslationY(f >= 0.0f ? f : 0.0f);
+            BottomSheet.this.container.invalidate();
+        }
+
+        @Override // android.view.ViewGroup
+        public int getNestedScrollAxes() {
+            return this.nestedScrollingParentHelper.getNestedScrollAxes();
+        }
+
+        private void checkDismiss(float f, float f2) {
+            if ((BottomSheet.this.containerView.getTranslationY() >= AndroidUtilities.getPixelsInCM(0.8f, false) || (f2 >= 3500.0f && Math.abs(f2) >= Math.abs(f))) && (f2 >= 0.0f || Math.abs(f2) < 3500.0f)) {
+                BottomSheet bottomSheet = BottomSheet.this;
+                boolean z = bottomSheet.allowCustomAnimation;
+                bottomSheet.allowCustomAnimation = false;
+                bottomSheet.useFastDismiss = true;
+                bottomSheet.dismiss();
+                BottomSheet.this.allowCustomAnimation = z;
+                return;
+            }
+            this.maybeStartTracking = false;
+            this.currentAnimation = new AnimatorSet();
+            ValueAnimator valueAnimatorOfFloat = ValueAnimator.ofFloat(0.0f, 1.0f);
+            valueAnimatorOfFloat.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() { // from class: org.telegram.ui.ActionBar.BottomSheet$ContainerView$$ExternalSyntheticLambda4
+                @Override // android.animation.ValueAnimator.AnimatorUpdateListener
+                public final void onAnimationUpdate(ValueAnimator valueAnimator) {
+                    this.f$0.lambda$checkDismiss$0(valueAnimator);
+                }
+            });
+            this.currentAnimation.playTogether(ObjectAnimator.ofFloat(BottomSheet.this.containerView, "translationY", 0.0f), valueAnimatorOfFloat);
+            this.currentAnimation.setDuration((int) ((Math.max(0.0f, r2) / AndroidUtilities.getPixelsInCM(0.8f, false)) * 250.0f));
+            this.currentAnimation.setInterpolator(CubicBezierInterpolator.DEFAULT);
+            this.currentAnimation.addListener(new AnimatorListenerAdapter() { // from class: org.telegram.ui.ActionBar.BottomSheet.ContainerView.1
+                @Override // android.animation.AnimatorListenerAdapter, android.animation.Animator.AnimatorListener
+                public void onAnimationEnd(Animator animator) {
+                    AnimatorSet animatorSet = ContainerView.this.currentAnimation;
+                    if (animatorSet != null && animatorSet.equals(animator)) {
+                        ContainerView.this.currentAnimation = null;
+                    }
+                    NotificationCenter.getGlobalInstance().lambda$postNotificationNameOnUIThread$1(NotificationCenter.startAllHeavyOperations, 512);
+                }
+            });
+            NotificationCenter.getGlobalInstance().lambda$postNotificationNameOnUIThread$1(NotificationCenter.stopAllHeavyOperations, 512);
+            this.currentAnimation.start();
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$checkDismiss$0(ValueAnimator valueAnimator) {
+            ContainerView containerView = BottomSheet.this.container;
+            if (containerView != null) {
+                containerView.invalidate();
+            }
+        }
+
+        private void cancelCurrentAnimation() {
+            AnimatorSet animatorSet = this.currentAnimation;
+            if (animatorSet != null) {
+                animatorSet.cancel();
+                this.currentAnimation = null;
+            }
+            BottomSheet.this.onSwipeStarts();
+        }
+
+        public boolean processTouchEvent(MotionEvent motionEvent, boolean z) {
+            BottomSheet bottomSheet = BottomSheet.this;
+            if (bottomSheet.dismissed) {
+                return false;
+            }
+            if (bottomSheet.onContainerTouchEvent(motionEvent)) {
+                return true;
+            }
+            if (BottomSheet.this.canSwipeToBack(motionEvent) || this.allowedSwipeToBack) {
+                if (motionEvent != null && ((motionEvent.getAction() == 0 || motionEvent.getAction() == 2) && !this.startedTracking && !this.maybeStartTracking && motionEvent.getPointerCount() == 1)) {
+                    this.allowedSwipeToBack = true;
+                    this.startedTrackingX = (int) motionEvent.getX();
+                    this.startedTrackingY = (int) motionEvent.getY();
+                    this.startedTrackingPointerId = motionEvent.getPointerId(0);
+                    this.maybeStartTracking = true;
+                    cancelCurrentAnimation();
+                } else if (motionEvent != null && motionEvent.getAction() == 2 && motionEvent.getPointerId(0) == this.startedTrackingPointerId) {
+                    float x = motionEvent.getX() - this.startedTrackingX;
+                    float y = motionEvent.getY() - this.startedTrackingY;
+                    if (this.velocityTracker == null) {
+                        this.velocityTracker = VelocityTracker.obtain();
+                    }
+                    this.velocityTracker.addMovement(motionEvent);
+                    if (!BottomSheet.this.disableScroll && this.maybeStartTracking && !this.startedTracking && x > 0.0f && x / 3.0f > Math.abs(y) && Math.abs(x) >= BottomSheet.this.touchSlop) {
+                        this.startedTrackingX = (int) motionEvent.getX();
+                        this.maybeStartTracking = false;
+                        this.startedTracking = true;
+                    } else if (this.startedTracking) {
+                        float f = this.swipeBackX + x;
+                        this.swipeBackX = f;
+                        BottomSheet.this.containerView.setTranslationX(Math.max(f, 0.0f));
+                        this.startedTrackingX = (int) motionEvent.getX();
+                        BottomSheet.this.container.invalidate();
+                    }
+                } else if (motionEvent == null || (motionEvent.getPointerId(0) == this.startedTrackingPointerId && (motionEvent.getAction() == 3 || motionEvent.getAction() == 1 || motionEvent.getAction() == 6))) {
+                    if (this.velocityTracker == null) {
+                        this.velocityTracker = VelocityTracker.obtain();
+                    }
+                    float xVelocity = this.velocityTracker.getXVelocity();
+                    float yVelocity = this.velocityTracker.getYVelocity();
+                    if (this.swipeBackX < BottomSheet.this.containerView.getMeasuredWidth() / 3.0f && (xVelocity < 3500.0f || xVelocity < yVelocity)) {
+                        float fMax = Math.max(this.swipeBackX, 0.0f);
+                        this.swipeBackX = fMax;
+                        ValueAnimator valueAnimatorOfFloat = ValueAnimator.ofFloat(fMax, 0.0f);
+                        valueAnimatorOfFloat.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() { // from class: org.telegram.ui.ActionBar.BottomSheet$ContainerView$$ExternalSyntheticLambda1
+                            @Override // android.animation.ValueAnimator.AnimatorUpdateListener
+                            public final void onAnimationUpdate(ValueAnimator valueAnimator) {
+                                this.f$0.lambda$processTouchEvent$1(valueAnimator);
+                            }
+                        });
+                        valueAnimatorOfFloat.addListener(new AnimatorListenerAdapter() { // from class: org.telegram.ui.ActionBar.BottomSheet.ContainerView.2
+                            @Override // android.animation.AnimatorListenerAdapter, android.animation.Animator.AnimatorListener
+                            public void onAnimationEnd(Animator animator) {
+                                ContainerView containerView = ContainerView.this;
+                                containerView.swipeBackX = 0.0f;
+                                BottomSheet.this.containerView.setTranslationX(0.0f);
+                                BottomSheet.this.container.invalidate();
+                            }
+                        });
+                        valueAnimatorOfFloat.setInterpolator(CubicBezierInterpolator.DEFAULT);
+                        valueAnimatorOfFloat.setDuration(220L);
+                        valueAnimatorOfFloat.start();
+                    } else {
+                        ValueAnimator valueAnimatorOfFloat2 = ValueAnimator.ofFloat(this.swipeBackX, getMeasuredWidth());
+                        valueAnimatorOfFloat2.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() { // from class: org.telegram.ui.ActionBar.BottomSheet$ContainerView$$ExternalSyntheticLambda2
+                            @Override // android.animation.ValueAnimator.AnimatorUpdateListener
+                            public final void onAnimationUpdate(ValueAnimator valueAnimator) {
+                                this.f$0.lambda$processTouchEvent$2(valueAnimator);
+                            }
+                        });
+                        valueAnimatorOfFloat2.addListener(new AnimatorListenerAdapter() { // from class: org.telegram.ui.ActionBar.BottomSheet.ContainerView.3
+                            @Override // android.animation.AnimatorListenerAdapter, android.animation.Animator.AnimatorListener
+                            public void onAnimationEnd(Animator animator) {
+                                BottomSheet bottomSheet2 = BottomSheet.this;
+                                bottomSheet2.skipDismissAnimation = true;
+                                bottomSheet2.containerView.setTranslationX(r3.getMeasuredWidth());
+                                BottomSheet.this.dismiss();
+                                BottomSheet.this.container.invalidate();
+                            }
+                        });
+                        CubicBezierInterpolator cubicBezierInterpolator = CubicBezierInterpolator.EASE_OUT_QUINT;
+                        valueAnimatorOfFloat2.setInterpolator(cubicBezierInterpolator);
+                        valueAnimatorOfFloat2.setDuration(320L);
+                        valueAnimatorOfFloat2.start();
+                        ValueAnimator valueAnimatorOfFloat3 = ValueAnimator.ofFloat(1.0f, 0.0f);
+                        valueAnimatorOfFloat3.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() { // from class: org.telegram.ui.ActionBar.BottomSheet$ContainerView$$ExternalSyntheticLambda3
+                            @Override // android.animation.ValueAnimator.AnimatorUpdateListener
+                            public final void onAnimationUpdate(ValueAnimator valueAnimator) {
+                                this.f$0.lambda$processTouchEvent$3(valueAnimator);
+                            }
+                        });
+                        valueAnimatorOfFloat3.setInterpolator(cubicBezierInterpolator);
+                        valueAnimatorOfFloat3.setDuration(320L);
+                        valueAnimatorOfFloat3.start();
+                    }
+                    this.maybeStartTracking = false;
+                    this.startedTracking = false;
+                    this.startedTrackingPointerId = -1;
+                    this.allowedSwipeToBack = false;
+                }
+            } else if (BottomSheet.this.canDismissWithTouchOutside() && motionEvent != null && ((motionEvent.getAction() == 0 || motionEvent.getAction() == 2) && !this.startedTracking && !this.maybeStartTracking && motionEvent.getPointerCount() == 1)) {
+                this.startedTrackingX = (int) motionEvent.getX();
+                int y2 = (int) motionEvent.getY();
+                this.startedTrackingY = y2;
+                if (BottomSheet.this.isTouchOutside(this.startedTrackingX, y2)) {
+                    BottomSheet.this.onDismissWithTouchOutside();
+                    return true;
+                }
+                BottomSheet.this.onScrollUpBegin(this.y);
+                this.startedTrackingPointerId = motionEvent.getPointerId(0);
+                this.maybeStartTracking = true;
+                cancelCurrentAnimation();
+                VelocityTracker velocityTracker = this.velocityTracker;
+                if (velocityTracker != null) {
+                    velocityTracker.clear();
+                }
+            } else if (BottomSheet.this.canDismissWithSwipe() && motionEvent != null && motionEvent.getAction() == 2 && motionEvent.getPointerId(0) == this.startedTrackingPointerId) {
+                if (this.velocityTracker == null) {
+                    this.velocityTracker = VelocityTracker.obtain();
+                }
+                float fAbs = Math.abs((int) (motionEvent.getX() - this.startedTrackingX));
+                float y3 = ((int) motionEvent.getY()) - this.startedTrackingY;
+                boolean zOnScrollUp = BottomSheet.this.onScrollUp(this.y + y3);
+                this.velocityTracker.addMovement(motionEvent);
+                if (!BottomSheet.this.disableScroll && this.maybeStartTracking && !this.startedTracking && y3 > 0.0f && y3 / 3.0f > Math.abs(fAbs) && Math.abs(y3) >= BottomSheet.this.touchSlop) {
+                    this.startedTrackingY = (int) motionEvent.getY();
+                    this.maybeStartTracking = false;
+                    this.startedTracking = true;
+                    requestDisallowInterceptTouchEvent(true);
+                } else if (this.startedTracking) {
+                    float f2 = this.y + y3;
+                    this.y = f2;
+                    if (!zOnScrollUp) {
+                        this.y = Math.max(f2, 0.0f);
+                    }
+                    BottomSheet.this.containerView.setTranslationY(Math.max(this.y, 0.0f));
+                    this.startedTrackingY = (int) motionEvent.getY();
+                    BottomSheet.this.container.invalidate();
+                }
+            } else if (motionEvent == null || (motionEvent.getPointerId(0) == this.startedTrackingPointerId && (motionEvent.getAction() == 3 || motionEvent.getAction() == 1 || motionEvent.getAction() == 6))) {
+                if (this.velocityTracker == null) {
+                    this.velocityTracker = VelocityTracker.obtain();
+                }
+                this.velocityTracker.computeCurrentVelocity(1000);
+                BottomSheet.this.onScrollUpEnd(this.y);
+                if (this.startedTracking || this.y > 0.0f) {
+                    checkDismiss(this.velocityTracker.getXVelocity(), this.velocityTracker.getYVelocity());
+                } else {
+                    this.maybeStartTracking = false;
+                }
+                this.startedTracking = false;
+                VelocityTracker velocityTracker2 = this.velocityTracker;
+                if (velocityTracker2 != null) {
+                    velocityTracker2.recycle();
+                    this.velocityTracker = null;
+                }
+                this.startedTrackingPointerId = -1;
+            }
+            if ((z || !this.maybeStartTracking) && !this.startedTracking) {
+                return (BottomSheet.this.canDismissWithSwipe() || BottomSheet.this.canSwipeToBack(motionEvent)) ? false : true;
+            }
+            return true;
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$processTouchEvent$1(ValueAnimator valueAnimator) {
+            float fFloatValue = ((Float) valueAnimator.getAnimatedValue()).floatValue();
+            this.swipeBackX = fFloatValue;
+            BottomSheet.this.containerView.setTranslationX(fFloatValue);
+            BottomSheet.this.container.invalidate();
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$processTouchEvent$2(ValueAnimator valueAnimator) {
+            float fFloatValue = ((Float) valueAnimator.getAnimatedValue()).floatValue();
+            this.swipeBackX = fFloatValue;
+            BottomSheet.this.containerView.setTranslationX(fFloatValue);
+            BottomSheet.this.container.invalidate();
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$processTouchEvent$3(ValueAnimator valueAnimator) {
+            float fFloatValue = ((Float) valueAnimator.getAnimatedValue()).floatValue();
+            BottomSheet bottomSheet = BottomSheet.this;
+            bottomSheet.backDrawable.setAlpha(bottomSheet.dimBehind ? (int) (bottomSheet.dimBehindAlpha * fFloatValue) : 0);
+        }
+
+        @Override // android.view.View
+        public boolean onTouchEvent(MotionEvent motionEvent) {
+            return processTouchEvent(motionEvent, false);
+        }
+
+        /* JADX WARN: Removed duplicated region for block: B:46:0x0120  */
+        @Override // android.widget.FrameLayout, android.view.View
+        /*
+            Code decompiled incorrectly, please refer to instructions dump.
+            To view partially-correct add '--show-bad-code' argument
+        */
+        protected void onMeasure(int r12, int r13) {
+            /*
+                Method dump skipped, instruction units count: 533
+                To view this dump add '--comments-level debug' option
+            */
+            throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.ActionBar.BottomSheet.ContainerView.onMeasure(int, int):void");
+        }
+
+        /* JADX WARN: Removed duplicated region for block: B:102:0x0228  */
+        /* JADX WARN: Removed duplicated region for block: B:50:0x00e0  */
+        /* JADX WARN: Removed duplicated region for block: B:54:0x00fa  */
+        /* JADX WARN: Removed duplicated region for block: B:94:0x0207  */
+        /* JADX WARN: Removed duplicated region for block: B:99:0x0216  */
+        @Override // android.widget.FrameLayout, android.view.ViewGroup, android.view.View
+        /*
+            Code decompiled incorrectly, please refer to instructions dump.
+            To view partially-correct add '--show-bad-code' argument
+        */
+        protected void onLayout(boolean r15, int r16, int r17, int r18, int r19) {
+            /*
+                Method dump skipped, instruction units count: 627
+                To view this dump add '--comments-level debug' option
+            */
+            throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.ActionBar.BottomSheet.ContainerView.onLayout(boolean, int, int, int, int):void");
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$onLayout$4(ValueAnimator valueAnimator) {
+            BottomSheet.this.containerView.setTranslationY(((Float) valueAnimator.getAnimatedValue()).floatValue());
+            BottomSheet bottomSheet = BottomSheet.this;
+            bottomSheet.onSmoothContainerViewLayout(bottomSheet.containerView.getTranslationY());
+            invalidate();
+        }
+
+        @Override // android.view.ViewGroup
+        public boolean onInterceptTouchEvent(MotionEvent motionEvent) {
+            if (BottomSheet.this.canDismissWithSwipe() || BottomSheet.this.canSwipeToBack(motionEvent)) {
+                return processTouchEvent(motionEvent, true);
+            }
+            return super.onInterceptTouchEvent(motionEvent);
+        }
+
+        @Override // android.view.ViewGroup, android.view.ViewParent
+        public void requestDisallowInterceptTouchEvent(boolean z) {
+            if (this.maybeStartTracking && !this.startedTracking) {
+                onTouchEvent(null);
+            }
+            super.requestDisallowInterceptTouchEvent(z);
+        }
+
+        /* JADX WARN: Removed duplicated region for block: B:37:0x0103  */
+        @Override // android.view.ViewGroup, android.view.View
+        /*
+            Code decompiled incorrectly, please refer to instructions dump.
+            To view partially-correct add '--show-bad-code' argument
+        */
+        protected void dispatchDraw(android.graphics.Canvas r12) {
+            /*
+                Method dump skipped, instruction units count: 510
+                To view this dump add '--comments-level debug' option
+            */
+            throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.ActionBar.BottomSheet.ContainerView.dispatchDraw(android.graphics.Canvas):void");
+        }
+
+        @Override // android.view.ViewGroup
+        protected boolean drawChild(Canvas canvas, View view, long j) {
+            if (view instanceof CameraView) {
+                if (BottomSheet.this.shouldOverlayCameraViewOverNavBar()) {
+                    drawNavigationBar(canvas, 1.0f);
+                }
+                return super.drawChild(canvas, view, j);
+            }
+            return super.drawChild(canvas, view, j);
+        }
+
+        /* JADX WARN: Removed duplicated region for block: B:18:0x0087  */
+        @Override // android.view.View
+        /*
+            Code decompiled incorrectly, please refer to instructions dump.
+            To view partially-correct add '--show-bad-code' argument
+        */
+        protected void onDraw(android.graphics.Canvas r11) {
+            /*
+                Method dump skipped, instruction units count: 253
+                To view this dump add '--comments-level debug' option
+            */
+            throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.ActionBar.BottomSheet.ContainerView.onDraw(android.graphics.Canvas):void");
+        }
+
+        public void drawNavigationBar(Canvas canvas, float f) {
+            float fMax;
+            int i = Build.VERSION.SDK_INT;
+            if (i >= 26) {
+                BottomSheet bottomSheet = BottomSheet.this;
+                int i2 = bottomSheet.navBarColorKey;
+                if (i2 >= 0) {
+                    this.backgroundPaint.setColor(bottomSheet.getThemedColor(i2));
+                } else {
+                    this.backgroundPaint.setColor(bottomSheet.navBarColor);
+                }
+            } else {
+                this.backgroundPaint.setColor(-16777216);
+            }
+            BottomSheet bottomSheet2 = BottomSheet.this;
+            if (!bottomSheet2.transitionFromRight || bottomSheet2.containerView.getVisibility() == 0) {
+                BottomSheet bottomSheet3 = BottomSheet.this;
+                boolean z = bottomSheet3.drawNavigationBar;
+                float f2 = 0.0f;
+                if ((!z || bottomSheet3.bottomInset == 0) && bottomSheet3.currentPanTranslationY == 0.0f) {
+                    return;
+                }
+                int bottomInset = z ? bottomSheet3.getBottomInset() : 0;
+                BottomSheet bottomSheet4 = BottomSheet.this;
+                if (bottomSheet4.scrollNavBar || (i >= 29 && bottomSheet4.getAdditionalMandatoryOffsets() > 0)) {
+                    BottomSheet bottomSheet5 = BottomSheet.this;
+                    if (bottomSheet5.drawDoubleNavigationBar) {
+                        fMax = Math.max(0.0f, Math.min(bottomInset - bottomSheet5.currentPanTranslationY, bottomSheet5.containerView.getTranslationY()));
+                    } else {
+                        fMax = Math.max(0.0f, BottomSheet.this.getBottomInset() - (bottomSheet5.containerView.getMeasuredHeight() - BottomSheet.this.containerView.getTranslationY()));
+                    }
+                } else {
+                    fMax = 0.0f;
+                }
+                int alpha = this.backgroundPaint.getAlpha();
+                BottomSheet bottomSheet6 = BottomSheet.this;
+                if (bottomSheet6.transitionFromRight) {
+                    f *= bottomSheet6.containerView.getAlpha();
+                }
+                BottomSheet bottomSheet7 = BottomSheet.this;
+                boolean z2 = bottomSheet7.transitionFromRight;
+                ViewGroup viewGroup = bottomSheet7.containerView;
+                int x = z2 ? (int) viewGroup.getX() : viewGroup.getLeft();
+                if (f < 1.0f) {
+                    this.backgroundPaint.setAlpha((int) (alpha * f));
+                }
+                canvas.drawRect(BottomSheet.this.backgroundPaddingLeft + x, ((getMeasuredHeight() - bottomInset) + fMax) - BottomSheet.this.currentPanTranslationY, r7.containerView.getRight() - BottomSheet.this.backgroundPaddingLeft, getMeasuredHeight() + fMax, this.backgroundPaint);
+                this.backgroundPaint.setAlpha(alpha);
+                int i3 = BottomSheet.this.overlayDrawNavBarColor;
+                if (i3 != 0) {
+                    this.backgroundPaint.setColor(i3);
+                    int alpha2 = this.backgroundPaint.getAlpha();
+                    float navigationBarThirdButtonsFactor = AndroidUtilities.getNavigationBarThirdButtonsFactor(bottomInset);
+                    if (f < 1.0f) {
+                        this.backgroundPaint.setAlpha((int) (alpha2 * f * navigationBarThirdButtonsFactor));
+                    } else {
+                        f2 = fMax;
+                    }
+                    if (this.backgroundPaint.getAlpha() > 0) {
+                        canvas.drawRect(x + BottomSheet.this.backgroundPaddingLeft, ((getMeasuredHeight() - bottomInset) + f2) - BottomSheet.this.currentPanTranslationY, r0.containerView.getRight() - BottomSheet.this.backgroundPaddingLeft, getMeasuredHeight() + f2, this.backgroundPaint);
+                    }
+                    this.backgroundPaint.setAlpha(alpha2);
+                }
+            }
+        }
+    }
+
+    protected int getBottomSheetWidth(boolean z, int i, int i2) {
+        return z ? i : (int) Math.max(i * 0.8f, Math.min(AndroidUtilities.dp(480.0f), i));
+    }
+
+    public void setHideSystemVerticalInsets(boolean z) {
+        ValueAnimator duration = ValueAnimator.ofFloat(this.hideSystemVerticalInsetsProgress, z ? 1.0f : 0.0f).setDuration(180L);
+        duration.setInterpolator(CubicBezierInterpolator.DEFAULT);
+        duration.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() { // from class: org.telegram.ui.ActionBar.BottomSheet$$ExternalSyntheticLambda10
+            @Override // android.animation.ValueAnimator.AnimatorUpdateListener
+            public final void onAnimationUpdate(ValueAnimator valueAnimator) {
+                this.f$0.lambda$setHideSystemVerticalInsets$0(valueAnimator);
+            }
+        });
+        duration.start();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$setHideSystemVerticalInsets$0(ValueAnimator valueAnimator) {
+        this.hideSystemVerticalInsetsProgress = ((Float) valueAnimator.getAnimatedValue()).floatValue();
+        this.container.requestLayout();
+        this.containerView.requestLayout();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public int getAdditionalMandatoryOffsets() {
+        WindowInsets windowInsets;
+        if (!this.calcMandatoryInsets || (windowInsets = this.lastInsets) == null) {
+            return 0;
+        }
+        Insets systemGestureInsets = windowInsets.getSystemGestureInsets();
+        if (this.keyboardVisible || !this.drawNavigationBar || systemGestureInsets == null) {
+            return 0;
+        }
+        if (systemGestureInsets.left == 0 && systemGestureInsets.right == 0) {
+            return 0;
+        }
+        return systemGestureInsets.bottom;
+    }
+
+    public boolean isKeyboardVisible() {
+        return this.keyboardVisible;
+    }
+
+    public int getSystemBottomInset() {
+        WindowInsets windowInsets = this.lastInsets;
+        if (windowInsets != null) {
+            return windowInsets.getSystemWindowInsetBottom();
+        }
+        return 0;
+    }
+
+    public void setCalcMandatoryInsets(boolean z) {
+        this.calcMandatoryInsets = z;
+        this.drawNavigationBar = z;
+    }
+
+    public static class BottomSheetCell extends FrameLayout {
+        private boolean checked;
+        int currentType;
+        private ImageView imageView;
+        private ImageView imageView2;
+        public boolean isSelected;
+        private final Theme.ResourcesProvider resourcesProvider;
+        private AnimatedEmojiSpan.TextViewEmojis textView;
+
+        public BottomSheetCell(Context context, int i) {
+            this(context, i, null);
+        }
+
+        public BottomSheetCell(Context context, int i, Theme.ResourcesProvider resourcesProvider) {
+            super(context);
+            this.isSelected = false;
+            this.resourcesProvider = resourcesProvider;
+            this.currentType = i;
+            if (i != Builder.CELL_TYPE_CALL) {
+                setBackgroundDrawable(Theme.getSelectorDrawable(false, resourcesProvider));
+            }
+            ImageView imageView = new ImageView(context);
+            this.imageView = imageView;
+            ImageView.ScaleType scaleType = ImageView.ScaleType.CENTER;
+            imageView.setScaleType(scaleType);
+            this.imageView.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_dialogIcon), PorterDuff.Mode.MULTIPLY));
+            addView(this.imageView, LayoutHelper.createFrame(56, 48, (LocaleController.isRTL ? 5 : 3) | 16));
+            ImageView imageView2 = new ImageView(context);
+            this.imageView2 = imageView2;
+            imageView2.setScaleType(scaleType);
+            this.imageView2.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_radioBackgroundChecked, resourcesProvider), PorterDuff.Mode.SRC_IN));
+            addView(this.imageView2, LayoutHelper.createFrame(56, 48, (LocaleController.isRTL ? 3 : 5) | 16));
+            AnimatedEmojiSpan.TextViewEmojis textViewEmojis = new AnimatedEmojiSpan.TextViewEmojis(context);
+            this.textView = textViewEmojis;
+            textViewEmojis.setLines(1);
+            this.textView.setSingleLine(true);
+            this.textView.setGravity(1);
+            this.textView.setEllipsize(TextUtils.TruncateAt.END);
+            if (i == 0 || i == Builder.CELL_TYPE_CALL) {
+                this.textView.setTextColor(getThemedColor(Theme.key_dialogTextBlack));
+                this.textView.setTextSize(1, 16.0f);
+                addView(this.textView, LayoutHelper.createFrame(-2, -2, (LocaleController.isRTL ? 5 : 3) | 16));
+                return;
+            }
+            if (i == 1) {
+                this.textView.setGravity(17);
+                this.textView.setTextColor(getThemedColor(Theme.key_dialogTextBlack));
+                this.textView.setTextSize(1, 14.0f);
+                this.textView.setTypeface(AndroidUtilities.bold());
+                addView(this.textView, LayoutHelper.createFrame(-1, -1.0f));
+                return;
+            }
+            if (i == 2) {
+                this.textView.setGravity(17);
+                this.textView.setTextColor(getThemedColor(Theme.key_featuredStickers_buttonText));
+                this.textView.setTextSize(1, 14.0f);
+                this.textView.setTypeface(AndroidUtilities.bold());
+                this.textView.setBackground(Theme.AdaptiveRipple.filledRect(getThemedColor(Theme.key_featuredStickers_addButton), 6.0f));
+                addView(this.textView, LayoutHelper.createFrame(-1, -1.0f, 0, 16.0f, 16.0f, 16.0f, 16.0f));
+            }
+        }
+
+        @Override // android.widget.FrameLayout, android.view.View
+        protected void onMeasure(int i, int i2) {
+            int i3 = this.currentType;
+            int i4 = i3 == 2 ? 80 : 48;
+            if (i3 == 0) {
+                i = View.MeasureSpec.makeMeasureSpec(View.MeasureSpec.getSize(i), TLObject.FLAG_30);
+            }
+            super.onMeasure(i, View.MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(i4), TLObject.FLAG_30));
+        }
+
+        public void setTextColor(int i) {
+            this.textView.setTextColor(i);
+        }
+
+        public void setIconColor(int i) {
+            this.imageView.setColorFilter(new PorterDuffColorFilter(i, PorterDuff.Mode.MULTIPLY));
+        }
+
+        public void setGravity(int i) {
+            this.textView.setGravity(i);
+        }
+
+        public void setTextAndIcon(CharSequence charSequence, int i) {
+            setTextAndIcon(charSequence, i, null, false);
+        }
+
+        public void setTextAndIcon(CharSequence charSequence, Drawable drawable) {
+            setTextAndIcon(charSequence, 0, drawable, false);
+        }
+
+        public void setTextAndIcon(CharSequence charSequence, int i, Drawable drawable, boolean z) {
+            this.textView.setText(charSequence);
+            if (i != 0 || drawable != null) {
+                if (drawable != null) {
+                    this.imageView.setImageDrawable(drawable);
+                } else {
+                    this.imageView.setImageResource(i);
+                }
+                this.imageView.setVisibility(0);
+                if (z) {
+                    this.textView.setPadding(AndroidUtilities.dp(LocaleController.isRTL ? 21.0f : 72.0f), 0, AndroidUtilities.dp(LocaleController.isRTL ? 72.0f : 21.0f), 0);
+                    this.imageView.setPadding(LocaleController.isRTL ? 0 : AndroidUtilities.dp(5.0f), 0, LocaleController.isRTL ? AndroidUtilities.dp(5.0f) : 5, 0);
+                    return;
+                } else {
+                    this.textView.setPadding(AndroidUtilities.dp(LocaleController.isRTL ? 16.0f : 72.0f), 0, AndroidUtilities.dp(LocaleController.isRTL ? 72.0f : 16.0f), 0);
+                    this.imageView.setPadding(0, 0, 0, 0);
+                    return;
+                }
+            }
+            this.imageView.setVisibility(4);
+            this.textView.setPadding(AndroidUtilities.dp(z ? 21.0f : 16.0f), 0, AndroidUtilities.dp(z ? 21.0f : 16.0f), 0);
+        }
+
+        public void setChecked(boolean z) {
+            ImageView imageView = this.imageView2;
+            this.checked = z;
+            imageView.setImageResource(z ? R.drawable.checkbig : 0);
+        }
+
+        public boolean isChecked() {
+            return this.checked;
+        }
+
+        public AnimatedEmojiSpan.TextViewEmojis getTextView() {
+            return this.textView;
+        }
+
+        public ImageView getImageView() {
+            return this.imageView;
+        }
+
+        protected int getThemedColor(int i) {
+            return Theme.getColor(i, this.resourcesProvider);
+        }
+
+        @Override // android.view.View
+        public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo accessibilityNodeInfo) {
+            super.onInitializeAccessibilityNodeInfo(accessibilityNodeInfo);
+            if (this.isSelected) {
+                accessibilityNodeInfo.setSelected(true);
+            }
+        }
+    }
+
+    public void setAllowNestedScroll(boolean z) {
+        this.allowNestedScroll = z;
+        if (z) {
+            return;
+        }
+        this.containerView.setTranslationY(0.0f);
+    }
+
+    public BottomSheet(Context context, boolean z) {
+        this(context, z, null);
+    }
+
+    public BottomSheet(Context context, boolean z, Theme.ResourcesProvider resourcesProvider) {
+        this(context, z, false, resourcesProvider);
+    }
+
+    public BottomSheet(Context context, boolean z, boolean z2, Theme.ResourcesProvider resourcesProvider) {
+        super(context, R.style.TransparentDialog);
+        this.currentAccount = UserConfig.selectedAccount;
+        this.allowDrawContent = true;
+        this.useHardwareLayer = true;
+        this.backDrawable = new ColorDrawable(-16777216) { // from class: org.telegram.ui.ActionBar.BottomSheet.1
+            @Override // android.graphics.drawable.ColorDrawable, android.graphics.drawable.Drawable
+            public void setAlpha(int i) {
+                super.setAlpha(i);
+                BottomSheet.this.container.invalidate();
+            }
+        };
+        this.useLightStatusBar = true;
+        int i = Theme.key_dialogBackground;
+        this.behindKeyboardColorKey = i;
+        this.canDismissWithSwipe = true;
+        this.canDismissWithTouchOutside = true;
+        this.canDismissWithBackButton = true;
+        this.allowCustomAnimation = true;
+        this.statusBarHeight = AndroidUtilities.statusBarHeight;
+        this.openInterpolator = CubicBezierInterpolator.EASE_OUT_QUINT;
+        this.focusableSoftInputMode = 16;
+        this.dimBehind = true;
+        this.dimBehindAlpha = 51;
+        this.allowNestedScroll = true;
+        this.applyTopPadding = true;
+        this.applyBottomPadding = true;
+        this.itemViews = new ArrayList<>();
+        this.dismissRunnable = new BottomSheet$$ExternalSyntheticLambda6(this);
+        this.navigationBarAlpha = 0.0f;
+        this.navBarColorKey = Theme.key_windowBackgroundGray;
+        this.pauseAllHeavyOperations = true;
+        this.notificationsLocker = new AnimationNotificationsLocker();
+        this.useBackgroundTopPadding = true;
+        this.customViewGravity = 51;
+        this.smoothContainerViewLayoutUntil = -1L;
+        this.resourcesProvider = resourcesProvider;
+        int i2 = Build.VERSION.SDK_INT;
+        if (i2 >= 30) {
+            getWindow().addFlags(-2147483392);
+            if (z2) {
+                this.focusableSoftInputMode = 48;
+            }
+        } else {
+            getWindow().addFlags(-2147417856);
+        }
+        this.touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
+        Rect rect = new Rect();
+        Drawable drawableMutate = context.getResources().getDrawable(R.drawable.sheet_shadow_round).mutate();
+        this.shadowDrawable = drawableMutate;
+        int themedColor = getThemedColor(i);
+        this.internalBackgroundColor = themedColor;
+        drawableMutate.setColorFilter(new PorterDuffColorFilter(themedColor, PorterDuff.Mode.MULTIPLY));
+        this.shadowDrawable.getPadding(rect);
+        this.backgroundPaddingLeft = rect.left;
+        this.backgroundPaddingTop = rect.top;
+        ContainerView containerView = new ContainerView(getContext()) { // from class: org.telegram.ui.ActionBar.BottomSheet.2
+            @Override // org.telegram.ui.ActionBar.BottomSheet.ContainerView, android.view.ViewGroup
+            public boolean drawChild(Canvas canvas, View view, long j) {
+                try {
+                    if (BottomSheet.this.allowDrawContent) {
+                        if (super.drawChild(canvas, view, j)) {
+                            return true;
+                        }
+                    }
+                    return false;
+                } catch (Exception e) {
+                    FileLog.e(e);
+                    return true;
+                }
+            }
+
+            @Override // org.telegram.ui.ActionBar.BottomSheet.ContainerView, android.view.ViewGroup, android.view.View
+            protected void dispatchDraw(Canvas canvas) {
+                super.dispatchDraw(canvas);
+                BottomSheet.this.mainContainerDispatchDraw(canvas);
+            }
+
+            @Override // android.view.View
+            protected void onConfigurationChanged(Configuration configuration) {
+                BottomSheet bottomSheet = BottomSheet.this;
+                bottomSheet.lastInsets = null;
+                bottomSheet.container.requestApplyInsets();
+            }
+
+            @Override // android.view.ViewGroup, android.view.View
+            protected void onAttachedToWindow() {
+                super.onAttachedToWindow();
+                Bulletin.addDelegate(this, new Bulletin.Delegate(this) { // from class: org.telegram.ui.ActionBar.BottomSheet.2.1
+                    @Override // org.telegram.ui.Components.Bulletin.Delegate
+                    public int getTopOffset(int i3) {
+                        return AndroidUtilities.statusBarHeight;
+                    }
+                });
+            }
+
+            @Override // android.view.ViewGroup, android.view.View
+            protected void onDetachedFromWindow() {
+                super.onDetachedFromWindow();
+                Bulletin.removeDelegate(this);
+            }
+        };
+        this.container = containerView;
+        containerView.setClipChildren(false);
+        this.container.setClipToPadding(false);
+        this.container.setBackground(this.backDrawable);
+        this.focusable = z;
+        if (!z2) {
+            this.container.setFitsSystemWindows(true);
+            this.container.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() { // from class: org.telegram.ui.ActionBar.BottomSheet$$ExternalSyntheticLambda7
+                @Override // android.view.View.OnApplyWindowInsetsListener
+                public final WindowInsets onApplyWindowInsets(View view, WindowInsets windowInsets) {
+                    return this.f$0.lambda$new$1(view, windowInsets);
+                }
+            });
+        }
+        if (i2 >= 30) {
+            this.container.setSystemUiVisibility(1792);
+        } else {
+            this.container.setSystemUiVisibility(1280);
+        }
+        this.backDrawable.setAlpha(0);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ WindowInsets lambda$new$1(View view, WindowInsets windowInsets) {
+        int systemWindowInsetTop = windowInsets.getSystemWindowInsetTop();
+        if ((systemWindowInsetTop != 0 || AndroidUtilities.isInMultiwindow) && this.statusBarHeight != systemWindowInsetTop) {
+            this.statusBarHeight = systemWindowInsetTop;
+        }
+        this.lastInsets = windowInsets;
+        view.requestLayout();
+        onInsetsChanged();
+        if (Build.VERSION.SDK_INT >= 30) {
+            return WindowInsets.CONSUMED;
+        }
+        return windowInsets.consumeSystemWindowInsets();
+    }
+
+    public void fixNavigationBar() {
+        fixNavigationBar(getThemedColor(Theme.key_windowBackgroundGray));
+    }
+
+    public void fixNavigationBar(int i) {
+        this.drawNavigationBar = !this.occupyNavigationBar;
+        this.drawDoubleNavigationBar = true;
+        this.scrollNavBar = true;
+        this.navBarColorKey = -1;
+        this.navBarColor = i;
+        setOverlayNavBarColor(i);
+    }
+
+    @Override // android.app.Dialog
+    protected void onCreate(Bundle bundle) {
+        super.onCreate(bundle);
+        onCreateInternal();
+    }
+
+    protected void onCreateInternal() {
+        Window window;
+        int i;
+        BaseFragment baseFragment = this.attachedFragment;
+        if (baseFragment != null) {
+            baseFragment.addSheet(this);
+            if (this.attachedFragment.getLayoutContainer() == null) {
+                return;
+            }
+            if (((InputMethodManager) getContext().getSystemService("input_method")).hideSoftInputFromWindow(this.attachedFragment.getLayoutContainer().getWindowToken(), 2)) {
+                AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.ActionBar.BottomSheet$$ExternalSyntheticLambda3
+                    @Override // java.lang.Runnable
+                    public final void run() {
+                        this.f$0.lambda$onCreateInternal$3();
+                    }
+                }, 80L);
+            } else {
+                AndroidUtilities.removeFromParent(this.container);
+                this.attachedFragment.getLayoutContainer().addView(this.container);
+            }
+            window = null;
+        } else {
+            window = getWindow();
+            window.setWindowAnimations(R.style.DialogNoAnimation);
+            setContentView(this.container, new ViewGroup.LayoutParams(-1, -1));
+        }
+        if (this.useLightStatusBar && Theme.getColor(Theme.key_actionBarDefault, null, true) == -1) {
+            this.container.setSystemUiVisibility(this.container.getSystemUiVisibility() | 8192);
+        }
+        if (this.useLightNavBar && Build.VERSION.SDK_INT >= 26) {
+            AndroidUtilities.setLightNavigationBar((Dialog) this, false);
+        }
+        if (this.containerView == null) {
+            FrameLayout frameLayout = new FrameLayout(getContext()) { // from class: org.telegram.ui.ActionBar.BottomSheet.4
+                @Override // android.view.View
+                public boolean hasOverlappingRendering() {
+                    return false;
+                }
+
+                @Override // android.view.View
+                public void setTranslationY(float f) {
+                    super.setTranslationY(f);
+                    FrameLayout frameLayout2 = BottomSheet.this.topBulletinContainer;
+                    if (frameLayout2 != null) {
+                        frameLayout2.setTranslationY((-(r0.container.getHeight() - BottomSheet.this.containerView.getY())) + BottomSheet.this.backgroundPaddingTop);
+                    }
+                    BottomSheet.this.onContainerTranslationYChanged(f);
+                }
+            };
+            this.containerView = frameLayout;
+            frameLayout.setBackgroundDrawable(this.shadowDrawable);
+            this.containerView.setPadding(this.backgroundPaddingLeft, ((this.applyTopPadding ? AndroidUtilities.dp(8.0f) : 0) + this.backgroundPaddingTop) - 1, this.backgroundPaddingLeft, this.applyBottomPadding ? AndroidUtilities.dp(8.0f) : 0);
+        }
+        this.containerView.setVisibility(4);
+        this.container.addView(this.containerView, 0, LayoutHelper.createFrame(-1, this.fullHeight ? -1 : -2, 80));
+        if (this.topBulletinContainer == null) {
+            FrameLayout frameLayout2 = new FrameLayout(getContext());
+            this.topBulletinContainer = frameLayout2;
+            ContainerView containerView = this.container;
+            containerView.addView(frameLayout2, containerView.indexOfChild(this.containerView) + 1, LayoutHelper.createFrame(-1, -2, 80));
+        }
+        if (this.title != null) {
+            TextView textView = new TextView(getContext()) { // from class: org.telegram.ui.ActionBar.BottomSheet.5
+                @Override // android.widget.TextView, android.view.View
+                protected void onMeasure(int i2, int i3) {
+                    super.onMeasure(i2, i3);
+                    if (BottomSheet.this.multipleLinesTitle) {
+                        int measuredHeight = getMeasuredHeight();
+                        BottomSheet bottomSheet = BottomSheet.this;
+                        View view = bottomSheet.customView;
+                        if (view != null) {
+                            ((ViewGroup.MarginLayoutParams) view.getLayoutParams()).topMargin = measuredHeight;
+                            return;
+                        }
+                        if (bottomSheet.containerView != null) {
+                            for (int i4 = 1; i4 < BottomSheet.this.containerView.getChildCount(); i4++) {
+                                View childAt = BottomSheet.this.containerView.getChildAt(i4);
+                                if (childAt instanceof BottomSheetCell) {
+                                    ((ViewGroup.MarginLayoutParams) childAt.getLayoutParams()).topMargin = measuredHeight;
+                                    measuredHeight += AndroidUtilities.dp(48.0f);
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+            this.titleView = textView;
+            textView.setText(this.title);
+            if (this.bigTitle) {
+                this.titleView.setTextColor(getThemedColor(Theme.key_dialogTextBlack));
+                this.titleView.setTextSize(1, 20.0f);
+                this.titleView.setTypeface(AndroidUtilities.bold());
+                this.titleView.setPadding(AndroidUtilities.dp(21.0f), AndroidUtilities.dp(this.multipleLinesTitle ? 14.0f : 6.0f), AndroidUtilities.dp(21.0f), AndroidUtilities.dp(8.0f));
+            } else {
+                this.titleView.setTextColor(getThemedColor(Theme.key_dialogTextGray2));
+                this.titleView.setTextSize(1, 16.0f);
+                this.titleView.setPadding(AndroidUtilities.dp(16.0f), AndroidUtilities.dp(this.multipleLinesTitle ? 8.0f : 0.0f), AndroidUtilities.dp(16.0f), AndroidUtilities.dp(8.0f));
+            }
+            if (this.multipleLinesTitle) {
+                this.titleView.setSingleLine(false);
+                this.titleView.setMaxLines(5);
+                this.titleView.setEllipsize(TextUtils.TruncateAt.END);
+            } else {
+                this.titleView.setLines(1);
+                this.titleView.setSingleLine(true);
+                this.titleView.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+            }
+            this.titleView.setGravity(16);
+            i = 48;
+            this.containerView.addView(this.titleView, LayoutHelper.createFrame(-1, this.multipleLinesTitle ? -2.0f : 48));
+            this.titleView.setOnTouchListener(new View.OnTouchListener() { // from class: org.telegram.ui.ActionBar.BottomSheet$$ExternalSyntheticLambda4
+                @Override // android.view.View.OnTouchListener
+                public final boolean onTouch(View view, MotionEvent motionEvent) {
+                    return BottomSheet.lambda$onCreateInternal$4(view, motionEvent);
+                }
+            });
+        } else {
+            i = 0;
+        }
+        View view = this.customView;
+        if (view != null) {
+            if (view.getParent() != null) {
+                ((ViewGroup) this.customView.getParent()).removeView(this.customView);
+            }
+            if (!this.useBackgroundTopPadding) {
+                this.containerView.setClipToPadding(false);
+                this.containerView.setClipChildren(false);
+                this.container.setClipToPadding(false);
+                this.container.setClipChildren(false);
+                float f = i;
+                this.containerView.addView(this.customView, LayoutHelper.createFrame(-1, -2.0f, this.customViewGravity, 0.0f, f, 0.0f, 0.0f));
+                ((ViewGroup.MarginLayoutParams) this.customView.getLayoutParams()).topMargin = (-this.backgroundPaddingTop) + AndroidUtilities.dp(f);
+            } else {
+                this.containerView.addView(this.customView, LayoutHelper.createFrame(-1, -2.0f, this.customViewGravity, 0.0f, i, 0.0f, 0.0f));
+            }
+        } else if (this.items != null) {
+            int i2 = 0;
+            while (true) {
+                CharSequence[] charSequenceArr = this.items;
+                if (i2 >= charSequenceArr.length) {
+                    break;
+                }
+                if (charSequenceArr[i2] != null) {
+                    BottomSheetCell bottomSheetCell = new BottomSheetCell(getContext(), this.cellType, this.resourcesProvider);
+                    CharSequence charSequence = this.items[i2];
+                    int[] iArr = this.itemIcons;
+                    bottomSheetCell.setTextAndIcon(charSequence, iArr != null ? iArr[i2] : 0, null, this.bigTitle);
+                    this.containerView.addView(bottomSheetCell, LayoutHelper.createFrame(-1, 48.0f, 51, 0.0f, i, 0.0f, 0.0f));
+                    i += 48;
+                    bottomSheetCell.setTag(Integer.valueOf(i2));
+                    bottomSheetCell.setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.ActionBar.BottomSheet$$ExternalSyntheticLambda5
+                        @Override // android.view.View.OnClickListener
+                        public final void onClick(View view2) {
+                            this.f$0.lambda$onCreateInternal$5(view2);
+                        }
+                    });
+                    this.itemViews.add(bottomSheetCell);
+                }
+                i2++;
+            }
+        }
+        if (this.attachedFragment == null && window != null) {
+            WindowManager.LayoutParams attributes = window.getAttributes();
+            attributes.width = -1;
+            attributes.gravity = 51;
+            attributes.dimAmount = 0.0f;
+            int i3 = attributes.flags & (-3);
+            attributes.flags = i3;
+            if (this.focusable) {
+                attributes.softInputMode = this.focusableSoftInputMode;
+            } else {
+                attributes.flags = i3 | 131072;
+            }
+            if (this.isFullscreen) {
+                attributes.flags |= -2147416832;
+                this.container.setSystemUiVisibility(1284);
+            }
+            attributes.height = -1;
+            if (Build.VERSION.SDK_INT >= 28) {
+                attributes.layoutInDisplayCutoutMode = 1;
+            }
+            window.setAttributes(attributes);
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onCreateInternal$3() {
+        AndroidUtilities.removeFromParent(this.container);
+        this.attachedFragment.getLayoutContainer().addView(this.container);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onCreateInternal$5(View view) {
+        dismissWithButtonClick(((Integer) view.getTag()).intValue());
+    }
+
+    @Override // android.app.Dialog
+    protected void onStart() {
+        super.onStart();
+    }
+
+    public void setUseLightStatusBar(boolean z) {
+        this.useLightStatusBar = z;
+        int color = Theme.getColor(Theme.key_actionBarDefault, null, true);
+        int systemUiVisibility = this.container.getSystemUiVisibility();
+        this.container.setSystemUiVisibility((this.useLightStatusBar && color == -1) ? systemUiVisibility | 8192 : systemUiVisibility & (-8193));
+        if (this.attachedFragment != null) {
+            LaunchActivity.instance.checkSystemBarColors(true, true, true);
+        }
+    }
+
+    @Override // org.telegram.ui.ActionBar.BaseFragment.AttachedSheet
+    public boolean isAttachedLightStatusBar() {
+        return this.useLightStatusBar;
+    }
+
+    public boolean isFocusable() {
+        return this.focusable;
+    }
+
+    public void setFocusable(boolean z) {
+        if (this.focusable == z) {
+            return;
+        }
+        this.focusable = z;
+        Window window = getWindow();
+        WindowManager.LayoutParams attributes = window.getAttributes();
+        if (this.focusable) {
+            attributes.softInputMode = this.focusableSoftInputMode;
+            attributes.flags &= -131073;
+        } else {
+            attributes.softInputMode = 48;
+            attributes.flags |= 131072;
+        }
+        window.setAttributes(attributes);
+    }
+
+    public void setShowWithoutAnimation(boolean z) {
+        this.showWithoutAnimation = z;
+    }
+
+    public void setBackgroundColor(int i) {
+        this.shadowDrawable.setColorFilter(i, PorterDuff.Mode.MULTIPLY);
+        if (this.internalBackgroundColor != i) {
+            this.internalBackgroundColor = i;
+            ContainerView containerView = this.container;
+            if (containerView != null) {
+                int measuredHeight = containerView.getMeasuredHeight();
+                ContainerView containerView2 = this.container;
+                containerView.invalidate(0, measuredHeight - containerView2.internalPaddingBottom, containerView2.getMeasuredWidth(), this.container.getMeasuredHeight());
+            }
+        }
+    }
+
+    @Override // android.app.Dialog
+    public void show() {
+        if (AndroidUtilities.isSafeToShow(getContext())) {
+            if (this.attachedFragment != null) {
+                onCreateInternal();
+            } else {
+                super.show();
+            }
+            setShowing(true);
+            if (this.focusable) {
+                getWindow().setSoftInputMode(this.focusableSoftInputMode);
+            }
+            this.dismissed = false;
+            cancelSheetAnimation();
+            this.containerView.measure(View.MeasureSpec.makeMeasureSpec(AndroidUtilities.displaySize.x + (this.backgroundPaddingLeft * 2), Integer.MIN_VALUE), View.MeasureSpec.makeMeasureSpec(AndroidUtilities.displaySize.y, Integer.MIN_VALUE));
+            if (this.showWithoutAnimation) {
+                this.backDrawable.setAlpha(this.dimBehind ? this.dimBehindAlpha : 0);
+                this.containerView.setTranslationY(0.0f);
+                return;
+            }
+            this.backDrawable.setAlpha(0);
+            this.layoutCount = 2;
+            this.containerView.setTranslationY((AndroidUtilities.statusBarHeight * (1.0f - this.hideSystemVerticalInsetsProgress)) + r1.getMeasuredHeight() + (this.scrollNavBar ? Math.max(0, Math.min(AndroidUtilities.navigationBarHeight, getBottomInset())) : 0));
+            long j = this.openNoDelay ? 0L : 150L;
+            if (this.waitingKeyboard) {
+                j = 500;
+            }
+            Runnable runnable = new Runnable() { // from class: org.telegram.ui.ActionBar.BottomSheet.6
+                @Override // java.lang.Runnable
+                public void run() {
+                    BottomSheet bottomSheet = BottomSheet.this;
+                    if (bottomSheet.startAnimationRunnable != this || bottomSheet.dismissed) {
+                        return;
+                    }
+                    bottomSheet.startAnimationRunnable = null;
+                    bottomSheet.startOpenAnimation();
+                }
+            };
+            this.startAnimationRunnable = runnable;
+            AndroidUtilities.runOnUIThread(runnable, j);
+        }
+    }
+
+    public ColorDrawable getBackDrawable() {
+        return this.backDrawable;
+    }
+
+    public int getBackgroundPaddingTop() {
+        return this.backgroundPaddingTop;
+    }
+
+    public void setAllowDrawContent(boolean z) {
+        if (this.allowDrawContent != z) {
+            this.allowDrawContent = z;
+            this.container.setBackgroundDrawable(z ? this.backDrawable : null);
+            this.container.invalidate();
+        }
+    }
+
+    protected boolean canDismissWithSwipe() {
+        return this.canDismissWithSwipe;
+    }
+
+    public void setCanDismissWithSwipe(boolean z) {
+        this.canDismissWithSwipe = z;
+    }
+
+    public void setCustomView(View view) {
+        this.customView = view;
+    }
+
+    @Override // android.app.Dialog
+    public void setTitle(CharSequence charSequence) {
+        setTitle(charSequence, false);
+    }
+
+    public void setTitle(CharSequence charSequence, boolean z) {
+        this.title = charSequence;
+        this.bigTitle = z;
+    }
+
+    public void setApplyTopPadding(boolean z) {
+        this.applyTopPadding = z;
+    }
+
+    public void setApplyBottomPadding(boolean z) {
+        this.applyBottomPadding = z;
+    }
+
+    protected void onDismissWithTouchOutside() {
+        dismiss();
+    }
+
+    protected boolean canDismissWithTouchOutside() {
+        return this.canDismissWithTouchOutside;
+    }
+
+    protected boolean canDismissWithBackButton() {
+        return this.canDismissWithBackButton;
+    }
+
+    protected boolean isTouchOutside(float f, float f2) {
+        return f2 < ((float) this.containerView.getTop()) || f < ((float) this.containerView.getLeft()) || f > ((float) this.containerView.getRight());
+    }
+
+    public void setCanDismissWithTouchOutside(boolean z) {
+        this.canDismissWithTouchOutside = z;
+    }
+
+    public void setCanDismissWithBackButton(boolean z) {
+        this.canDismissWithBackButton = z;
+    }
+
+    public TextView getTitleView() {
+        return this.titleView;
+    }
+
+    /* JADX INFO: Access modifiers changed from: protected */
+    public void onContainerTranslationYChanged(float f) {
+        ContainerView containerView = this.container;
+        if (containerView != null) {
+            containerView.invalidate();
+        }
+    }
+
+    protected void cancelSheetAnimation() {
+        AnimatorSet animatorSet = this.currentSheetAnimation;
+        if (animatorSet != null) {
+            animatorSet.cancel();
+            this.currentSheetAnimation = null;
+        }
+        this.currentSheetAnimationType = 0;
+    }
+
+    public void setOnHideListener(DialogInterface.OnDismissListener onDismissListener) {
+        this.onHideListener = onDismissListener;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public void startOpenAnimation() {
+        if (this.dismissed) {
+            return;
+        }
+        this.containerView.setVisibility(0);
+        if (onCustomOpenAnimation()) {
+            return;
+        }
+        if (this.useHardwareLayer) {
+            this.container.setLayerType(2, null);
+        }
+        if (this.transitionFromRight) {
+            this.containerView.setTranslationX(AndroidUtilities.dp(48.0f));
+            this.containerView.setAlpha(0.0f);
+            this.containerView.setTranslationY(0.0f);
+        } else {
+            this.containerView.setTranslationY(getContainerViewHeight() + this.keyboardHeight + AndroidUtilities.dp(10.0f) + Math.max(0, Math.min(AndroidUtilities.navigationBarHeight, getBottomInset())));
+        }
+        this.currentSheetAnimationType = 1;
+        ValueAnimator valueAnimator = this.navigationBarAnimation;
+        if (valueAnimator != null) {
+            valueAnimator.cancel();
+        }
+        ValueAnimator valueAnimatorOfFloat = ValueAnimator.ofFloat(this.navigationBarAlpha, 1.0f);
+        this.navigationBarAnimation = valueAnimatorOfFloat;
+        valueAnimatorOfFloat.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() { // from class: org.telegram.ui.ActionBar.BottomSheet$$ExternalSyntheticLambda11
+            @Override // android.animation.ValueAnimator.AnimatorUpdateListener
+            public final void onAnimationUpdate(ValueAnimator valueAnimator2) {
+                this.f$0.lambda$startOpenAnimation$6(valueAnimator2);
+            }
+        });
+        this.currentSheetAnimation = new AnimatorSet();
+        ArrayList<Animator> arrayList = new ArrayList<>();
+        arrayList.add(ObjectAnimator.ofFloat(this.containerView, (Property<ViewGroup, Float>) View.TRANSLATION_X, 0.0f));
+        arrayList.add(ObjectAnimator.ofFloat(this.containerView, (Property<ViewGroup, Float>) View.ALPHA, 1.0f));
+        arrayList.add(ObjectAnimator.ofFloat(this.containerView, (Property<ViewGroup, Float>) View.TRANSLATION_Y, 0.0f));
+        arrayList.add(ObjectAnimator.ofInt(this.backDrawable, (Property<ColorDrawable, Integer>) AnimationProperties.COLOR_DRAWABLE_ALPHA, this.dimBehind ? this.dimBehindAlpha : 0));
+        arrayList.add(this.navigationBarAnimation);
+        appendOpenAnimator(true, arrayList);
+        this.currentSheetAnimation.playTogether(arrayList);
+        if (this.transitionFromRight) {
+            this.currentSheetAnimation.setDuration(250L);
+            this.currentSheetAnimation.setInterpolator(CubicBezierInterpolator.DEFAULT);
+        } else {
+            this.currentSheetAnimation.setDuration(400L);
+            this.currentSheetAnimation.setInterpolator(this.openInterpolator);
+        }
+        this.currentSheetAnimation.setStartDelay(this.waitingKeyboard ? 0L : 20L);
+        this.currentSheetAnimation.setInterpolator(this.openInterpolator);
+        this.notificationsLocker.lock();
+        this.currentSheetAnimation.addListener(new AnimatorListenerAdapter() { // from class: org.telegram.ui.ActionBar.BottomSheet.7
+            @Override // android.animation.AnimatorListenerAdapter, android.animation.Animator.AnimatorListener
+            public void onAnimationEnd(Animator animator) {
+                AnimatorSet animatorSet = BottomSheet.this.currentSheetAnimation;
+                if (animatorSet != null && animatorSet.equals(animator)) {
+                    BottomSheet bottomSheet = BottomSheet.this;
+                    bottomSheet.currentSheetAnimation = null;
+                    bottomSheet.currentSheetAnimationType = 0;
+                    bottomSheet.onOpenAnimationEnd();
+                    BottomSheetDelegateInterface bottomSheetDelegateInterface = BottomSheet.this.delegate;
+                    if (bottomSheetDelegateInterface != null) {
+                        bottomSheetDelegateInterface.onOpenAnimationEnd();
+                    }
+                    BottomSheet bottomSheet2 = BottomSheet.this;
+                    if (bottomSheet2.useHardwareLayer) {
+                        bottomSheet2.container.setLayerType(0, null);
+                    }
+                    BottomSheet bottomSheet3 = BottomSheet.this;
+                    if (bottomSheet3.isFullscreen) {
+                        WindowManager.LayoutParams attributes = bottomSheet3.getWindow().getAttributes();
+                        attributes.flags &= -1025;
+                        BottomSheet.this.getWindow().setAttributes(attributes);
+                    }
+                }
+                if (BottomSheet.this.pauseAllHeavyOperations) {
+                    NotificationCenter.getGlobalInstance().lambda$postNotificationNameOnUIThread$1(NotificationCenter.startAllHeavyOperations, 512);
+                }
+                BottomSheet.this.notificationsLocker.unlock();
+            }
+
+            @Override // android.animation.AnimatorListenerAdapter, android.animation.Animator.AnimatorListener
+            public void onAnimationCancel(Animator animator) {
+                AnimatorSet animatorSet = BottomSheet.this.currentSheetAnimation;
+                if (animatorSet == null || !animatorSet.equals(animator)) {
+                    return;
+                }
+                BottomSheet bottomSheet = BottomSheet.this;
+                bottomSheet.currentSheetAnimation = null;
+                bottomSheet.currentSheetAnimationType = 0;
+            }
+        });
+        if (this.pauseAllHeavyOperations) {
+            NotificationCenter.getGlobalInstance().lambda$postNotificationNameOnUIThread$1(NotificationCenter.stopAllHeavyOperations, 512);
+        }
+        this.currentSheetAnimation.start();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$startOpenAnimation$6(ValueAnimator valueAnimator) {
+        this.navigationBarAlpha = ((Float) valueAnimator.getAnimatedValue()).floatValue();
+        ContainerView containerView = this.container;
+        if (containerView != null) {
+            containerView.invalidate();
+        }
+    }
+
+    public void setDelegate(BottomSheetDelegateInterface bottomSheetDelegateInterface) {
+        this.delegate = bottomSheetDelegateInterface;
+    }
+
+    public ContainerView getContainer() {
+        return this.container;
+    }
+
+    public ViewGroup getSheetContainer() {
+        return this.containerView;
+    }
+
+    public int getTag() {
+        return this.tag;
+    }
+
+    public void setDimBehind(boolean z) {
+        this.dimBehind = z;
+    }
+
+    public void setDimBehindAlpha(int i) {
+        this.dimBehindAlpha = i;
+    }
+
+    public void setItemText(int i, CharSequence charSequence) {
+        if (i < 0 || i >= this.itemViews.size()) {
+            return;
+        }
+        this.itemViews.get(i).textView.setText(charSequence);
+    }
+
+    public void setItemColor(int i, int i2, int i3) {
+        if (i < 0 || i >= this.itemViews.size()) {
+            return;
+        }
+        BottomSheetCell bottomSheetCell = this.itemViews.get(i);
+        bottomSheetCell.textView.setTextColor(i2);
+        bottomSheetCell.imageView.setColorFilter(new PorterDuffColorFilter(i3, PorterDuff.Mode.MULTIPLY));
+    }
+
+    public ArrayList<BottomSheetCell> getItemViews() {
+        return this.itemViews;
+    }
+
+    public void setItems(CharSequence[] charSequenceArr, int[] iArr, DialogInterface.OnClickListener onClickListener) {
+        this.items = charSequenceArr;
+        this.itemIcons = iArr;
+        this.onClickListener = onClickListener;
+    }
+
+    public void setTitleColor(int i) {
+        TextView textView = this.titleView;
+        if (textView == null) {
+            return;
+        }
+        textView.setTextColor(i);
+    }
+
+    public boolean isDismissed() {
+        return this.dismissed;
+    }
+
+    public void dismissWithButtonClick(final int i) {
+        if (this.dismissed) {
+            return;
+        }
+        this.dismissed = true;
+        cancelSheetAnimation();
+        this.currentSheetAnimationType = 2;
+        AnimatorSet animatorSet = new AnimatorSet();
+        this.currentSheetAnimation = animatorSet;
+        animatorSet.playTogether(ObjectAnimator.ofFloat(this.containerView, (Property<ViewGroup, Float>) View.TRANSLATION_Y, getContainerViewHeight() + this.keyboardHeight + AndroidUtilities.dp(10.0f) + Math.max(0, Math.min(AndroidUtilities.navigationBarHeight, getBottomInset()))), ObjectAnimator.ofInt(this.backDrawable, (Property<ColorDrawable, Integer>) AnimationProperties.COLOR_DRAWABLE_ALPHA, 0));
+        this.currentSheetAnimation.setDuration(this.cellType == Builder.CELL_TYPE_CALL ? 330L : 180L);
+        this.currentSheetAnimation.setInterpolator(CubicBezierInterpolator.EASE_OUT);
+        this.currentSheetAnimation.addListener(new AnonymousClass8(i));
+        NotificationCenter.getGlobalInstance().lambda$postNotificationNameOnUIThread$1(NotificationCenter.stopAllHeavyOperations, 512);
+        this.currentSheetAnimation.start();
+        if (this.cellType != Builder.CELL_TYPE_CALL || this.selectedPos == null) {
+            return;
+        }
+        int currentTextColor = getItemViews().get(this.selectedPos.intValue()).getTextView().getCurrentTextColor();
+        int currentTextColor2 = getItemViews().get(i).getTextView().getCurrentTextColor();
+        ValueAnimator valueAnimatorOfArgb = ValueAnimator.ofArgb(currentTextColor, currentTextColor2);
+        valueAnimatorOfArgb.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() { // from class: org.telegram.ui.ActionBar.BottomSheet$$ExternalSyntheticLambda0
+            @Override // android.animation.ValueAnimator.AnimatorUpdateListener
+            public final void onAnimationUpdate(ValueAnimator valueAnimator) {
+                this.f$0.lambda$dismissWithButtonClick$7(valueAnimator);
+            }
+        });
+        valueAnimatorOfArgb.setDuration(130L);
+        CubicBezierInterpolator cubicBezierInterpolator = CubicBezierInterpolator.DEFAULT;
+        valueAnimatorOfArgb.setInterpolator(cubicBezierInterpolator);
+        valueAnimatorOfArgb.start();
+        ValueAnimator valueAnimatorOfArgb2 = ValueAnimator.ofArgb(currentTextColor2, currentTextColor);
+        valueAnimatorOfArgb2.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() { // from class: org.telegram.ui.ActionBar.BottomSheet$$ExternalSyntheticLambda1
+            @Override // android.animation.ValueAnimator.AnimatorUpdateListener
+            public final void onAnimationUpdate(ValueAnimator valueAnimator) {
+                this.f$0.lambda$dismissWithButtonClick$8(i, valueAnimator);
+            }
+        });
+        valueAnimatorOfArgb2.setDuration(130L);
+        valueAnimatorOfArgb2.setInterpolator(cubicBezierInterpolator);
+        valueAnimatorOfArgb2.start();
+    }
+
+    /* JADX INFO: renamed from: org.telegram.ui.ActionBar.BottomSheet$8, reason: invalid class name */
+    class AnonymousClass8 extends AnimatorListenerAdapter {
+        final /* synthetic */ int val$item;
+
+        AnonymousClass8(int i) {
+            this.val$item = i;
+        }
+
+        @Override // android.animation.AnimatorListenerAdapter, android.animation.Animator.AnimatorListener
+        public void onAnimationEnd(Animator animator) {
+            AnimatorSet animatorSet = BottomSheet.this.currentSheetAnimation;
+            if (animatorSet != null && animatorSet.equals(animator)) {
+                BottomSheet bottomSheet = BottomSheet.this;
+                bottomSheet.currentSheetAnimation = null;
+                bottomSheet.currentSheetAnimationType = 0;
+                DialogInterface.OnClickListener onClickListener = bottomSheet.onClickListener;
+                if (onClickListener != null) {
+                    onClickListener.onClick(bottomSheet, this.val$item);
+                }
+                AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.ActionBar.BottomSheet$8$$ExternalSyntheticLambda0
+                    @Override // java.lang.Runnable
+                    public final void run() {
+                        this.f$0.lambda$onAnimationEnd$0();
+                    }
+                });
+            }
+            NotificationCenter.getGlobalInstance().lambda$postNotificationNameOnUIThread$1(NotificationCenter.startAllHeavyOperations, 512);
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$onAnimationEnd$0() {
+            BottomSheet bottomSheet = BottomSheet.this;
+            DialogInterface.OnDismissListener onDismissListener = bottomSheet.onHideListener;
+            if (onDismissListener != null) {
+                onDismissListener.onDismiss(bottomSheet);
+            }
+            try {
+                BottomSheet.this.dismissInternal();
+            } catch (Exception e) {
+                FileLog.e(e);
+            }
+        }
+
+        @Override // android.animation.AnimatorListenerAdapter, android.animation.Animator.AnimatorListener
+        public void onAnimationCancel(Animator animator) {
+            AnimatorSet animatorSet = BottomSheet.this.currentSheetAnimation;
+            if (animatorSet == null || !animatorSet.equals(animator)) {
+                return;
+            }
+            BottomSheet bottomSheet = BottomSheet.this;
+            bottomSheet.currentSheetAnimation = null;
+            bottomSheet.currentSheetAnimationType = 0;
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$dismissWithButtonClick$7(ValueAnimator valueAnimator) {
+        int iIntValue = ((Integer) valueAnimator.getAnimatedValue()).intValue();
+        setItemColor(this.selectedPos.intValue(), iIntValue, iIntValue);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$dismissWithButtonClick$8(int i, ValueAnimator valueAnimator) {
+        int iIntValue = ((Integer) valueAnimator.getAnimatedValue()).intValue();
+        setItemColor(i, iIntValue, iIntValue);
+    }
+
+    @Override // android.app.Dialog, android.view.Window.Callback
+    public boolean dispatchTouchEvent(MotionEvent motionEvent) {
+        if (this.dismissed) {
+            return false;
+        }
+        return super.dispatchTouchEvent(motionEvent);
+    }
+
+    public int getContainerViewHeight() {
+        ViewGroup viewGroup = this.containerView;
+        if (viewGroup == null) {
+            return 0;
+        }
+        return viewGroup.getMeasuredHeight();
+    }
+
+    public void forceKeyboardOnDismiss() {
+        this.forceKeyboardOnDismiss = true;
+    }
+
+    @Override // org.telegram.ui.ActionBar.BaseFragment.AttachedSheet
+    /* JADX INFO: renamed from: getWindowView */
+    public View mo3089getWindowView() {
+        return this.container;
+    }
+
+    @Override // org.telegram.ui.ActionBar.BaseFragment.AttachedSheet
+    public boolean isShown() {
+        return !this.dismissed;
+    }
+
+    /* JADX WARN: Removed duplicated region for block: B:48:0x0142  */
+    /* JADX WARN: Removed duplicated region for block: B:49:0x014c  */
+    @Override // android.app.Dialog, android.content.DialogInterface, org.telegram.ui.ActionBar.BaseFragment.AttachedSheet
+    /*
+        Code decompiled incorrectly, please refer to instructions dump.
+        To view partially-correct add '--show-bad-code' argument
+    */
+    public void dismiss() {
+        /*
+            Method dump skipped, instruction units count: 339
+            To view this dump add '--comments-level debug' option
+        */
+        throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.ActionBar.BottomSheet.dismiss():void");
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$dismiss$9() {
+        try {
+            dismissInternal();
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$dismiss$10(ValueAnimator valueAnimator) {
+        this.navigationBarAlpha = ((Float) valueAnimator.getAnimatedValue()).floatValue();
+        ContainerView containerView = this.container;
+        if (containerView != null) {
+            containerView.invalidate();
+        }
+    }
+
+    /* JADX INFO: renamed from: org.telegram.ui.ActionBar.BottomSheet$9, reason: invalid class name */
+    class AnonymousClass9 extends AnimatorListenerAdapter {
+        AnonymousClass9() {
+        }
+
+        @Override // android.animation.AnimatorListenerAdapter, android.animation.Animator.AnimatorListener
+        public void onAnimationEnd(Animator animator) {
+            AnimatorSet animatorSet = BottomSheet.this.currentSheetAnimation;
+            if (animatorSet != null && animatorSet.equals(animator)) {
+                BottomSheet bottomSheet = BottomSheet.this;
+                bottomSheet.currentSheetAnimation = null;
+                bottomSheet.currentSheetAnimationType = 0;
+                AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.ActionBar.BottomSheet$9$$ExternalSyntheticLambda0
+                    @Override // java.lang.Runnable
+                    public final void run() {
+                        this.f$0.lambda$onAnimationEnd$0();
+                    }
+                });
+            }
+            NotificationCenter.getGlobalInstance().lambda$postNotificationNameOnUIThread$1(NotificationCenter.startAllHeavyOperations, 512);
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$onAnimationEnd$0() {
+            try {
+                BottomSheet.this.dismissInternal();
+            } catch (Exception e) {
+                FileLog.e(e);
+            }
+        }
+
+        @Override // android.animation.AnimatorListenerAdapter, android.animation.Animator.AnimatorListener
+        public void onAnimationCancel(Animator animator) {
+            AnimatorSet animatorSet = BottomSheet.this.currentSheetAnimation;
+            if (animatorSet == null || !animatorSet.equals(animator)) {
+                return;
+            }
+            BottomSheet bottomSheet = BottomSheet.this;
+            bottomSheet.currentSheetAnimation = null;
+            bottomSheet.currentSheetAnimationType = 0;
+        }
+    }
+
+    @Override // org.telegram.ui.ActionBar.BaseFragment.AttachedSheet
+    public void dismiss(boolean z) {
+        dismiss();
+    }
+
+    public void release() {
+        dismissInternal();
+    }
+
+    @Override // org.telegram.ui.ActionBar.BaseFragment.AttachedSheet
+    public boolean attachedToParent() {
+        ContainerView containerView = this.container;
+        return containerView != null && containerView.isAttachedToWindow();
+    }
+
+    @Override // org.telegram.ui.ActionBar.BaseFragment.AttachedSheet
+    public int getNavigationBarColor(int i) {
+        float fClamp01;
+        ViewGroup viewGroup;
+        if (!attachedToParent() || (viewGroup = this.containerView) == null) {
+            fClamp01 = 0.0f;
+        } else if (this.transitionFromRight) {
+            fClamp01 = viewGroup.getAlpha();
+        } else {
+            fClamp01 = Utilities.clamp01(1.0f - (this.containerView.getTranslationY() / (((getContainerViewHeight() + this.keyboardHeight) + AndroidUtilities.dp(10.0f)) + (this.scrollNavBar ? Math.max(0, Math.min(AndroidUtilities.navigationBarHeight, getBottomInset())) : 0))));
+        }
+        return ColorUtils.blendARGB(i, this.navBarColor, fClamp01);
+    }
+
+    @Override // org.telegram.ui.ActionBar.BaseFragment.AttachedSheet
+    public void setOnDismissListener(final Runnable runnable) {
+        if (runnable != null) {
+            setOnHideListener(new DialogInterface.OnDismissListener() { // from class: org.telegram.ui.ActionBar.BottomSheet$$ExternalSyntheticLambda2
+                @Override // android.content.DialogInterface.OnDismissListener
+                public final void onDismiss(DialogInterface dialogInterface) {
+                    runnable.run();
+                }
+            });
+        }
+    }
+
+    @Override // android.app.Dialog
+    public void setOnDismissListener(DialogInterface.OnDismissListener onDismissListener) {
+        super.setOnDismissListener(onDismissListener);
+    }
+
+    public int getSheetAnimationType() {
+        return this.currentSheetAnimationType;
+    }
+
+    public void dismissInternal() {
+        BaseFragment baseFragment = this.attachedFragment;
+        if (baseFragment != null) {
+            baseFragment.removeSheet(this);
+            AndroidUtilities.removeFromParent(this.container);
+        } else {
+            try {
+                super.dismiss();
+            } catch (Exception e) {
+                FileLog.e((Throwable) e, false);
+            }
+        }
+    }
+
+    public static class Builder {
+        public static int CELL_TYPE_CALL = 4;
+        private BottomSheet bottomSheet;
+
+        public Builder(Context context) {
+            this(context, false);
+        }
+
+        public Builder(Context context, boolean z) {
+            this(context, z, null);
+        }
+
+        public Builder(Context context, boolean z, Theme.ResourcesProvider resourcesProvider) {
+            BottomSheet bottomSheet = new BottomSheet(context, z, resourcesProvider);
+            this.bottomSheet = bottomSheet;
+            bottomSheet.fixNavigationBar();
+        }
+
+        public Builder(Context context, boolean z, Theme.ResourcesProvider resourcesProvider, int i) {
+            BottomSheet bottomSheet = new BottomSheet(context, z, resourcesProvider);
+            this.bottomSheet = bottomSheet;
+            bottomSheet.setBackgroundColor(i);
+            this.bottomSheet.fixNavigationBar(i);
+        }
+
+        public Builder setItems(CharSequence[] charSequenceArr, DialogInterface.OnClickListener onClickListener) {
+            BottomSheet bottomSheet = this.bottomSheet;
+            bottomSheet.items = charSequenceArr;
+            bottomSheet.onClickListener = onClickListener;
+            return this;
+        }
+
+        public Builder setItems(CharSequence[] charSequenceArr, int[] iArr, DialogInterface.OnClickListener onClickListener) {
+            BottomSheet bottomSheet = this.bottomSheet;
+            bottomSheet.items = charSequenceArr;
+            bottomSheet.itemIcons = iArr;
+            bottomSheet.onClickListener = onClickListener;
+            return this;
+        }
+
+        public Builder setCustomView(View view) {
+            this.bottomSheet.customView = view;
+            return this;
+        }
+
+        public Builder setCustomView(View view, int i) {
+            BottomSheet bottomSheet = this.bottomSheet;
+            bottomSheet.customView = view;
+            bottomSheet.customViewGravity = i;
+            return this;
+        }
+
+        public Builder setTitle(CharSequence charSequence) {
+            return setTitle(charSequence, false);
+        }
+
+        public Builder setTitle(CharSequence charSequence, boolean z) {
+            BottomSheet bottomSheet = this.bottomSheet;
+            bottomSheet.title = charSequence;
+            bottomSheet.bigTitle = z;
+            return this;
+        }
+
+        public Builder selectedPos(Integer num) {
+            this.bottomSheet.selectedPos = num;
+            return this;
+        }
+
+        public Builder setCellType(int i) {
+            this.bottomSheet.cellType = i;
+            return this;
+        }
+
+        public Builder setTitleMultipleLines(boolean z) {
+            this.bottomSheet.multipleLinesTitle = z;
+            return this;
+        }
+
+        public BottomSheet create() {
+            return this.bottomSheet;
+        }
+
+        public BottomSheet setDimBehind(boolean z) {
+            BottomSheet bottomSheet = this.bottomSheet;
+            bottomSheet.dimBehind = z;
+            return bottomSheet;
+        }
+
+        public BottomSheet show() {
+            this.bottomSheet.show();
+            return this.bottomSheet;
+        }
+
+        public Builder setDelegate(BottomSheetDelegate bottomSheetDelegate) {
+            this.bottomSheet.setDelegate(bottomSheetDelegate);
+            return this;
+        }
+
+        public Builder setApplyTopPadding(boolean z) {
+            this.bottomSheet.applyTopPadding = z;
+            return this;
+        }
+
+        public Builder setApplyBottomPadding(boolean z) {
+            this.bottomSheet.applyBottomPadding = z;
+            return this;
+        }
+
+        public Runnable getDismissRunnable() {
+            return this.bottomSheet.dismissRunnable;
+        }
+
+        public Builder setOnPreDismissListener(DialogInterface.OnDismissListener onDismissListener) {
+            this.bottomSheet.setOnHideListener(onDismissListener);
+            return this;
+        }
+    }
+
+    public int getLeftInset() {
+        if (this.lastInsets != null) {
+            return (int) (r0.getSystemWindowInsetLeft() * (1.0f - this.hideSystemVerticalInsetsProgress));
+        }
+        return 0;
+    }
+
+    public int getRightInset() {
+        if (this.lastInsets != null) {
+            return (int) (r0.getSystemWindowInsetRight() * (1.0f - this.hideSystemVerticalInsetsProgress));
+        }
+        return 0;
+    }
+
+    public int getStatusBarHeight() {
+        return (int) (this.statusBarHeight * (1.0f - this.hideSystemVerticalInsetsProgress));
+    }
+
+    public int getTopInset() {
+        return this.statusBarHeight - AndroidUtilities.dp(8.0f);
+    }
+
+    public int getBottomInset() {
+        return (int) (this.bottomInset * (1.0f - this.hideSystemVerticalInsetsProgress));
+    }
+
+    public void setCurrentPanTranslationY(float f) {
+        this.currentPanTranslationY = f;
+        this.container.invalidate();
+    }
+
+    public void setOverlayNavBarColor(int i) {
+        this.overlayDrawNavBarColor = i;
+        ContainerView containerView = this.container;
+        if (containerView != null) {
+            containerView.invalidate();
+        }
+        if (this.attachedFragment != null) {
+            LaunchActivity.instance.checkSystemBarColors(true, true, true);
+            AndroidUtilities.setLightNavigationBar(mo3089getWindowView(), AndroidUtilities.computePerceivedBrightness(getNavigationBarColor(getThemedColor(Theme.key_windowBackgroundGray))) >= 0.721f);
+        } else {
+            AndroidUtilities.setNavigationBarColor(this, this.overlayDrawNavBarColor);
+            AndroidUtilities.setLightNavigationBar(this, ((double) AndroidUtilities.computePerceivedBrightness(this.overlayDrawNavBarColor)) > 0.721d);
+        }
+    }
+
+    public ViewGroup getContainerView() {
+        return this.containerView;
+    }
+
+    public int getCurrentAccount() {
+        return this.currentAccount;
+    }
+
+    /* JADX INFO: Access modifiers changed from: protected */
+    public int getThemedColor(int i) {
+        return Theme.getColor(i, this.resourcesProvider);
+    }
+
+    public void setOpenNoDelay(boolean z) {
+        this.openNoDelay = z;
+    }
+
+    public int getBackgroundPaddingLeft() {
+        return this.backgroundPaddingLeft;
+    }
+
+    private void setShowing(boolean z) {
+        if (this.showing == z) {
+            return;
+        }
+        this.showing = z;
+        if (this.openedLayerNum > 0) {
+            if (z) {
+                NotificationCenter.getGlobalInstance().lambda$postNotificationNameOnUIThread$1(NotificationCenter.stopAllHeavyOperations, Integer.valueOf(this.openedLayerNum));
+            } else {
+                NotificationCenter.getGlobalInstance().lambda$postNotificationNameOnUIThread$1(NotificationCenter.startAllHeavyOperations, Integer.valueOf(this.openedLayerNum));
+            }
+        }
+    }
+
+    @Override // android.app.Dialog, android.view.Window.Callback
+    public boolean dispatchKeyEvent(KeyEvent keyEvent) {
+        return super.dispatchKeyEvent(keyEvent);
+    }
+
+    public void setImageReceiverNumLevel(int i, int i2) {
+        this.playingImagesLayerNum = i;
+        this.openedLayerNum = i2;
+    }
+
+    public void smoothContainerViewLayout() {
+        this.smoothContainerViewLayoutUntil = System.currentTimeMillis() + 80;
+    }
+
+    public void makeAttached(BaseFragment baseFragment) {
+        if (AndroidUtilities.isTablet()) {
+            return;
+        }
+        this.attachedFragment = baseFragment;
+    }
+
+    @Override // org.telegram.ui.ActionBar.BaseFragment.AttachedSheet
+    public boolean onAttachedBackPressed() {
+        onBackPressed();
+        return true;
+    }
+
+    @Override // android.app.Dialog
+    public void onBackPressed() {
+        if (this.canDismissWithBackButton) {
+            if (this.attachedFragment == null) {
+                super.onBackPressed();
+            } else {
+                dismiss();
+            }
+        }
+    }
+
+    public Theme.ResourcesProvider getResourcesProvider() {
+        return this.resourcesProvider;
+    }
+}

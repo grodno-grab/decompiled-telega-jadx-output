@@ -1,0 +1,6415 @@
+package org.telegram.ui.Components;
+
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.AnimatorSet;
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
+import android.app.Activity;
+import android.app.Dialog;
+import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
+import android.graphics.RectF;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.os.Build;
+import android.os.Bundle;
+import android.text.Editable;
+import android.text.SpannableStringBuilder;
+import android.text.TextPaint;
+import android.text.TextUtils;
+import android.text.TextWatcher;
+import android.text.style.ImageSpan;
+import android.util.LongSparseArray;
+import android.util.Property;
+import android.view.ActionMode;
+import android.view.KeyEvent;
+import android.view.Menu;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewParent;
+import android.view.ViewPropertyAnimator;
+import android.view.WindowManager;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import androidx.annotation.Keep;
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
+import androidx.dynamicanimation.animation.DynamicAnimation;
+import androidx.dynamicanimation.animation.FloatValueHolder;
+import androidx.dynamicanimation.animation.SpringAnimation;
+import androidx.dynamicanimation.animation.SpringForce;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+import com.google.android.exoplayer2.util.Consumer;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Locale;
+import kotlin.KotlinVersion;
+import org.telegram.messenger.AccountInstance;
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.AnimationNotificationsLocker;
+import org.telegram.messenger.ChatObject;
+import org.telegram.messenger.ContactsController;
+import org.telegram.messenger.DialogObject;
+import org.telegram.messenger.DocumentObject;
+import org.telegram.messenger.Emoji;
+import org.telegram.messenger.FileLog;
+import org.telegram.messenger.ImageLocation;
+import org.telegram.messenger.ImageReceiver;
+import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.MediaController;
+import org.telegram.messenger.MediaDataController;
+import org.telegram.messenger.MessageObject;
+import org.telegram.messenger.MessagePreviewParams;
+import org.telegram.messenger.MessageSuggestionParams;
+import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.MessagesStorage;
+import org.telegram.messenger.NotificationCenter;
+import org.telegram.messenger.NotificationsSettingsFacade;
+import org.telegram.messenger.R;
+import org.telegram.messenger.SendMessagesHelper;
+import org.telegram.messenger.UserConfig;
+import org.telegram.messenger.UserObject;
+import org.telegram.messenger.Utilities;
+import org.telegram.messenger.VideoEditedInfo;
+import org.telegram.messenger.camera.CameraView;
+import org.telegram.tgnet.ConnectionsManager;
+import org.telegram.tgnet.RequestDelegate;
+import org.telegram.tgnet.TLObject;
+import org.telegram.tgnet.TLRPC;
+import org.telegram.ui.ActionBar.ActionBar;
+import org.telegram.ui.ActionBar.ActionBarMenuItem;
+import org.telegram.ui.ActionBar.ActionBarMenuSubItem;
+import org.telegram.ui.ActionBar.AdjustPanLayoutHelper;
+import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.BottomSheet;
+import org.telegram.ui.ActionBar.INavigationLayout;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.ActionBar.ThemeDescription;
+import org.telegram.ui.Business.ChatAttachAlertQuickRepliesLayout;
+import org.telegram.ui.Business.QuickRepliesController;
+import org.telegram.ui.ChatActivity;
+import org.telegram.ui.Components.AlertsCreator;
+import org.telegram.ui.Components.AnimationProperties;
+import org.telegram.ui.Components.Bulletin;
+import org.telegram.ui.Components.ChatActivityEnterView;
+import org.telegram.ui.Components.ChatAttachAlert;
+import org.telegram.ui.Components.ChatAttachAlertAudioLayout;
+import org.telegram.ui.Components.ChatAttachAlertContactsLayout;
+import org.telegram.ui.Components.ChatAttachAlertDocumentLayout;
+import org.telegram.ui.Components.ChatAttachAlertLocationLayout;
+import org.telegram.ui.Components.ChatAttachAlertPollLayout;
+import org.telegram.ui.Components.ImageUpdater;
+import org.telegram.ui.Components.MentionsContainerView;
+import org.telegram.ui.Components.MessagePreviewView;
+import org.telegram.ui.Components.Premium.PremiumFeatureBottomSheet;
+import org.telegram.ui.Components.RecyclerListView;
+import org.telegram.ui.Components.SizeNotifierFrameLayout;
+import org.telegram.ui.DialogsActivity;
+import org.telegram.ui.GradientClip;
+import org.telegram.ui.LaunchActivity;
+import org.telegram.ui.MessageSendPreview;
+import org.telegram.ui.PassportActivity;
+import org.telegram.ui.PaymentFormActivity;
+import org.telegram.ui.PhotoPickerActivity;
+import org.telegram.ui.PhotoPickerSearchActivity;
+import org.telegram.ui.PhotoViewer;
+import org.telegram.ui.PremiumPreviewFragment;
+import org.telegram.ui.Stars.MessageSuggestionOfferSheet;
+import org.telegram.ui.Stars.StarsController;
+import org.telegram.ui.Stars.StarsIntroActivity;
+import org.telegram.ui.Stories.recorder.StoryEntry;
+import org.telegram.ui.TopicsFragment;
+import org.telegram.ui.WebAppDisclaimerAlert;
+import org.telegram.ui.bots.BotWebViewMenuContainer$ActionBarColorsAnimating;
+import org.telegram.ui.bots.ChatAttachAlertBotWebViewLayout;
+import org.telegram.ui.web.BotWebViewContainer;
+import ru.dahl.messenger.remoteconfig.FeatureManager;
+import ru.dahl.messenger.voip.GroupCallEntryPoint;
+import ru.dahl.messenger.voip.TelegaVoIPHelper;
+
+/* JADX INFO: loaded from: classes6.dex */
+public class ChatAttachAlert extends BottomSheet implements NotificationCenter.NotificationCenterDelegate, BottomSheet.BottomSheetDelegateInterface {
+    public static int ID_TELEGA_CALL = 999;
+    public final Property ATTACH_ALERT_LAYOUT_TRANSLATION;
+    private final Property ATTACH_ALERT_PROGRESS;
+    public ActionBar actionBar;
+    private AnimatorSet actionBarAnimation;
+    private View actionBarShadow;
+    private boolean allowDrawContent;
+    public boolean allowEnterCaption;
+    protected boolean allowOrder;
+    protected boolean allowPassConfirmationAlert;
+    private SpringAnimation appearSpringAnimation;
+    private final Paint attachButtonPaint;
+    private int attachItemSize;
+    private ChatAttachAlertAudioLayout audioLayout;
+    protected int avatarPicker;
+    protected boolean avatarSearch;
+    protected Utilities.Callback0Return avatarWithBulletin;
+    public final BaseFragment baseFragment;
+    private float baseSelectedTextViewTranslationY;
+    private LongSparseArray botAttachLayouts;
+    private boolean botButtonProgressWasVisible;
+    private boolean botButtonWasVisible;
+    private float botMainButtonOffsetY;
+    private TextView botMainButtonTextView;
+    private RadialProgressView botProgressView;
+    private float bottomPannelTranslation;
+    private boolean buttonPressed;
+    private ButtonsAdapter buttonsAdapter;
+    private AnimatorSet buttonsAnimation;
+    private LinearLayoutManager buttonsLayoutManager;
+    protected RecyclerListView buttonsRecyclerView;
+    public boolean canOpenPreview;
+    public boolean captionAbove;
+    private FrameLayout captionContainer;
+    private float captionEditTextTopOffset;
+    protected boolean captionLimitBulletinShown;
+    private final NumberTextView captionLimitView;
+    private float chatActivityEnterViewAnimateFromTop;
+    private int codepointCount;
+    public ChatAttachAlertColorsLayout colorsLayout;
+    public EditTextEmoji commentTextView;
+    private int[] commentTextViewLocation;
+    private AnimatorSet commentsAnimator;
+    private boolean confirmationAlertShown;
+    private ChatAttachAlertContactsLayout contactsLayout;
+    protected float cornerRadius;
+    public final int currentAccount;
+    private AttachAlertLayout currentAttachLayout;
+    private int currentLimit;
+    float currentPanTranslationY;
+    public Utilities.Callback2 customStickerHandler;
+    private DecelerateInterpolator decelerateInterpolator;
+    protected ChatAttachViewDelegate delegate;
+    public boolean destroyed;
+    public long dialogId;
+    private ChatAttachAlertDocumentLayout documentLayout;
+    private ChatAttachAlertDocumentLayout.DocumentSelectActivityDelegate documentsDelegate;
+    private boolean documentsEnabled;
+    protected ActionBarMenuItem doneItem;
+    private int editType;
+    protected MessageObject editingMessageObject;
+    private long effectId;
+    private boolean enterCommentEventSent;
+    private ArrayList exclusionRects;
+    private android.graphics.Rect exclustionRect;
+    public boolean forUser;
+    private final boolean forceDarkTheme;
+    private FrameLayout frameLayout2;
+    private float fromScrollY;
+    protected FrameLayout headerView;
+    public boolean inBubbleMode;
+    public boolean isBizLocationPicker;
+    public boolean isPhotoPicker;
+    private boolean isSoundPicker;
+    public boolean isStickerMode;
+    public boolean isStoryAudioPicker;
+    public boolean isStoryLocationPicker;
+    private AttachAlertLayout[] layouts;
+    private ChatAttachAlertLocationLayout locationLayout;
+    protected int maxSelectedPhotos;
+    protected TextView mediaPreviewTextView;
+    protected LinearLayout mediaPreviewView;
+    public MentionsContainerView mentionContainer;
+    private AnimatorSet menuAnimator;
+    private boolean menuShowed;
+    private MessageSendPreview messageSendPreview;
+    public FrameLayout moveCaptionButton;
+    public ImageView moveCaptionButtonIcon;
+    private boolean musicEnabled;
+    private AttachAlertLayout nextAttachLayout;
+    private boolean openTransitionFinished;
+    protected boolean openWithFrontFaceCamera;
+    protected ActionBarMenuItem optionsItem;
+    private boolean overrideBackgroundColor;
+    private Paint paint;
+    public ImageUpdater parentImageUpdater;
+    public ChatActivity.ThemeDelegate parentThemeDelegate;
+    private PasscodeView passcodeView;
+    protected boolean paused;
+    private ChatAttachAlertPhotoLayout photoLayout;
+    private ChatAttachAlertPhotoLayoutPreview photoPreviewLayout;
+    private boolean photosEnabled;
+    public boolean pinnedToTop;
+    private boolean plainTextEnabled;
+    private ChatAttachAlertPollLayout pollLayout;
+    private boolean pollsEnabled;
+    private int previousScrollOffsetY;
+    private ChatAttachAlertQuickRepliesLayout quickRepliesLayout;
+    private RectF rect;
+    private ChatAttachRestrictedLayout restrictedLayout;
+    public int[] scrollOffsetY;
+    protected ActionBarMenuItem searchItem;
+    protected ImageView selectedArrowImageView;
+    private View selectedCountView;
+    private long selectedId;
+    protected ActionBarMenuItem selectedMenuItem;
+    protected TextView selectedTextView;
+    protected LinearLayout selectedView;
+    boolean sendButtonEnabled;
+    private float sendButtonEnabledProgress;
+    public boolean sent;
+    private ImageUpdater.AvatarFor setAvatarFor;
+    private View shadow;
+    private final boolean showingFromDialog;
+    public SizeNotifierFrameLayout sizeNotifierFrameLayout;
+    public boolean storyLocationPickerFileIsVideo;
+    public double[] storyLocationPickerLatLong;
+    public File storyLocationPickerPhotoFile;
+    public boolean storyMediaPicker;
+    private TextPaint textPaint;
+    private float toScrollY;
+    private boolean todoEnabled;
+    private ChatAttachAlertPollLayout todoLayout;
+    private ValueAnimator topBackgroundAnimator;
+    private final NumberTextView topCaptionLimitView;
+    public FrameLayout topCommentContainer;
+    public ImageView topCommentMoveButton;
+    public EditTextEmoji topCommentTextView;
+    public float translationProgress;
+    protected boolean typeButtonsAvailable;
+    private boolean videosEnabled;
+    private Object viewChangeAnimator;
+    private ChatActivityEnterView.SendButton writeButton;
+    private FrameLayout writeButtonContainer;
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public static /* synthetic */ boolean lambda$new$17(View view, MotionEvent motionEvent) {
+        return true;
+    }
+
+    @Override // org.telegram.ui.ActionBar.BottomSheet.BottomSheetDelegateInterface
+    public boolean canDismiss() {
+        return true;
+    }
+
+    @Override // org.telegram.ui.ActionBar.BottomSheet
+    protected boolean canDismissWithSwipe() {
+        return false;
+    }
+
+    public TLRPC.Chat getChat() {
+        BaseFragment baseFragment = this.baseFragment;
+        if (baseFragment instanceof ChatActivity) {
+            return ((ChatActivity) baseFragment).getCurrentChat();
+        }
+        return MessagesController.getInstance(this.currentAccount).getChat(Long.valueOf(-this.dialogId));
+    }
+
+    public void setCanOpenPreview(boolean z) {
+        this.canOpenPreview = z;
+        this.selectedArrowImageView.setVisibility((!z || this.avatarPicker == 2) ? 8 : 0);
+    }
+
+    public float getClipLayoutBottom() {
+        return this.frameLayout2.getMeasuredHeight() - ((this.frameLayout2.getMeasuredHeight() - AndroidUtilities.dp(84.0f)) * (1.0f - this.frameLayout2.getAlpha()));
+    }
+
+    public void showBotLayout(long j, boolean z) {
+        showBotLayout(j, null, false, z);
+    }
+
+    /* JADX WARN: Removed duplicated region for block: B:9:0x002f  */
+    /*
+        Code decompiled incorrectly, please refer to instructions dump.
+        To view partially-correct add '--show-bad-code' argument
+    */
+    public void showBotLayout(long r19, java.lang.String r21, boolean r22, boolean r23) {
+        /*
+            Method dump skipped, instruction units count: 202
+            To view this dump add '--comments-level debug' option
+        */
+        throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.Components.ChatAttachAlert.showBotLayout(long, java.lang.String, boolean, boolean):void");
+    }
+
+    /* JADX INFO: renamed from: org.telegram.ui.Components.ChatAttachAlert$1, reason: invalid class name */
+    class AnonymousClass1 implements BotWebViewContainer.Delegate {
+        private ValueAnimator botButtonAnimator;
+        final /* synthetic */ long val$id;
+        final /* synthetic */ String val$startCommand;
+        final /* synthetic */ ChatAttachAlertBotWebViewLayout val$webViewLayout;
+
+        @Override // org.telegram.ui.web.BotWebViewContainer.Delegate
+        public void onSetupSecondaryButton(boolean z, boolean z2, String str, int i, int i2, boolean z3, boolean z4, String str2) {
+        }
+
+        AnonymousClass1(ChatAttachAlertBotWebViewLayout chatAttachAlertBotWebViewLayout, String str, long j) {
+            this.val$webViewLayout = chatAttachAlertBotWebViewLayout;
+            this.val$startCommand = str;
+            this.val$id = j;
+        }
+
+        @Override // org.telegram.ui.web.BotWebViewContainer.Delegate
+        public void onWebAppSetupClosingBehavior(boolean z) {
+            this.val$webViewLayout.setNeedCloseConfirmation(z);
+        }
+
+        @Override // org.telegram.ui.web.BotWebViewContainer.Delegate
+        public void onWebAppSwipingBehavior(boolean z) {
+            this.val$webViewLayout.setAllowSwipes(z);
+        }
+
+        @Override // org.telegram.ui.web.BotWebViewContainer.Delegate
+        public void onCloseRequested(final Runnable runnable) {
+            ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+            if (chatAttachAlert.currentAttachLayout != this.val$webViewLayout) {
+                return;
+            }
+            chatAttachAlert.setFocusable(false);
+            ChatAttachAlert.this.getWindow().setSoftInputMode(48);
+            ChatAttachAlert.this.lambda$new$0();
+            AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Components.ChatAttachAlert$1$$ExternalSyntheticLambda3
+                @Override // java.lang.Runnable
+                public final void run() {
+                    ChatAttachAlert.AnonymousClass1.lambda$onCloseRequested$0(runnable);
+                }
+            }, 150L);
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public static /* synthetic */ void lambda$onCloseRequested$0(Runnable runnable) {
+            if (runnable != null) {
+                runnable.run();
+            }
+        }
+
+        @Override // org.telegram.ui.web.BotWebViewContainer.Delegate
+        public void onWebAppSetActionBarColor(int i, final int i2, boolean z) {
+            final int color = ((ColorDrawable) ChatAttachAlert.this.actionBar.getBackground()).getColor();
+            final BotWebViewMenuContainer$ActionBarColorsAnimating botWebViewMenuContainer$ActionBarColorsAnimating = new BotWebViewMenuContainer$ActionBarColorsAnimating();
+            ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+            botWebViewMenuContainer$ActionBarColorsAnimating.setFrom(chatAttachAlert.overrideBackgroundColor ? color : 0, ((BottomSheet) chatAttachAlert).resourcesProvider);
+            ChatAttachAlert chatAttachAlert2 = ChatAttachAlert.this;
+            chatAttachAlert2.overrideBackgroundColor = z;
+            botWebViewMenuContainer$ActionBarColorsAnimating.setTo(z ? i2 : 0, ((BottomSheet) chatAttachAlert2).resourcesProvider);
+            ValueAnimator duration = ValueAnimator.ofFloat(0.0f, 1.0f).setDuration(200L);
+            duration.setInterpolator(CubicBezierInterpolator.DEFAULT);
+            final ChatAttachAlertBotWebViewLayout chatAttachAlertBotWebViewLayout = this.val$webViewLayout;
+            duration.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() { // from class: org.telegram.ui.Components.ChatAttachAlert$1$$ExternalSyntheticLambda2
+                @Override // android.animation.ValueAnimator.AnimatorUpdateListener
+                public final void onAnimationUpdate(ValueAnimator valueAnimator) {
+                    this.f$0.lambda$onWebAppSetActionBarColor$1(color, i2, chatAttachAlertBotWebViewLayout, botWebViewMenuContainer$ActionBarColorsAnimating, valueAnimator);
+                }
+            });
+            duration.start();
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$onWebAppSetActionBarColor$1(int i, int i2, ChatAttachAlertBotWebViewLayout chatAttachAlertBotWebViewLayout, BotWebViewMenuContainer$ActionBarColorsAnimating botWebViewMenuContainer$ActionBarColorsAnimating, ValueAnimator valueAnimator) {
+            float fFloatValue = ((Float) valueAnimator.getAnimatedValue()).floatValue();
+            ChatAttachAlert.this.actionBar.setBackgroundColor(ColorUtils.blendARGB(i, i2, fFloatValue));
+            chatAttachAlertBotWebViewLayout.setCustomActionBarBackground(ColorUtils.blendARGB(i, i2, fFloatValue));
+            ChatAttachAlert.this.currentAttachLayout.invalidate();
+            ChatAttachAlert.this.sizeNotifierFrameLayout.invalidate();
+            botWebViewMenuContainer$ActionBarColorsAnimating.updateActionBar(ChatAttachAlert.this.actionBar, fFloatValue);
+        }
+
+        @Override // org.telegram.ui.web.BotWebViewContainer.Delegate
+        public void onWebAppSetBackgroundColor(int i) {
+            this.val$webViewLayout.setCustomBackground(i);
+        }
+
+        @Override // org.telegram.ui.web.BotWebViewContainer.Delegate
+        public void onWebAppOpenInvoice(TLRPC.InputInvoice inputInvoice, final String str, TLObject tLObject) {
+            PaymentFormActivity paymentFormActivity;
+            ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+            BaseFragment baseFragment = chatAttachAlert.baseFragment;
+            if (tLObject instanceof TLRPC.TL_payments_paymentFormStars) {
+                final AlertDialog alertDialog = new AlertDialog(ChatAttachAlert.this.getContext(), 3);
+                alertDialog.showDelayed(150L);
+                StarsController starsController = StarsController.getInstance(ChatAttachAlert.this.currentAccount);
+                TLRPC.TL_payments_paymentFormStars tL_payments_paymentFormStars = (TLRPC.TL_payments_paymentFormStars) tLObject;
+                Runnable runnable = new Runnable() { // from class: org.telegram.ui.Components.ChatAttachAlert$1$$ExternalSyntheticLambda4
+                    @Override // java.lang.Runnable
+                    public final void run() {
+                        alertDialog.dismiss();
+                    }
+                };
+                final ChatAttachAlertBotWebViewLayout chatAttachAlertBotWebViewLayout = this.val$webViewLayout;
+                starsController.openPaymentForm(null, inputInvoice, tL_payments_paymentFormStars, runnable, new Utilities.Callback() { // from class: org.telegram.ui.Components.ChatAttachAlert$1$$ExternalSyntheticLambda5
+                    @Override // org.telegram.messenger.Utilities.Callback
+                    public final void run(Object obj) {
+                        ChatAttachAlert.AnonymousClass1.lambda$onWebAppOpenInvoice$3(chatAttachAlertBotWebViewLayout, str, (String) obj);
+                    }
+                });
+                AndroidUtilities.hideKeyboard(this.val$webViewLayout);
+                return;
+            }
+            if (tLObject instanceof TLRPC.PaymentForm) {
+                TLRPC.PaymentForm paymentForm = (TLRPC.PaymentForm) tLObject;
+                MessagesController.getInstance(chatAttachAlert.currentAccount).putUsers(paymentForm.users, false);
+                paymentFormActivity = new PaymentFormActivity(paymentForm, str, baseFragment);
+            } else {
+                paymentFormActivity = tLObject instanceof TLRPC.PaymentReceipt ? new PaymentFormActivity((TLRPC.PaymentReceipt) tLObject) : null;
+            }
+            if (paymentFormActivity != null) {
+                this.val$webViewLayout.scrollToTop();
+                AndroidUtilities.hideKeyboard(this.val$webViewLayout);
+                final OverlayActionBarLayoutDialog overlayActionBarLayoutDialog = new OverlayActionBarLayoutDialog(baseFragment.getParentActivity(), ((BottomSheet) ChatAttachAlert.this).resourcesProvider);
+                overlayActionBarLayoutDialog.show();
+                final ChatAttachAlertBotWebViewLayout chatAttachAlertBotWebViewLayout2 = this.val$webViewLayout;
+                paymentFormActivity.setPaymentFormCallback(new PaymentFormActivity.PaymentFormCallback() { // from class: org.telegram.ui.Components.ChatAttachAlert$1$$ExternalSyntheticLambda6
+                    @Override // org.telegram.ui.PaymentFormActivity.PaymentFormCallback
+                    public final void onInvoiceStatusChanged(PaymentFormActivity.InvoiceStatus invoiceStatus) {
+                        ChatAttachAlert.AnonymousClass1.lambda$onWebAppOpenInvoice$4(overlayActionBarLayoutDialog, chatAttachAlertBotWebViewLayout2, str, invoiceStatus);
+                    }
+                });
+                paymentFormActivity.setResourcesProvider(((BottomSheet) ChatAttachAlert.this).resourcesProvider);
+                overlayActionBarLayoutDialog.addFragment(paymentFormActivity);
+            }
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public static /* synthetic */ void lambda$onWebAppOpenInvoice$3(ChatAttachAlertBotWebViewLayout chatAttachAlertBotWebViewLayout, String str, String str2) {
+            chatAttachAlertBotWebViewLayout.getWebViewContainer().onInvoiceStatusUpdate(str, str2);
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public static /* synthetic */ void lambda$onWebAppOpenInvoice$4(OverlayActionBarLayoutDialog overlayActionBarLayoutDialog, ChatAttachAlertBotWebViewLayout chatAttachAlertBotWebViewLayout, String str, PaymentFormActivity.InvoiceStatus invoiceStatus) {
+            if (invoiceStatus != PaymentFormActivity.InvoiceStatus.PENDING) {
+                overlayActionBarLayoutDialog.dismiss();
+            }
+            chatAttachAlertBotWebViewLayout.getWebViewContainer().onInvoiceStatusUpdate(str, invoiceStatus.name().toLowerCase(Locale.ROOT));
+        }
+
+        @Override // org.telegram.ui.web.BotWebViewContainer.Delegate
+        public void onWebAppExpand() {
+            AttachAlertLayout attachAlertLayout = ChatAttachAlert.this.currentAttachLayout;
+            ChatAttachAlertBotWebViewLayout chatAttachAlertBotWebViewLayout = this.val$webViewLayout;
+            if (attachAlertLayout == chatAttachAlertBotWebViewLayout && chatAttachAlertBotWebViewLayout.canExpandByRequest()) {
+                this.val$webViewLayout.scrollToTop();
+            }
+        }
+
+        @Override // org.telegram.ui.web.BotWebViewContainer.Delegate
+        public void onWebAppSwitchInlineQuery(final TLRPC.User user, final String str, List list) {
+            if (list.isEmpty()) {
+                BaseFragment baseFragment = ChatAttachAlert.this.baseFragment;
+                if (baseFragment instanceof ChatActivity) {
+                    ((ChatActivity) baseFragment).getChatActivityEnterView().setFieldText("@" + UserObject.getPublicUsername(user) + " " + str);
+                }
+                ChatAttachAlert.this.dismiss(true);
+                return;
+            }
+            Bundle bundle = new Bundle();
+            bundle.putInt("dialogsType", 14);
+            bundle.putBoolean("onlySelect", true);
+            bundle.putBoolean("allowGroups", list.contains("groups"));
+            bundle.putBoolean("allowLegacyGroups", list.contains("groups"));
+            bundle.putBoolean("allowMegagroups", list.contains("groups"));
+            bundle.putBoolean("allowUsers", list.contains("users"));
+            bundle.putBoolean("allowChannels", list.contains("channels"));
+            bundle.putBoolean("allowBots", list.contains("bots"));
+            DialogsActivity dialogsActivity = new DialogsActivity(bundle);
+            final OverlayActionBarLayoutDialog overlayActionBarLayoutDialog = new OverlayActionBarLayoutDialog(ChatAttachAlert.this.getContext(), ((BottomSheet) ChatAttachAlert.this).resourcesProvider);
+            dialogsActivity.setDelegate(new DialogsActivity.DialogsActivityDelegate() { // from class: org.telegram.ui.Components.ChatAttachAlert$1$$ExternalSyntheticLambda1
+                @Override // org.telegram.ui.DialogsActivity.DialogsActivityDelegate
+                public final boolean didSelectDialogs(DialogsActivity dialogsActivity2, ArrayList arrayList, CharSequence charSequence, boolean z, boolean z2, int i, TopicsFragment topicsFragment) {
+                    return this.f$0.lambda$onWebAppSwitchInlineQuery$5(user, str, overlayActionBarLayoutDialog, dialogsActivity2, arrayList, charSequence, z, z2, i, topicsFragment);
+                }
+            });
+            overlayActionBarLayoutDialog.show();
+            overlayActionBarLayoutDialog.addFragment(dialogsActivity);
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ boolean lambda$onWebAppSwitchInlineQuery$5(TLRPC.User user, String str, OverlayActionBarLayoutDialog overlayActionBarLayoutDialog, DialogsActivity dialogsActivity, ArrayList arrayList, CharSequence charSequence, boolean z, boolean z2, int i, TopicsFragment topicsFragment) {
+            long j = ((MessagesStorage.TopicKey) arrayList.get(0)).dialogId;
+            Bundle bundle = new Bundle();
+            bundle.putBoolean("scrollToTopOnResume", true);
+            if (DialogObject.isEncryptedDialog(j)) {
+                bundle.putInt("enc_id", DialogObject.getEncryptedChatId(j));
+            } else if (DialogObject.isUserDialog(j)) {
+                bundle.putLong("user_id", j);
+            } else {
+                bundle.putLong("chat_id", -j);
+            }
+            bundle.putString("start_text", "@" + UserObject.getPublicUsername(user) + " " + str);
+            ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+            BaseFragment baseFragment = chatAttachAlert.baseFragment;
+            if (MessagesController.getInstance(chatAttachAlert.currentAccount).checkCanOpenChat(bundle, baseFragment)) {
+                overlayActionBarLayoutDialog.dismiss();
+                ChatAttachAlert.this.dismiss(true);
+                baseFragment.presentFragment(new INavigationLayout.NavigationParams(new ChatActivity(bundle)).setRemoveLast(true));
+            }
+            return true;
+        }
+
+        @Override // org.telegram.ui.web.BotWebViewContainer.Delegate
+        public void onSetupMainButton(final boolean z, boolean z2, String str, int i, int i2, final boolean z3, boolean z4) {
+            AttachAlertLayout attachAlertLayout = ChatAttachAlert.this.currentAttachLayout;
+            ChatAttachAlertBotWebViewLayout chatAttachAlertBotWebViewLayout = this.val$webViewLayout;
+            if (attachAlertLayout == chatAttachAlertBotWebViewLayout) {
+                if (chatAttachAlertBotWebViewLayout.isBotButtonAvailable() || this.val$startCommand != null) {
+                    ChatAttachAlert.this.botMainButtonTextView.setClickable(z2);
+                    ChatAttachAlert.this.botMainButtonTextView.setText(str);
+                    ChatAttachAlert.this.botMainButtonTextView.setTextColor(i2);
+                    ChatAttachAlert.this.botMainButtonTextView.setBackground(BotWebViewContainer.getMainButtonRippleDrawable(i));
+                    ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+                    if (chatAttachAlert.botButtonWasVisible != z) {
+                        chatAttachAlert.botButtonWasVisible = z;
+                        ValueAnimator valueAnimator = this.botButtonAnimator;
+                        if (valueAnimator != null) {
+                            valueAnimator.cancel();
+                        }
+                        ValueAnimator duration = ValueAnimator.ofFloat(z ? 0.0f : 1.0f, z ? 1.0f : 0.0f).setDuration(250L);
+                        this.botButtonAnimator = duration;
+                        duration.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() { // from class: org.telegram.ui.Components.ChatAttachAlert$1$$ExternalSyntheticLambda0
+                            @Override // android.animation.ValueAnimator.AnimatorUpdateListener
+                            public final void onAnimationUpdate(ValueAnimator valueAnimator2) {
+                                this.f$0.lambda$onSetupMainButton$6(valueAnimator2);
+                            }
+                        });
+                        this.botButtonAnimator.addListener(new AnimatorListenerAdapter() { // from class: org.telegram.ui.Components.ChatAttachAlert.1.1
+                            @Override // android.animation.AnimatorListenerAdapter, android.animation.Animator.AnimatorListener
+                            public void onAnimationStart(Animator animator) {
+                                if (z) {
+                                    ChatAttachAlert.this.botMainButtonTextView.setAlpha(0.0f);
+                                    ChatAttachAlert.this.botMainButtonTextView.setVisibility(0);
+                                    int iDp = AndroidUtilities.dp(36.0f);
+                                    for (int i3 = 0; i3 < ChatAttachAlert.this.botAttachLayouts.size(); i3++) {
+                                        ((ChatAttachAlertBotWebViewLayout) ChatAttachAlert.this.botAttachLayouts.valueAt(i3)).setMeasureOffsetY(iDp);
+                                    }
+                                    return;
+                                }
+                                ChatAttachAlert.this.buttonsRecyclerView.setAlpha(0.0f);
+                                ChatAttachAlert.this.buttonsRecyclerView.setVisibility(0);
+                            }
+
+                            @Override // android.animation.AnimatorListenerAdapter, android.animation.Animator.AnimatorListener
+                            public void onAnimationEnd(Animator animator) {
+                                if (!z) {
+                                    ChatAttachAlert.this.botMainButtonTextView.setVisibility(8);
+                                } else {
+                                    ChatAttachAlert.this.buttonsRecyclerView.setVisibility(8);
+                                }
+                                int iDp = z ? AndroidUtilities.dp(36.0f) : 0;
+                                for (int i3 = 0; i3 < ChatAttachAlert.this.botAttachLayouts.size(); i3++) {
+                                    ((ChatAttachAlertBotWebViewLayout) ChatAttachAlert.this.botAttachLayouts.valueAt(i3)).setMeasureOffsetY(iDp);
+                                }
+                                AnonymousClass1 anonymousClass1 = AnonymousClass1.this;
+                                if (anonymousClass1.botButtonAnimator == animator) {
+                                    anonymousClass1.botButtonAnimator = null;
+                                }
+                            }
+                        });
+                        this.botButtonAnimator.start();
+                    }
+                    ChatAttachAlert.this.botProgressView.setProgressColor(i2);
+                    ChatAttachAlert chatAttachAlert2 = ChatAttachAlert.this;
+                    if (chatAttachAlert2.botButtonProgressWasVisible != z3) {
+                        chatAttachAlert2.botProgressView.animate().cancel();
+                        if (z3) {
+                            ChatAttachAlert.this.botProgressView.setAlpha(0.0f);
+                            ChatAttachAlert.this.botProgressView.setVisibility(0);
+                        }
+                        ChatAttachAlert.this.botProgressView.animate().alpha(z3 ? 1.0f : 0.0f).scaleX(z3 ? 1.0f : 0.1f).scaleY(z3 ? 1.0f : 0.1f).setDuration(250L).setListener(new AnimatorListenerAdapter() { // from class: org.telegram.ui.Components.ChatAttachAlert.1.2
+                            @Override // android.animation.AnimatorListenerAdapter, android.animation.Animator.AnimatorListener
+                            public void onAnimationEnd(Animator animator) {
+                                ChatAttachAlert chatAttachAlert3 = ChatAttachAlert.this;
+                                boolean z5 = z3;
+                                chatAttachAlert3.botButtonProgressWasVisible = z5;
+                                if (z5) {
+                                    return;
+                                }
+                                chatAttachAlert3.botProgressView.setVisibility(8);
+                            }
+                        }).start();
+                    }
+                }
+            }
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$onSetupMainButton$6(ValueAnimator valueAnimator) {
+            float fFloatValue = ((Float) valueAnimator.getAnimatedValue()).floatValue();
+            ChatAttachAlert.this.buttonsRecyclerView.setAlpha(1.0f - fFloatValue);
+            ChatAttachAlert.this.botMainButtonTextView.setAlpha(fFloatValue);
+            ChatAttachAlert.this.botMainButtonOffsetY = fFloatValue * AndroidUtilities.dp(36.0f);
+            ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+            chatAttachAlert.shadow.setTranslationY(chatAttachAlert.botMainButtonOffsetY);
+            ChatAttachAlert chatAttachAlert2 = ChatAttachAlert.this;
+            chatAttachAlert2.buttonsRecyclerView.setTranslationY(chatAttachAlert2.botMainButtonOffsetY);
+        }
+
+        @Override // org.telegram.ui.web.BotWebViewContainer.Delegate
+        public void onSetBackButtonVisible(boolean z) {
+            AndroidUtilities.updateImageViewImageAnimated(ChatAttachAlert.this.actionBar.getBackButton(), z ? R.drawable.ic_ab_back : R.drawable.ic_close_white);
+        }
+
+        @Override // org.telegram.ui.web.BotWebViewContainer.Delegate
+        public void onSetSettingsButtonVisible(boolean z) {
+            ActionBarMenuSubItem actionBarMenuSubItem = this.val$webViewLayout.settingsItem;
+            if (actionBarMenuSubItem != null) {
+                actionBarMenuSubItem.setVisibility(z ? 0 : 8);
+            }
+        }
+
+        @Override // org.telegram.ui.web.BotWebViewContainer.Delegate
+        public boolean isClipboardAvailable() {
+            return MediaDataController.getInstance(ChatAttachAlert.this.currentAccount).botInAttachMenu(this.val$id) || MessagesController.getInstance(ChatAttachAlert.this.currentAccount).whitelistedBots.contains(Long.valueOf(this.val$id));
+        }
+    }
+
+    public boolean checkCaption(CharSequence charSequence) {
+        BaseFragment baseFragment = this.baseFragment;
+        if (!(baseFragment instanceof ChatActivity)) {
+            return false;
+        }
+        return ChatActivityEnterView.checkPremiumAnimatedEmoji(this.currentAccount, ((ChatActivity) baseFragment).getDialogId(), this.baseFragment, this.sizeNotifierFrameLayout, charSequence);
+    }
+
+    public void avatarFor(ImageUpdater.AvatarFor avatarFor) {
+        this.setAvatarFor = avatarFor;
+    }
+
+    public ImageUpdater.AvatarFor getAvatarFor() {
+        return this.setAvatarFor;
+    }
+
+    public void setImageUpdater(ImageUpdater imageUpdater) {
+        this.parentImageUpdater = imageUpdater;
+    }
+
+    public void setupPhotoPicker(String str) {
+        this.avatarPicker = 1;
+        this.isPhotoPicker = true;
+        this.avatarSearch = false;
+        this.typeButtonsAvailable = false;
+        this.videosEnabled = false;
+        this.buttonsRecyclerView.setVisibility(8);
+        this.shadow.setVisibility(8);
+        this.selectedTextView.setText(str);
+        ChatAttachAlertPhotoLayout chatAttachAlertPhotoLayout = this.photoLayout;
+        if (chatAttachAlertPhotoLayout != null) {
+            chatAttachAlertPhotoLayout.updateAvatarPicker();
+        }
+    }
+
+    public void presentFragment(PhotoPickerActivity photoPickerActivity) {
+        BaseFragment baseFragment = this.baseFragment;
+        if (baseFragment != null) {
+            baseFragment.presentFragment(photoPickerActivity);
+            return;
+        }
+        BaseFragment lastFragment = LaunchActivity.getLastFragment();
+        if (lastFragment != null) {
+            lastFragment.presentFragment(photoPickerActivity);
+        }
+    }
+
+    public void setDialogId(long j) {
+        this.dialogId = j;
+    }
+
+    public long getDialogId() {
+        BaseFragment baseFragment = this.baseFragment;
+        if (baseFragment instanceof ChatActivity) {
+            return ((ChatActivity) baseFragment).getDialogId();
+        }
+        return this.dialogId;
+    }
+
+    public interface ChatAttachViewDelegate {
+        void didPressedButton(int i, boolean z, boolean z2, int i2, int i3, long j, boolean z3, boolean z4, long j2);
+
+        default void didSelectBot(TLRPC.User user) {
+        }
+
+        default boolean needEnterComment() {
+            return false;
+        }
+
+        default void onCameraOpened() {
+        }
+
+        default void onWallpaperSelected(Object obj) {
+        }
+
+        default void openAvatarsSearch() {
+        }
+
+        default boolean selectItemOnClicking() {
+            return false;
+        }
+
+        default void sendAudio(ArrayList arrayList, CharSequence charSequence, boolean z, int i, int i2, long j, boolean z2, long j2) {
+        }
+
+        default void doOnIdle(Runnable runnable) {
+            runnable.run();
+        }
+    }
+
+    public void updateDoneItemEnabled() {
+        AttachAlertLayout attachAlertLayout;
+        ActionBarMenuItem actionBarMenuItem = this.doneItem;
+        AttachAlertLayout attachAlertLayout2 = this.currentAttachLayout;
+        int i = 0;
+        actionBarMenuItem.setEnabled(attachAlertLayout2 == null ? false : attachAlertLayout2.isDoneItemEnabled());
+        AttachAlertLayout attachAlertLayout3 = this.currentAttachLayout;
+        float f = 0.0f;
+        if (attachAlertLayout3 != null) {
+            f = 0.0f + ((attachAlertLayout3.isDoneItemEnabled() ? 1.0f : 0.5f) * (this.nextAttachLayout == null ? 1.0f : this.translationProgress));
+        }
+        AttachAlertLayout attachAlertLayout4 = this.nextAttachLayout;
+        if (attachAlertLayout4 != null) {
+            f += (attachAlertLayout4.isDoneItemEnabled() ? 1.0f : 0.5f) * (1.0f - this.translationProgress);
+        }
+        this.doneItem.setAlpha(f);
+        ActionBarMenuItem actionBarMenuItem2 = this.doneItem;
+        AttachAlertLayout attachAlertLayout5 = this.currentAttachLayout;
+        if ((attachAlertLayout5 == null || !attachAlertLayout5.hasDoneItem()) && ((attachAlertLayout = this.nextAttachLayout) == null || !attachAlertLayout.hasDoneItem())) {
+            i = 4;
+        }
+        actionBarMenuItem2.setVisibility(i);
+    }
+
+    public static class AttachAlertLayout extends FrameLayout {
+        protected ChatAttachAlert parentAlert;
+        protected final Theme.ResourcesProvider resourcesProvider;
+
+        public void applyCaption(CharSequence charSequence) {
+        }
+
+        public boolean canDismissWithTouchOutside() {
+            return true;
+        }
+
+        public boolean canScheduleMessages() {
+            return true;
+        }
+
+        public void checkColors() {
+        }
+
+        public int getCurrentItemTop() {
+            return 0;
+        }
+
+        public int getCustomActionBarBackground() {
+            return 0;
+        }
+
+        public int getCustomBackground() {
+            return 0;
+        }
+
+        public int getFirstOffset() {
+            return 0;
+        }
+
+        public int getListTopPadding() {
+            return 0;
+        }
+
+        public int getSelectedItemsCount() {
+            return 0;
+        }
+
+        public ArrayList<ThemeDescription> getThemeDescriptions() {
+            return null;
+        }
+
+        public boolean hasCustomActionBarBackground() {
+            return false;
+        }
+
+        public boolean hasCustomBackground() {
+            return false;
+        }
+
+        public boolean hasDoneItem() {
+            return false;
+        }
+
+        public boolean isDoneItemEnabled() {
+            return false;
+        }
+
+        public int needsActionBar() {
+            return 0;
+        }
+
+        public boolean onBackPressed() {
+            return false;
+        }
+
+        public void onButtonsTranslationYUpdated() {
+        }
+
+        public void onContainerTranslationUpdated(float f) {
+        }
+
+        public boolean onContainerViewTouchEvent(MotionEvent motionEvent) {
+            return false;
+        }
+
+        public void onDestroy() {
+        }
+
+        public boolean onDismiss() {
+            return false;
+        }
+
+        public void onDismissWithButtonClick(int i) {
+        }
+
+        public boolean onDismissWithTouchOutside() {
+            return true;
+        }
+
+        public void onHidden() {
+        }
+
+        public void onHide() {
+        }
+
+        public void onHideShowProgress(float f) {
+        }
+
+        public void onMenuItemClick(int i) {
+        }
+
+        public void onOpenAnimationEnd() {
+        }
+
+        public void onPanTransitionEnd() {
+        }
+
+        public void onPanTransitionStart(boolean z, int i) {
+        }
+
+        public void onPause() {
+        }
+
+        public void onPreMeasure(int i, int i2) {
+        }
+
+        public void onResume() {
+        }
+
+        public void onSelectedItemsCountChanged(int i) {
+        }
+
+        public boolean onSheetKeyDown(int i, KeyEvent keyEvent) {
+            return false;
+        }
+
+        public void onShow(AttachAlertLayout attachAlertLayout) {
+        }
+
+        public void onShown() {
+        }
+
+        public void scrollToTop() {
+        }
+
+        public boolean sendSelectedItems(boolean z, int i, int i2, long j, boolean z2) {
+            return false;
+        }
+
+        public boolean shouldHideBottomButtons() {
+            return true;
+        }
+
+        public AttachAlertLayout(ChatAttachAlert chatAttachAlert, Context context, Theme.ResourcesProvider resourcesProvider) {
+            super(context);
+            this.resourcesProvider = resourcesProvider;
+            this.parentAlert = chatAttachAlert;
+        }
+
+        public int getButtonsHideOffset() {
+            return AndroidUtilities.dp(needsActionBar() != 0 ? 12.0f : 17.0f);
+        }
+
+        public int getThemedColor(int i) {
+            return Theme.getColor(i, this.resourcesProvider);
+        }
+    }
+
+    private class AttachButton extends FrameLayout {
+        private int backgroundKey;
+        private Animator checkAnimator;
+        private boolean checked;
+        private float checkedState;
+        private int currentId;
+        private RLottieImageView imageView;
+        private int permanentColor;
+        private int textKey;
+        private TextView textView;
+
+        @Override // android.view.View
+        public boolean hasOverlappingRendering() {
+            return false;
+        }
+
+        public AttachButton(Context context) {
+            super(context);
+            this.permanentColor = -1;
+            setWillNotDraw(false);
+            setFocusable(true);
+            RLottieImageView rLottieImageView = new RLottieImageView(context) { // from class: org.telegram.ui.Components.ChatAttachAlert.AttachButton.1
+                @Override // android.view.View
+                public void setScaleX(float f) {
+                    super.setScaleX(f);
+                    AttachButton.this.invalidate();
+                }
+            };
+            this.imageView = rLottieImageView;
+            rLottieImageView.setScaleType(ImageView.ScaleType.CENTER);
+            addView(this.imageView, LayoutHelper.createFrame(32, 32.0f, 49, 0.0f, 18.0f, 0.0f, 0.0f));
+            TextView textView = new TextView(context);
+            this.textView = textView;
+            textView.setMaxLines(2);
+            this.textView.setGravity(1);
+            this.textView.setEllipsize(TextUtils.TruncateAt.END);
+            this.textView.setTextColor(ChatAttachAlert.this.getThemedColor(Theme.key_dialogTextGray2));
+            this.textView.setTextSize(1, 12.0f);
+            this.textView.setLineSpacing(-AndroidUtilities.dp(2.0f), 1.0f);
+            this.textView.setImportantForAccessibility(2);
+            addView(this.textView, LayoutHelper.createFrame(-1, -2.0f, 51, 0.0f, 62.0f, 0.0f, 0.0f));
+        }
+
+        @Override // android.view.View
+        public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo accessibilityNodeInfo) {
+            super.onInitializeAccessibilityNodeInfo(accessibilityNodeInfo);
+            accessibilityNodeInfo.setText(this.textView.getText());
+            accessibilityNodeInfo.setEnabled(true);
+            accessibilityNodeInfo.setSelected(this.checked);
+        }
+
+        void updateCheckedState(boolean z) {
+            boolean z2 = this.checked;
+            long j = this.currentId;
+            long j2 = ChatAttachAlert.this.selectedId;
+            if (z2 == (j == j2)) {
+                return;
+            }
+            this.checked = j == j2;
+            Animator animator = this.checkAnimator;
+            if (animator != null) {
+                animator.cancel();
+            }
+            if (z) {
+                if (this.checked) {
+                    this.imageView.setProgress(0.0f);
+                    this.imageView.playAnimation();
+                }
+                ObjectAnimator objectAnimatorOfFloat = ObjectAnimator.ofFloat(this, "checkedState", this.checked ? 1.0f : 0.0f);
+                this.checkAnimator = objectAnimatorOfFloat;
+                objectAnimatorOfFloat.setDuration(200L);
+                this.checkAnimator.start();
+                return;
+            }
+            this.imageView.stopAnimation();
+            this.imageView.setProgress(0.0f);
+            setCheckedState(this.checked ? 1.0f : 0.0f);
+        }
+
+        @Keep
+        public void setCheckedState(float f) {
+            this.checkedState = f;
+            float f2 = 1.0f - (f * 0.06f);
+            this.imageView.setScaleX(f2);
+            this.imageView.setScaleY(f2);
+            TextView textView = this.textView;
+            int themedColor = ChatAttachAlert.this.getThemedColor(Theme.key_dialogTextGray2);
+            int themedColor2 = this.permanentColor;
+            if (themedColor2 == -1) {
+                themedColor2 = ChatAttachAlert.this.getThemedColor(this.textKey);
+            }
+            textView.setTextColor(ColorUtils.blendARGB(themedColor, themedColor2, this.checkedState));
+            invalidate();
+        }
+
+        @Keep
+        public float getCheckedState() {
+            return this.checkedState;
+        }
+
+        @Override // android.view.ViewGroup, android.view.View
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            updateCheckedState(false);
+        }
+
+        @Override // android.widget.FrameLayout, android.view.View
+        protected void onMeasure(int i, int i2) {
+            super.onMeasure(View.MeasureSpec.makeMeasureSpec(ChatAttachAlert.this.attachItemSize, TLObject.FLAG_30), View.MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(84.0f), TLObject.FLAG_30));
+        }
+
+        public void setTextAndIcon(int i, CharSequence charSequence, RLottieDrawable rLottieDrawable, int i2, int i3) {
+            this.currentId = i;
+            this.textView.setText(charSequence);
+            this.imageView.setAnimation(rLottieDrawable);
+            this.backgroundKey = i2;
+            this.textKey = i3;
+            this.textView.setTextColor(ColorUtils.blendARGB(ChatAttachAlert.this.getThemedColor(Theme.key_dialogTextGray2), ChatAttachAlert.this.getThemedColor(this.textKey), this.checkedState));
+        }
+
+        public void setTextAndIcon(int i, CharSequence charSequence, Drawable drawable, int i2, int i3) {
+            this.currentId = i;
+            this.textView.setText(charSequence);
+            this.imageView.setImageDrawable(drawable);
+            this.backgroundKey = i2;
+            this.textKey = i3;
+            this.textView.setTextColor(ColorUtils.blendARGB(ChatAttachAlert.this.getThemedColor(Theme.key_dialogTextGray2), ChatAttachAlert.this.getThemedColor(this.textKey), this.checkedState));
+        }
+
+        public void setPermanentColor(int i) {
+            this.permanentColor = i;
+            TextView textView = this.textView;
+            int themedColor = ChatAttachAlert.this.getThemedColor(Theme.key_dialogTextGray2);
+            int themedColor2 = this.permanentColor;
+            if (themedColor2 == -1) {
+                themedColor2 = ChatAttachAlert.this.getThemedColor(this.textKey);
+            }
+            textView.setTextColor(ColorUtils.blendARGB(themedColor, themedColor2, this.checkedState));
+        }
+
+        @Override // android.view.View
+        protected void onDraw(Canvas canvas) {
+            float scaleX = this.imageView.getScaleX() + (this.checkedState * 0.06f);
+            float fDp = AndroidUtilities.dp(23.0f) * scaleX;
+            float left = this.imageView.getLeft() + (this.imageView.getMeasuredWidth() / 2.0f);
+            float top = this.imageView.getTop() + (this.imageView.getMeasuredWidth() / 2.0f);
+            ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+            Paint paint = chatAttachAlert.attachButtonPaint;
+            int themedColor = this.permanentColor;
+            if (themedColor == -1) {
+                themedColor = chatAttachAlert.getThemedColor(this.backgroundKey);
+            }
+            paint.setColor(themedColor);
+            ChatAttachAlert.this.attachButtonPaint.setStyle(Paint.Style.STROKE);
+            ChatAttachAlert.this.attachButtonPaint.setStrokeWidth(AndroidUtilities.dp(3.0f) * scaleX);
+            ChatAttachAlert.this.attachButtonPaint.setAlpha(Math.round(this.checkedState * 255.0f));
+            canvas.drawCircle(left, top, fDp - (ChatAttachAlert.this.attachButtonPaint.getStrokeWidth() * 0.5f), ChatAttachAlert.this.attachButtonPaint);
+            ChatAttachAlert.this.attachButtonPaint.setAlpha(KotlinVersion.MAX_COMPONENT_VALUE);
+            ChatAttachAlert.this.attachButtonPaint.setStyle(Paint.Style.FILL);
+            canvas.drawCircle(left, top, fDp - (AndroidUtilities.dp(5.0f) * this.checkedState), ChatAttachAlert.this.attachButtonPaint);
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    class AttachBotButton extends FrameLayout {
+        private TLRPC.TL_attachMenuBot attachMenuBot;
+        private AvatarDrawable avatarDrawable;
+        private ValueAnimator checkAnimator;
+        private Boolean checked;
+        private float checkedState;
+        private TLRPC.User currentUser;
+        private int iconBackgroundColor;
+        private BackupImageView imageView;
+        private TextView nameTextView;
+        private View selector;
+        private int textColor;
+
+        public AttachBotButton(Context context) {
+            super(context);
+            this.avatarDrawable = new AvatarDrawable();
+            setWillNotDraw(false);
+            setFocusable(true);
+            setFocusableInTouchMode(true);
+            AnonymousClass1 anonymousClass1 = new AnonymousClass1(context, ChatAttachAlert.this);
+            this.imageView = anonymousClass1;
+            anonymousClass1.setRoundRadius(AndroidUtilities.dp(25.0f));
+            addView(this.imageView, LayoutHelper.createFrame(46, 46.0f, 49, 0.0f, 9.0f, 0.0f, 0.0f));
+            View view = new View(context);
+            this.selector = view;
+            view.setBackground(Theme.createSelectorDrawable(ChatAttachAlert.this.getThemedColor(Theme.key_dialogButtonSelector), 1, AndroidUtilities.dp(23.0f)));
+            addView(this.selector, LayoutHelper.createFrame(46, 46.0f, 49, 0.0f, 9.0f, 0.0f, 0.0f));
+            TextView textView = new TextView(context);
+            this.nameTextView = textView;
+            textView.setTextSize(1, 12.0f);
+            this.nameTextView.setGravity(49);
+            this.nameTextView.setLines(1);
+            this.nameTextView.setSingleLine(true);
+            this.nameTextView.setEllipsize(TextUtils.TruncateAt.END);
+            addView(this.nameTextView, LayoutHelper.createFrame(-1, -2.0f, 51, 6.0f, 60.0f, 6.0f, 0.0f));
+        }
+
+        /* JADX INFO: renamed from: org.telegram.ui.Components.ChatAttachAlert$AttachBotButton$1, reason: invalid class name */
+        class AnonymousClass1 extends BackupImageView {
+            final /* synthetic */ ChatAttachAlert val$this$0;
+
+            /* JADX WARN: 'super' call moved to the top of the method (can break code semantics) */
+            AnonymousClass1(Context context, ChatAttachAlert chatAttachAlert) {
+                super(context);
+                this.val$this$0 = chatAttachAlert;
+                this.imageReceiver.setDelegate(new ImageReceiver.ImageReceiverDelegate() { // from class: org.telegram.ui.Components.ChatAttachAlert$AttachBotButton$1$$ExternalSyntheticLambda0
+                    @Override // org.telegram.messenger.ImageReceiver.ImageReceiverDelegate
+                    public final void didSetImage(ImageReceiver imageReceiver, boolean z, boolean z2, boolean z3) {
+                        ChatAttachAlert.AttachBotButton.AnonymousClass1.lambda$new$0(imageReceiver, z, z2, z3);
+                    }
+                });
+            }
+
+            /* JADX INFO: Access modifiers changed from: private */
+            public static /* synthetic */ void lambda$new$0(ImageReceiver imageReceiver, boolean z, boolean z2, boolean z3) {
+                Drawable drawable = imageReceiver.getDrawable();
+                if (drawable instanceof RLottieDrawable) {
+                    RLottieDrawable rLottieDrawable = (RLottieDrawable) drawable;
+                    rLottieDrawable.setCustomEndFrame(0);
+                    rLottieDrawable.stop();
+                    rLottieDrawable.setProgress(0.0f, false);
+                }
+            }
+
+            @Override // android.view.View
+            public void setScaleX(float f) {
+                super.setScaleX(f);
+                AttachBotButton.this.invalidate();
+            }
+        }
+
+        @Override // android.view.View
+        public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo accessibilityNodeInfo) {
+            super.onInitializeAccessibilityNodeInfo(accessibilityNodeInfo);
+            accessibilityNodeInfo.setEnabled(true);
+            if (this.selector == null || !this.checked.booleanValue()) {
+                return;
+            }
+            accessibilityNodeInfo.setCheckable(true);
+            accessibilityNodeInfo.setChecked(true);
+        }
+
+        @Override // android.widget.FrameLayout, android.view.View
+        protected void onMeasure(int i, int i2) {
+            super.onMeasure(View.MeasureSpec.makeMeasureSpec(ChatAttachAlert.this.attachItemSize, TLObject.FLAG_30), View.MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(100.0f), TLObject.FLAG_30));
+        }
+
+        public void setCheckedState(float f) {
+            this.checkedState = f;
+            float f2 = 1.0f - (f * 0.06f);
+            this.imageView.setScaleX(f2);
+            this.imageView.setScaleY(f2);
+            this.nameTextView.setTextColor(ColorUtils.blendARGB(ChatAttachAlert.this.getThemedColor(Theme.key_dialogTextGray2), this.textColor, this.checkedState));
+            invalidate();
+        }
+
+        private void updateMargins() {
+            ((ViewGroup.MarginLayoutParams) this.nameTextView.getLayoutParams()).topMargin = AndroidUtilities.dp(this.attachMenuBot != null ? 62.0f : 60.0f);
+            ((ViewGroup.MarginLayoutParams) this.imageView.getLayoutParams()).topMargin = AndroidUtilities.dp(this.attachMenuBot != null ? 11.0f : 9.0f);
+        }
+
+        @Override // android.view.View
+        protected void onDraw(Canvas canvas) {
+            if (this.attachMenuBot != null) {
+                float scaleX = this.imageView.getScaleX() + (this.checkedState * 0.06f);
+                float fDp = AndroidUtilities.dp(23.0f) * scaleX;
+                float left = this.imageView.getLeft() + (this.imageView.getMeasuredWidth() / 2.0f);
+                float top = this.imageView.getTop() + (this.imageView.getMeasuredWidth() / 2.0f);
+                ChatAttachAlert.this.attachButtonPaint.setColor(this.iconBackgroundColor);
+                ChatAttachAlert.this.attachButtonPaint.setStyle(Paint.Style.STROKE);
+                ChatAttachAlert.this.attachButtonPaint.setStrokeWidth(AndroidUtilities.dp(3.0f) * scaleX);
+                ChatAttachAlert.this.attachButtonPaint.setAlpha(Math.round(this.checkedState * 255.0f));
+                canvas.drawCircle(left, top, fDp - (ChatAttachAlert.this.attachButtonPaint.getStrokeWidth() * 0.5f), ChatAttachAlert.this.attachButtonPaint);
+                ChatAttachAlert.this.attachButtonPaint.setAlpha(KotlinVersion.MAX_COMPONENT_VALUE);
+                ChatAttachAlert.this.attachButtonPaint.setStyle(Paint.Style.FILL);
+                canvas.drawCircle(left, top, fDp - (AndroidUtilities.dp(5.0f) * this.checkedState), ChatAttachAlert.this.attachButtonPaint);
+            }
+        }
+
+        @Override // android.view.ViewGroup, android.view.View
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            updateCheckedState(false);
+        }
+
+        void updateCheckedState(boolean z) {
+            boolean z2 = this.attachMenuBot != null && (-this.currentUser.id) == ChatAttachAlert.this.selectedId;
+            Boolean bool = this.checked;
+            if (bool != null && bool.booleanValue() == z2 && z) {
+                return;
+            }
+            this.checked = Boolean.valueOf(z2);
+            ValueAnimator valueAnimator = this.checkAnimator;
+            if (valueAnimator != null) {
+                valueAnimator.cancel();
+            }
+            RLottieDrawable lottieAnimation = this.imageView.getImageReceiver().getLottieAnimation();
+            if (z) {
+                if (this.checked.booleanValue() && lottieAnimation != null) {
+                    lottieAnimation.setAutoRepeat(0);
+                    lottieAnimation.setCustomEndFrame(-1);
+                    lottieAnimation.setProgress(0.0f, false);
+                    lottieAnimation.start();
+                }
+                ValueAnimator valueAnimatorOfFloat = ValueAnimator.ofFloat(this.checked.booleanValue() ? 0.0f : 1.0f, this.checked.booleanValue() ? 1.0f : 0.0f);
+                this.checkAnimator = valueAnimatorOfFloat;
+                valueAnimatorOfFloat.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() { // from class: org.telegram.ui.Components.ChatAttachAlert$AttachBotButton$$ExternalSyntheticLambda0
+                    @Override // android.animation.ValueAnimator.AnimatorUpdateListener
+                    public final void onAnimationUpdate(ValueAnimator valueAnimator2) {
+                        this.f$0.lambda$updateCheckedState$0(valueAnimator2);
+                    }
+                });
+                this.checkAnimator.setDuration(200L);
+                this.checkAnimator.start();
+                return;
+            }
+            if (lottieAnimation != null) {
+                lottieAnimation.stop();
+                lottieAnimation.setProgress(0.0f, false);
+            }
+            setCheckedState(this.checked.booleanValue() ? 1.0f : 0.0f);
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$updateCheckedState$0(ValueAnimator valueAnimator) {
+            setCheckedState(((Float) valueAnimator.getAnimatedValue()).floatValue());
+        }
+
+        public void setUser(TLRPC.User user) {
+            if (user == null) {
+                return;
+            }
+            this.nameTextView.setTextColor(ChatAttachAlert.this.getThemedColor(Theme.key_dialogTextGray2));
+            this.currentUser = user;
+            this.nameTextView.setText(ContactsController.formatName(user.first_name, user.last_name));
+            this.avatarDrawable.setInfo(ChatAttachAlert.this.currentAccount, user);
+            this.imageView.setForUserOrChat(user, this.avatarDrawable);
+            this.imageView.setSize(-1, -1);
+            this.imageView.setColorFilter(null);
+            this.attachMenuBot = null;
+            this.selector.setVisibility(0);
+            updateMargins();
+            setCheckedState(0.0f);
+            invalidate();
+        }
+
+        public void setAttachBot(TLRPC.User user, TLRPC.TL_attachMenuBot tL_attachMenuBot) {
+            boolean z;
+            if (user == null || tL_attachMenuBot == null) {
+                return;
+            }
+            this.nameTextView.setTextColor(ChatAttachAlert.this.getThemedColor(Theme.key_dialogTextGray2));
+            this.currentUser = user;
+            this.nameTextView.setText(tL_attachMenuBot.short_name);
+            this.avatarDrawable.setInfo(ChatAttachAlert.this.currentAccount, user);
+            TLRPC.TL_attachMenuBotIcon animatedAttachMenuBotIcon = MediaDataController.getAnimatedAttachMenuBotIcon(tL_attachMenuBot);
+            if (animatedAttachMenuBotIcon == null) {
+                animatedAttachMenuBotIcon = MediaDataController.getStaticAttachMenuBotIcon(tL_attachMenuBot);
+                z = false;
+            } else {
+                z = true;
+            }
+            if (animatedAttachMenuBotIcon != null) {
+                this.textColor = ChatAttachAlert.this.getThemedColor(Theme.key_chat_attachContactText);
+                this.iconBackgroundColor = ChatAttachAlert.this.getThemedColor(Theme.key_chat_attachContactBackground);
+                for (TLRPC.TL_attachMenuBotIconColor tL_attachMenuBotIconColor : animatedAttachMenuBotIcon.colors) {
+                    String str = tL_attachMenuBotIconColor.name;
+                    str.hashCode();
+                    switch (str) {
+                        case "dark_icon":
+                            if (Theme.getCurrentTheme().isDark()) {
+                                this.iconBackgroundColor = tL_attachMenuBotIconColor.color;
+                                break;
+                            } else {
+                                break;
+                            }
+                            break;
+                        case "dark_text":
+                            if (Theme.getCurrentTheme().isDark()) {
+                                this.textColor = tL_attachMenuBotIconColor.color;
+                                break;
+                            } else {
+                                break;
+                            }
+                            break;
+                        case "light_icon":
+                            if (Theme.getCurrentTheme().isDark()) {
+                                break;
+                            } else {
+                                this.iconBackgroundColor = tL_attachMenuBotIconColor.color;
+                                break;
+                            }
+                            break;
+                        case "light_text":
+                            if (Theme.getCurrentTheme().isDark()) {
+                                break;
+                            } else {
+                                this.textColor = tL_attachMenuBotIconColor.color;
+                                break;
+                            }
+                            break;
+                    }
+                }
+                this.textColor = ColorUtils.setAlphaComponent(this.textColor, KotlinVersion.MAX_COMPONENT_VALUE);
+                this.iconBackgroundColor = ColorUtils.setAlphaComponent(this.iconBackgroundColor, KotlinVersion.MAX_COMPONENT_VALUE);
+                TLRPC.Document document = animatedAttachMenuBotIcon.icon;
+                this.imageView.getImageReceiver().setAllowStartLottieAnimation(false);
+                this.imageView.setImage(ImageLocation.getForDocument(document), String.valueOf(tL_attachMenuBot.bot_id), z ? "tgs" : "svg", DocumentObject.getSvgThumb(document, Theme.key_windowBackgroundGray, 1.0f), tL_attachMenuBot);
+            }
+            this.imageView.setSize(AndroidUtilities.dp(28.0f), AndroidUtilities.dp(28.0f));
+            this.imageView.setColorFilter(new PorterDuffColorFilter(ChatAttachAlert.this.getThemedColor(Theme.key_chat_attachIcon), PorterDuff.Mode.SRC_IN));
+            this.attachMenuBot = tL_attachMenuBot;
+            this.selector.setVisibility(8);
+            updateMargins();
+            setCheckedState(0.0f);
+            invalidate();
+        }
+    }
+
+    public ChatAttachAlert(Context context, BaseFragment baseFragment, boolean z, boolean z2) {
+        this(context, baseFragment, z, z2, true, null);
+    }
+
+    public ChatAttachAlert(final Context context, final BaseFragment baseFragment, boolean z, final boolean z2, boolean z3, final Theme.ResourcesProvider resourcesProvider) {
+        int i;
+        super(context, false, resourcesProvider);
+        this.canOpenPreview = false;
+        this.isSoundPicker = false;
+        this.isStoryLocationPicker = false;
+        this.isBizLocationPicker = false;
+        this.isStoryAudioPicker = false;
+        this.translationProgress = 0.0f;
+        this.ATTACH_ALERT_LAYOUT_TRANSLATION = new AnimationProperties.FloatProperty("translation") { // from class: org.telegram.ui.Components.ChatAttachAlert.2
+            @Override // org.telegram.ui.Components.AnimationProperties.FloatProperty
+            public void setValue(AttachAlertLayout attachAlertLayout, float f) {
+                ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+                chatAttachAlert.translationProgress = f;
+                AttachAlertLayout attachAlertLayout2 = chatAttachAlert.nextAttachLayout;
+                if (attachAlertLayout2 == null) {
+                    return;
+                }
+                if ((attachAlertLayout2 instanceof ChatAttachAlertPhotoLayoutPreview) || (chatAttachAlert.currentAttachLayout instanceof ChatAttachAlertPhotoLayoutPreview)) {
+                    int iMax = Math.max(attachAlertLayout2.getWidth(), ChatAttachAlert.this.currentAttachLayout.getWidth());
+                    ChatAttachAlert chatAttachAlert2 = ChatAttachAlert.this;
+                    if (chatAttachAlert2.nextAttachLayout instanceof ChatAttachAlertPhotoLayoutPreview) {
+                        chatAttachAlert2.currentAttachLayout.setTranslationX((-iMax) * f);
+                        ChatAttachAlert.this.nextAttachLayout.setTranslationX((1.0f - f) * iMax);
+                    } else {
+                        chatAttachAlert2.currentAttachLayout.setTranslationX(iMax * f);
+                        ChatAttachAlert.this.nextAttachLayout.setTranslationX((-iMax) * (1.0f - f));
+                    }
+                } else {
+                    attachAlertLayout2.setAlpha(f);
+                    ChatAttachAlert.this.nextAttachLayout.onHideShowProgress(f);
+                    ChatAttachAlert chatAttachAlert3 = ChatAttachAlert.this;
+                    AttachAlertLayout attachAlertLayout3 = chatAttachAlert3.nextAttachLayout;
+                    ChatAttachAlertPollLayout chatAttachAlertPollLayout = chatAttachAlert3.pollLayout;
+                    if (attachAlertLayout3 == chatAttachAlertPollLayout || chatAttachAlert3.currentAttachLayout == chatAttachAlertPollLayout) {
+                        chatAttachAlert3.updateSelectedPosition(attachAlertLayout3 == chatAttachAlertPollLayout ? 1 : 0);
+                    }
+                    ChatAttachAlert chatAttachAlert4 = ChatAttachAlert.this;
+                    AttachAlertLayout attachAlertLayout4 = chatAttachAlert4.nextAttachLayout;
+                    ChatAttachAlertPollLayout chatAttachAlertPollLayout2 = chatAttachAlert4.todoLayout;
+                    if (attachAlertLayout4 == chatAttachAlertPollLayout2 || chatAttachAlert4.currentAttachLayout == chatAttachAlertPollLayout2) {
+                        chatAttachAlert4.updateSelectedPosition(attachAlertLayout4 == chatAttachAlertPollLayout2 ? 1 : 0);
+                    }
+                    ChatAttachAlert.this.nextAttachLayout.setTranslationY(AndroidUtilities.dp(78.0f) * f);
+                    ChatAttachAlert.this.currentAttachLayout.onHideShowProgress(1.0f - Math.min(1.0f, f / 0.7f));
+                    ChatAttachAlert chatAttachAlert5 = ChatAttachAlert.this;
+                    chatAttachAlert5.currentAttachLayout.onContainerTranslationUpdated(chatAttachAlert5.currentPanTranslationY);
+                }
+                ChatAttachAlert chatAttachAlert6 = ChatAttachAlert.this;
+                if (chatAttachAlert6.viewChangeAnimator != null) {
+                    chatAttachAlert6.updateSelectedPosition(1);
+                }
+                ((BottomSheet) ChatAttachAlert.this).containerView.invalidate();
+            }
+
+            @Override // android.util.Property
+            public Float get(AttachAlertLayout attachAlertLayout) {
+                return Float.valueOf(ChatAttachAlert.this.translationProgress);
+            }
+        };
+        this.layouts = new AttachAlertLayout[8];
+        this.botAttachLayouts = new LongSparseArray();
+        this.commentTextViewLocation = new int[2];
+        this.textPaint = new TextPaint(1);
+        this.rect = new RectF();
+        this.paint = new Paint(1);
+        this.sendButtonEnabled = true;
+        this.sendButtonEnabledProgress = 1.0f;
+        this.cornerRadius = 1.0f;
+        this.botButtonProgressWasVisible = false;
+        this.botButtonWasVisible = false;
+        int i2 = UserConfig.selectedAccount;
+        this.currentAccount = i2;
+        this.documentsEnabled = true;
+        this.photosEnabled = true;
+        this.videosEnabled = true;
+        this.musicEnabled = true;
+        this.pollsEnabled = true;
+        this.todoEnabled = true;
+        this.plainTextEnabled = true;
+        this.maxSelectedPhotos = -1;
+        this.allowOrder = true;
+        this.attachItemSize = AndroidUtilities.dp(85.0f);
+        this.decelerateInterpolator = new DecelerateInterpolator();
+        this.scrollOffsetY = new int[2];
+        this.attachButtonPaint = new Paint(1);
+        this.captionLimitBulletinShown = false;
+        this.exclusionRects = new ArrayList();
+        this.exclustionRect = new android.graphics.Rect();
+        this.ATTACH_ALERT_PROGRESS = new AnimationProperties.FloatProperty("openProgress") { // from class: org.telegram.ui.Components.ChatAttachAlert.25
+            private float openProgress;
+
+            @Override // org.telegram.ui.Components.AnimationProperties.FloatProperty
+            public void setValue(ChatAttachAlert chatAttachAlert, float f) {
+                float interpolation;
+                int childCount = ChatAttachAlert.this.buttonsRecyclerView.getChildCount();
+                for (int i3 = 0; i3 < childCount; i3++) {
+                    float f2 = (3 - i3) * 32.0f;
+                    View childAt = ChatAttachAlert.this.buttonsRecyclerView.getChildAt(i3);
+                    if (f > f2) {
+                        float f3 = f - f2;
+                        if (f3 <= 200.0f) {
+                            float f4 = f3 / 200.0f;
+                            interpolation = CubicBezierInterpolator.EASE_OUT.getInterpolation(f4) * 1.1f;
+                            childAt.setAlpha(CubicBezierInterpolator.EASE_BOTH.getInterpolation(f4));
+                        } else {
+                            childAt.setAlpha(1.0f);
+                            float f5 = f3 - 200.0f;
+                            interpolation = f5 <= 100.0f ? 1.1f - (CubicBezierInterpolator.EASE_IN.getInterpolation(f5 / 100.0f) * 0.1f) : 1.0f;
+                        }
+                    } else {
+                        interpolation = 0.0f;
+                    }
+                    if (childAt instanceof AttachButton) {
+                        AttachButton attachButton = (AttachButton) childAt;
+                        attachButton.textView.setScaleX(interpolation);
+                        attachButton.textView.setScaleY(interpolation);
+                        attachButton.imageView.setScaleX(interpolation);
+                        attachButton.imageView.setScaleY(interpolation);
+                    } else if (childAt instanceof AttachBotButton) {
+                        AttachBotButton attachBotButton = (AttachBotButton) childAt;
+                        attachBotButton.nameTextView.setScaleX(interpolation);
+                        attachBotButton.nameTextView.setScaleY(interpolation);
+                        attachBotButton.imageView.setScaleX(interpolation);
+                        attachBotButton.imageView.setScaleY(interpolation);
+                    }
+                }
+            }
+
+            @Override // android.util.Property
+            public Float get(ChatAttachAlert chatAttachAlert) {
+                return Float.valueOf(this.openProgress);
+            }
+        };
+        this.allowDrawContent = true;
+        this.sent = false;
+        this.confirmationAlertShown = false;
+        this.allowPassConfirmationAlert = false;
+        boolean z4 = baseFragment instanceof ChatActivity;
+        if (z4) {
+            setImageReceiverNumLevel(0, 4);
+        }
+        this.forceDarkTheme = z;
+        this.showingFromDialog = z2;
+        this.drawNavigationBar = true;
+        this.inBubbleMode = z4 && baseFragment.isInBubbleMode();
+        this.openInterpolator = new OvershootInterpolator(0.7f);
+        this.baseFragment = baseFragment;
+        this.useSmoothKeyboard = true;
+        setDelegate(this);
+        NotificationCenter.getInstance(i2).addObserver(this, NotificationCenter.reloadInlineHints);
+        NotificationCenter.getInstance(i2).addObserver(this, NotificationCenter.attachMenuBotsDidLoad);
+        NotificationCenter.getInstance(i2).addObserver(this, NotificationCenter.currentUserPremiumStatusChanged);
+        NotificationCenter.getInstance(i2).addObserver(this, NotificationCenter.quickRepliesUpdated);
+        this.exclusionRects.add(this.exclustionRect);
+        AnonymousClass3 anonymousClass3 = new AnonymousClass3(context, z);
+        this.sizeNotifierFrameLayout = anonymousClass3;
+        anonymousClass3.setDelegate(new SizeNotifierFrameLayout.SizeNotifierFrameLayoutDelegate() { // from class: org.telegram.ui.Components.ChatAttachAlert.4
+            @Override // org.telegram.ui.Components.SizeNotifierFrameLayout.SizeNotifierFrameLayoutDelegate
+            public void onSizeChanged(int i3, boolean z5) {
+                ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+                AttachAlertLayout attachAlertLayout = chatAttachAlert.currentAttachLayout;
+                if (attachAlertLayout == chatAttachAlert.photoPreviewLayout) {
+                    attachAlertLayout.invalidate();
+                }
+            }
+        });
+        SizeNotifierFrameLayout sizeNotifierFrameLayout = this.sizeNotifierFrameLayout;
+        this.containerView = sizeNotifierFrameLayout;
+        sizeNotifierFrameLayout.setWillNotDraw(false);
+        this.containerView.setClipChildren(false);
+        this.containerView.setClipToPadding(false);
+        ViewGroup viewGroup = this.containerView;
+        int i3 = this.backgroundPaddingLeft;
+        viewGroup.setPadding(i3, 0, i3, 0);
+        ActionBar actionBar = new ActionBar(context, resourcesProvider) { // from class: org.telegram.ui.Components.ChatAttachAlert.5
+            @Override // android.view.View
+            public void setAlpha(float f) {
+                float alpha = getAlpha();
+                super.setAlpha(f);
+                if (alpha != f) {
+                    ((BottomSheet) ChatAttachAlert.this).containerView.invalidate();
+                    ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+                    FrameLayout frameLayout = chatAttachAlert.frameLayout2;
+                    if (frameLayout == null || chatAttachAlert.buttonsRecyclerView == null) {
+                        return;
+                    }
+                    if (frameLayout.getTag() == null) {
+                        AttachAlertLayout attachAlertLayout = ChatAttachAlert.this.currentAttachLayout;
+                        if (attachAlertLayout == null || attachAlertLayout.shouldHideBottomButtons()) {
+                            float f2 = 1.0f - f;
+                            ChatAttachAlert.this.buttonsRecyclerView.setAlpha(f2);
+                            ChatAttachAlert.this.shadow.setAlpha(f2);
+                            ChatAttachAlert.this.buttonsRecyclerView.setTranslationY(AndroidUtilities.dp(44.0f) * f);
+                        }
+                        ChatAttachAlert.this.frameLayout2.setTranslationY(AndroidUtilities.dp(48.0f) * f);
+                        ChatAttachAlert.this.shadow.setTranslationY((AndroidUtilities.dp(84.0f) * f) + ChatAttachAlert.this.botMainButtonOffsetY);
+                        return;
+                    }
+                    ChatAttachAlert chatAttachAlert2 = ChatAttachAlert.this;
+                    if (chatAttachAlert2.currentAttachLayout == null) {
+                        float f3 = f != 0.0f ? 0.0f : 1.0f;
+                        if (chatAttachAlert2.buttonsRecyclerView.getAlpha() != f3) {
+                            ChatAttachAlert.this.buttonsRecyclerView.setAlpha(f3);
+                        }
+                    }
+                }
+            }
+        };
+        this.actionBar = actionBar;
+        int i4 = Theme.key_dialogBackground;
+        actionBar.setBackgroundColor(getThemedColor(i4));
+        this.actionBar.setBackButtonImage(R.drawable.ic_ab_back);
+        ActionBar actionBar2 = this.actionBar;
+        int i5 = Theme.key_dialogTextBlack;
+        actionBar2.setItemsColor(getThemedColor(i5), false);
+        ActionBar actionBar3 = this.actionBar;
+        int i6 = Theme.key_dialogButtonSelector;
+        actionBar3.setItemsBackgroundColor(getThemedColor(i6), false);
+        this.actionBar.setTitleColor(getThemedColor(i5));
+        this.actionBar.setOccupyStatusBar(false);
+        this.actionBar.setAlpha(0.0f);
+        this.actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() { // from class: org.telegram.ui.Components.ChatAttachAlert.6
+            @Override // org.telegram.ui.ActionBar.ActionBar.ActionBarMenuOnItemClick
+            public void onItemClick(int i7) {
+                if (i7 == -1) {
+                    if (ChatAttachAlert.this.currentAttachLayout.onBackPressed()) {
+                        return;
+                    }
+                    ChatAttachAlert.this.lambda$new$0();
+                    return;
+                }
+                ChatAttachAlert.this.currentAttachLayout.onMenuItemClick(i7);
+            }
+        });
+        ActionBarMenuItem actionBarMenuItem = new ActionBarMenuItem(context, null, 0, getThemedColor(i5), false, resourcesProvider);
+        this.selectedMenuItem = actionBarMenuItem;
+        actionBarMenuItem.setLongClickEnabled(false);
+        ActionBarMenuItem actionBarMenuItem2 = this.selectedMenuItem;
+        int i7 = R.drawable.ic_ab_other;
+        actionBarMenuItem2.setIcon(i7);
+        ActionBarMenuItem actionBarMenuItem3 = this.selectedMenuItem;
+        int i8 = R.string.AccDescrMoreOptions;
+        actionBarMenuItem3.setContentDescription(LocaleController.getString(i8));
+        this.selectedMenuItem.setVisibility(4);
+        this.selectedMenuItem.setAlpha(0.0f);
+        this.selectedMenuItem.setScaleX(0.6f);
+        this.selectedMenuItem.setScaleY(0.6f);
+        this.selectedMenuItem.setSubMenuOpenSide(2);
+        this.selectedMenuItem.setDelegate(new ActionBarMenuItem.ActionBarMenuItemDelegate() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda12
+            @Override // org.telegram.ui.ActionBar.ActionBarMenuItem.ActionBarMenuItemDelegate
+            public final void onItemClick(int i9) {
+                this.f$0.lambda$new$0(i9);
+            }
+        });
+        this.selectedMenuItem.setAdditionalYOffset(AndroidUtilities.dp(72.0f));
+        this.selectedMenuItem.setTranslationX(AndroidUtilities.dp(6.0f));
+        this.selectedMenuItem.setBackgroundDrawable(Theme.createSelectorDrawable(getThemedColor(i6), 6));
+        this.selectedMenuItem.setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda18
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view) {
+                this.f$0.lambda$new$1(view);
+            }
+        });
+        ActionBarMenuItem actionBarMenuItem4 = new ActionBarMenuItem(context, null, 0, getThemedColor(Theme.key_windowBackgroundWhiteBlueHeader), true, resourcesProvider);
+        this.doneItem = actionBarMenuItem4;
+        actionBarMenuItem4.setLongClickEnabled(false);
+        this.doneItem.setText(LocaleController.getString(R.string.Create).toUpperCase());
+        this.doneItem.setVisibility(4);
+        this.doneItem.setAlpha(0.0f);
+        this.doneItem.setTranslationX(-AndroidUtilities.dp(12.0f));
+        this.doneItem.setBackgroundDrawable(Theme.createSelectorDrawable(getThemedColor(i6), 3));
+        this.doneItem.setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda19
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view) {
+                this.f$0.lambda$new$2(view);
+            }
+        });
+        updateDoneItemEnabled();
+        if (baseFragment != null) {
+            i = i6;
+            ActionBarMenuItem actionBarMenuItem5 = new ActionBarMenuItem(context, null, 0, getThemedColor(i5), false, resourcesProvider);
+            this.searchItem = actionBarMenuItem5;
+            actionBarMenuItem5.setLongClickEnabled(false);
+            this.searchItem.setIcon(R.drawable.ic_ab_search);
+            this.searchItem.setContentDescription(LocaleController.getString(R.string.Search));
+            this.searchItem.setVisibility(4);
+            this.searchItem.setAlpha(0.0f);
+            this.searchItem.setTranslationX(-AndroidUtilities.dp(42.0f));
+            this.searchItem.setBackgroundDrawable(Theme.createSelectorDrawable(getThemedColor(i), 6));
+            this.searchItem.setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda20
+                @Override // android.view.View.OnClickListener
+                public final void onClick(View view) {
+                    this.f$0.lambda$new$3(z2, view);
+                }
+            });
+        } else {
+            i = i6;
+        }
+        ActionBarMenuItem actionBarMenuItem6 = new ActionBarMenuItem(context, null, 0, getThemedColor(i5), false, resourcesProvider);
+        this.optionsItem = actionBarMenuItem6;
+        actionBarMenuItem6.setLongClickEnabled(false);
+        this.optionsItem.setIcon(i7);
+        this.optionsItem.setContentDescription(LocaleController.getString(i8));
+        this.optionsItem.setVisibility(8);
+        this.optionsItem.setBackground(Theme.createSelectorDrawable(getThemedColor(i), 3));
+        this.optionsItem.addSubItem(1, R.drawable.msg_addbot, LocaleController.getString(R.string.StickerCreateEmpty)).setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda21
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view) {
+                this.f$0.lambda$new$4(resourcesProvider, view);
+            }
+        });
+        this.optionsItem.setMenuYOffset(AndroidUtilities.dp(-12.0f));
+        this.optionsItem.setAdditionalXOffset(AndroidUtilities.dp(12.0f));
+        this.optionsItem.setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda22
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view) {
+                this.f$0.lambda$new$5(view);
+            }
+        });
+        FrameLayout frameLayout = new FrameLayout(context) { // from class: org.telegram.ui.Components.ChatAttachAlert.9
+            @Override // android.view.View
+            public void setAlpha(float f) {
+                super.setAlpha(f);
+                ChatAttachAlert.this.updateSelectedPosition(0);
+                ((BottomSheet) ChatAttachAlert.this).containerView.invalidate();
+            }
+
+            @Override // android.view.View
+            public boolean onTouchEvent(MotionEvent motionEvent) {
+                if (ChatAttachAlert.this.headerView.getVisibility() != 0) {
+                    return false;
+                }
+                return super.onTouchEvent(motionEvent);
+            }
+
+            @Override // android.view.ViewGroup
+            public boolean onInterceptTouchEvent(MotionEvent motionEvent) {
+                if (ChatAttachAlert.this.headerView.getVisibility() != 0) {
+                    return false;
+                }
+                return super.onInterceptTouchEvent(motionEvent);
+            }
+        };
+        this.headerView = frameLayout;
+        frameLayout.setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda23
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view) {
+                this.f$0.lambda$new$6(view);
+            }
+        });
+        this.headerView.setAlpha(0.0f);
+        this.headerView.setVisibility(4);
+        LinearLayout linearLayout = new LinearLayout(context);
+        this.selectedView = linearLayout;
+        linearLayout.setOrientation(0);
+        this.selectedView.setGravity(16);
+        TextView textView = new TextView(context);
+        this.selectedTextView = textView;
+        textView.setTextColor(getThemedColor(i5));
+        this.selectedTextView.setTextSize(1, 16.0f);
+        this.selectedTextView.setTypeface(AndroidUtilities.bold());
+        this.selectedTextView.setGravity(19);
+        this.selectedTextView.setMaxLines(1);
+        this.selectedTextView.setEllipsize(TextUtils.TruncateAt.END);
+        this.selectedView.addView(this.selectedTextView, LayoutHelper.createLinear(-2, -2, 16));
+        this.selectedArrowImageView = new ImageView(context);
+        Drawable drawableMutate = getContext().getResources().getDrawable(R.drawable.attach_arrow_right).mutate();
+        int themedColor = getThemedColor(i5);
+        PorterDuff.Mode mode = PorterDuff.Mode.MULTIPLY;
+        drawableMutate.setColorFilter(new PorterDuffColorFilter(themedColor, mode));
+        this.selectedArrowImageView.setImageDrawable(drawableMutate);
+        this.selectedArrowImageView.setVisibility(8);
+        this.selectedView.addView(this.selectedArrowImageView, LayoutHelper.createLinear(-2, -2, 16, 4, 1, 0, 0));
+        this.selectedView.setAlpha(1.0f);
+        this.headerView.addView(this.selectedView, LayoutHelper.createFrame(-2, -1.0f));
+        LinearLayout linearLayout2 = new LinearLayout(context);
+        this.mediaPreviewView = linearLayout2;
+        linearLayout2.setOrientation(0);
+        this.mediaPreviewView.setGravity(16);
+        ImageView imageView = new ImageView(context);
+        Drawable drawableMutate2 = getContext().getResources().getDrawable(R.drawable.attach_arrow_left).mutate();
+        drawableMutate2.setColorFilter(new PorterDuffColorFilter(getThemedColor(i5), mode));
+        imageView.setImageDrawable(drawableMutate2);
+        this.mediaPreviewView.addView(imageView, LayoutHelper.createLinear(-2, -2, 16, 0, 1, 4, 0));
+        TextView textView2 = new TextView(context);
+        this.mediaPreviewTextView = textView2;
+        textView2.setTextColor(getThemedColor(i5));
+        this.mediaPreviewTextView.setTextSize(1, 16.0f);
+        this.mediaPreviewTextView.setTypeface(AndroidUtilities.bold());
+        this.mediaPreviewTextView.setGravity(19);
+        this.mediaPreviewTextView.setText(LocaleController.getString("AttachMediaPreview", R.string.AttachMediaPreview));
+        this.mediaPreviewView.setAlpha(0.0f);
+        this.mediaPreviewView.addView(this.mediaPreviewTextView, LayoutHelper.createLinear(-2, -2, 16));
+        this.headerView.addView(this.mediaPreviewView, LayoutHelper.createFrame(-2, -1.0f));
+        AttachAlertLayout[] attachAlertLayoutArr = this.layouts;
+        ChatAttachAlertPhotoLayout chatAttachAlertPhotoLayout = new ChatAttachAlertPhotoLayout(this, context, z, z3, resourcesProvider);
+        this.photoLayout = chatAttachAlertPhotoLayout;
+        attachAlertLayoutArr[0] = chatAttachAlertPhotoLayout;
+        chatAttachAlertPhotoLayout.setTranslationX(0.0f);
+        ChatAttachAlertPhotoLayout chatAttachAlertPhotoLayout2 = this.photoLayout;
+        this.currentAttachLayout = chatAttachAlertPhotoLayout2;
+        this.selectedId = 1L;
+        this.containerView.addView(chatAttachAlertPhotoLayout2, LayoutHelper.createFrame(-1, -1.0f));
+        this.containerView.addView(this.headerView, LayoutHelper.createFrame(-1, -2.0f, 51, 23.0f, 0.0f, 12.0f, 0.0f));
+        FrameLayout frameLayout2 = new FrameLayout(context) { // from class: org.telegram.ui.Components.ChatAttachAlert.10
+            private final Paint backgroundPaint = new Paint(1);
+            private final Paint backgroundPaint2 = new Paint(1);
+            private final Path path = new Path();
+            private final GradientClip clip = new GradientClip();
+
+            @Override // android.view.ViewGroup, android.view.View
+            protected void dispatchDraw(Canvas canvas) {
+                float fDp = AndroidUtilities.dp(20.0f);
+                RectF rectF = AndroidUtilities.rectTmp;
+                rectF.set(getPaddingLeft(), getPaddingTop(), getWidth() - getPaddingRight(), getHeight() - getPaddingBottom());
+                this.path.rewind();
+                this.path.addRoundRect(rectF, fDp, fDp, Path.Direction.CW);
+                canvas.save();
+                canvas.clipRect(0.0f, 0.0f, getWidth(), getHeight() * getAlpha());
+                this.backgroundPaint.setColor(ChatAttachAlert.this.getThemedColor(Theme.key_dialogBackground));
+                canvas.drawRect(0.0f, 0.0f, getWidth(), getHeight(), this.backgroundPaint);
+                canvas.clipPath(this.path);
+                this.backgroundPaint2.setColor(ChatAttachAlert.this.getThemedColor(Theme.key_graySection));
+                canvas.drawPaint(this.backgroundPaint2);
+                canvas.saveLayerAlpha(rectF, KotlinVersion.MAX_COMPONENT_VALUE, 31);
+                super.dispatchDraw(canvas);
+                rectF.set(getPaddingLeft(), getPaddingTop(), getWidth() - getPaddingRight(), getPaddingTop() + AndroidUtilities.dp(6.0f));
+                this.clip.draw(canvas, rectF, 1, 1.0f);
+                rectF.set(getPaddingLeft(), (getHeight() - getPaddingBottom()) - AndroidUtilities.dp(6.0f), getWidth() - getPaddingRight(), getHeight() - getPaddingBottom());
+                this.clip.draw(canvas, rectF, 3, 1.0f);
+                canvas.restore();
+                canvas.restore();
+            }
+        };
+        this.topCommentContainer = frameLayout2;
+        this.containerView.addView(frameLayout2, LayoutHelper.createFrame(-1, -2, 55));
+        this.containerView.addView(this.actionBar, LayoutHelper.createFrame(-1, -2.0f));
+        this.containerView.addView(this.selectedMenuItem, LayoutHelper.createFrame(48, 48, 53));
+        ActionBarMenuItem actionBarMenuItem7 = this.searchItem;
+        if (actionBarMenuItem7 != null) {
+            this.containerView.addView(actionBarMenuItem7, LayoutHelper.createFrame(48, 48, 53));
+        }
+        ActionBarMenuItem actionBarMenuItem8 = this.optionsItem;
+        if (actionBarMenuItem8 != null) {
+            this.headerView.addView(actionBarMenuItem8, LayoutHelper.createFrame(32, 32.0f, 21, 0.0f, 0.0f, 0.0f, 8.0f));
+        }
+        this.containerView.addView(this.doneItem, LayoutHelper.createFrame(-2, 48, 53));
+        View view = new View(context);
+        this.actionBarShadow = view;
+        view.setAlpha(0.0f);
+        this.actionBarShadow.setBackgroundColor(getThemedColor(Theme.key_dialogShadowLine));
+        this.containerView.addView(this.actionBarShadow, LayoutHelper.createFrame(-1, 1.0f));
+        View view2 = new View(context);
+        this.shadow = view2;
+        view2.setBackgroundResource(R.drawable.attach_shadow);
+        this.shadow.getBackground().setColorFilter(new PorterDuffColorFilter(-16777216, mode));
+        this.containerView.addView(this.shadow, LayoutHelper.createFrame(-1, 2.0f, 83, 0.0f, 0.0f, 0.0f, 84.0f));
+        RecyclerListView recyclerListView = new RecyclerListView(context) { // from class: org.telegram.ui.Components.ChatAttachAlert.11
+            @Override // org.telegram.ui.Components.RecyclerListView, android.view.View
+            public void setTranslationY(float f) {
+                super.setTranslationY(f);
+                ChatAttachAlert.this.currentAttachLayout.onButtonsTranslationYUpdated();
+            }
+        };
+        this.buttonsRecyclerView = recyclerListView;
+        recyclerListView.setClipChildren(true);
+        this.buttonsRecyclerView.setClipToPadding(true);
+        RecyclerListView recyclerListView2 = this.buttonsRecyclerView;
+        ButtonsAdapter buttonsAdapter = new ButtonsAdapter(context);
+        this.buttonsAdapter = buttonsAdapter;
+        recyclerListView2.setAdapter(buttonsAdapter);
+        RecyclerListView recyclerListView3 = this.buttonsRecyclerView;
+        LinearLayoutManager linearLayoutManager = new LinearLayoutManager(context, 0, false);
+        this.buttonsLayoutManager = linearLayoutManager;
+        recyclerListView3.setLayoutManager(linearLayoutManager);
+        this.buttonsRecyclerView.setVerticalScrollBarEnabled(false);
+        this.buttonsRecyclerView.setHorizontalScrollBarEnabled(false);
+        this.buttonsRecyclerView.setItemAnimator(null);
+        this.buttonsRecyclerView.setLayoutAnimation(null);
+        this.buttonsRecyclerView.setGlowColor(getThemedColor(Theme.key_dialogScrollGlow));
+        this.buttonsRecyclerView.setBackgroundColor(getThemedColor(i4));
+        this.buttonsRecyclerView.setImportantForAccessibility(1);
+        this.containerView.addView(this.buttonsRecyclerView, LayoutHelper.createFrame(-1, 84, 83));
+        this.buttonsRecyclerView.setOnItemClickListener(new RecyclerListView.OnItemClickListener() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda24
+            @Override // org.telegram.ui.Components.RecyclerListView.OnItemClickListener
+            public final void onItemClick(View view3, int i9) {
+                this.f$0.lambda$new$13(resourcesProvider, view3, i9);
+            }
+        });
+        this.buttonsRecyclerView.setOnItemLongClickListener(new RecyclerListView.OnItemLongClickListener() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda25
+            @Override // org.telegram.ui.Components.RecyclerListView.OnItemLongClickListener
+            public final boolean onItemClick(View view3, int i9) {
+                return this.f$0.lambda$new$14(view3, i9);
+            }
+        });
+        TextView textView3 = new TextView(context);
+        this.botMainButtonTextView = textView3;
+        textView3.setVisibility(8);
+        this.botMainButtonTextView.setAlpha(0.0f);
+        this.botMainButtonTextView.setSingleLine();
+        this.botMainButtonTextView.setGravity(17);
+        this.botMainButtonTextView.setTypeface(AndroidUtilities.bold());
+        int iDp = AndroidUtilities.dp(16.0f);
+        this.botMainButtonTextView.setPadding(iDp, 0, iDp, 0);
+        this.botMainButtonTextView.setTextSize(1, 14.0f);
+        this.botMainButtonTextView.setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda26
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view3) {
+                this.f$0.lambda$new$15(view3);
+            }
+        });
+        this.containerView.addView(this.botMainButtonTextView, LayoutHelper.createFrame(-1, 48, 83));
+        RadialProgressView radialProgressView = new RadialProgressView(context);
+        this.botProgressView = radialProgressView;
+        radialProgressView.setSize(AndroidUtilities.dp(18.0f));
+        this.botProgressView.setAlpha(0.0f);
+        this.botProgressView.setScaleX(0.1f);
+        this.botProgressView.setScaleY(0.1f);
+        this.botProgressView.setVisibility(8);
+        this.containerView.addView(this.botProgressView, LayoutHelper.createFrame(28, 28.0f, 85, 0.0f, 0.0f, 10.0f, 10.0f));
+        FrameLayout frameLayout3 = new FrameLayout(context);
+        this.moveCaptionButton = frameLayout3;
+        ScaleStateListAnimator.apply(frameLayout3, 0.2f, 1.5f);
+        Drawable drawableMutate3 = getContext().getResources().getDrawable(R.drawable.popup_fixed_alert3).mutate();
+        android.graphics.Rect rect = new android.graphics.Rect();
+        drawableMutate3.getPadding(rect);
+        int themedColor2 = getThemedColor(Theme.key_windowBackgroundWhite);
+        PorterDuff.Mode mode2 = PorterDuff.Mode.SRC_IN;
+        drawableMutate3.setColorFilter(new PorterDuffColorFilter(themedColor2, mode2));
+        this.moveCaptionButton.setBackground(drawableMutate3);
+        this.moveCaptionButton.setAlpha(0.0f);
+        ImageView imageView2 = new ImageView(context);
+        this.moveCaptionButtonIcon = imageView2;
+        ImageView.ScaleType scaleType = ImageView.ScaleType.CENTER;
+        imageView2.setScaleType(scaleType);
+        this.moveCaptionButtonIcon.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_windowBackgroundWhiteGrayText2), mode2));
+        this.moveCaptionButtonIcon.setImageResource(R.drawable.menu_link_above);
+        this.moveCaptionButton.addView(this.moveCaptionButtonIcon, LayoutHelper.createFrame(-1, -1, 119));
+        FrameLayout.LayoutParams layoutParamsCreateFrame = LayoutHelper.createFrame(38, 32, 83);
+        layoutParamsCreateFrame.width += rect.left + rect.right;
+        layoutParamsCreateFrame.height += rect.top + rect.bottom;
+        layoutParamsCreateFrame.leftMargin = AndroidUtilities.dp(10.0f) - rect.left;
+        layoutParamsCreateFrame.bottomMargin = AndroidUtilities.dp(10.0f) - rect.bottom;
+        this.containerView.addView(this.moveCaptionButton, layoutParamsCreateFrame);
+        this.moveCaptionButton.setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda13
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view3) {
+                this.f$0.lambda$new$16(view3);
+            }
+        });
+        this.frameLayout2 = new AnonymousClass12(context, z);
+        FrameLayout frameLayout4 = new FrameLayout(context);
+        this.captionContainer = frameLayout4;
+        this.frameLayout2.addView(frameLayout4, LayoutHelper.createFrame(-1, -1, 119));
+        this.frameLayout2.setWillNotDraw(false);
+        this.frameLayout2.setVisibility(4);
+        this.frameLayout2.setAlpha(0.0f);
+        this.containerView.addView(this.frameLayout2, LayoutHelper.createFrame(-1, -2, 83));
+        this.frameLayout2.setOnTouchListener(new View.OnTouchListener() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda14
+            @Override // android.view.View.OnTouchListener
+            public final boolean onTouch(View view3, MotionEvent motionEvent) {
+                return ChatAttachAlert.lambda$new$17(view3, motionEvent);
+            }
+        });
+        NumberTextView numberTextView = new NumberTextView(context);
+        this.captionLimitView = numberTextView;
+        numberTextView.setVisibility(8);
+        numberTextView.setTextSize(15);
+        int i9 = Theme.key_windowBackgroundWhiteGrayText;
+        numberTextView.setTextColor(getThemedColor(i9));
+        numberTextView.setTypeface(AndroidUtilities.bold());
+        numberTextView.setCenterAlign(true);
+        this.captionContainer.addView(numberTextView, LayoutHelper.createFrame(56, 20.0f, 85, 3.0f, 0.0f, 14.0f, 78.0f));
+        this.currentLimit = MessagesController.getInstance(UserConfig.selectedAccount).getCaptionMaxLengthLimit();
+        AnonymousClass13 anonymousClass13 = new AnonymousClass13(context, this.sizeNotifierFrameLayout, null, 1, true, resourcesProvider);
+        this.commentTextView = anonymousClass13;
+        int i10 = R.string.AddCaption;
+        anonymousClass13.setHint(LocaleController.getString("AddCaption", i10));
+        this.commentTextView.onResume();
+        this.commentTextView.getEditText().addTextChangedListener(new TextWatcher() { // from class: org.telegram.ui.Components.ChatAttachAlert.14
+            private boolean processChange;
+            private boolean wasEmpty;
+
+            @Override // android.text.TextWatcher
+            public void beforeTextChanged(CharSequence charSequence, int i11, int i12, int i13) {
+            }
+
+            @Override // android.text.TextWatcher
+            public void onTextChanged(CharSequence charSequence, int i11, int i12, int i13) {
+                if (i13 - i12 >= 1) {
+                    this.processChange = true;
+                }
+                ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+                if (chatAttachAlert.mentionContainer == null) {
+                    chatAttachAlert.createMentionsContainer();
+                }
+                if (ChatAttachAlert.this.mentionContainer.getAdapter() != null) {
+                    ChatAttachAlert.this.mentionContainer.setReversed(false);
+                    ChatAttachAlert.this.mentionContainer.getAdapter().lambda$searchUsernameOrHashtag$7(charSequence, ChatAttachAlert.this.commentTextView.getEditText().getSelectionStart(), null, false, false);
+                    ChatAttachAlert.this.updateCommentTextViewPosition();
+                }
+            }
+
+            @Override // android.text.TextWatcher
+            public void afterTextChanged(Editable editable) {
+                int i11;
+                boolean z5 = true;
+                if (this.wasEmpty != TextUtils.isEmpty(editable)) {
+                    AttachAlertLayout attachAlertLayout = ChatAttachAlert.this.currentAttachLayout;
+                    if (attachAlertLayout != null) {
+                        attachAlertLayout.onSelectedItemsCountChanged(attachAlertLayout.getSelectedItemsCount());
+                    }
+                    this.wasEmpty = !this.wasEmpty;
+                }
+                if (this.processChange) {
+                    for (ImageSpan imageSpan : (ImageSpan[]) editable.getSpans(0, editable.length(), ImageSpan.class)) {
+                        editable.removeSpan(imageSpan);
+                    }
+                    Emoji.replaceEmoji(editable, ChatAttachAlert.this.commentTextView.getEditText().getPaint().getFontMetricsInt(), false);
+                    this.processChange = false;
+                }
+                ChatAttachAlert.this.codepointCount = Character.codePointCount(editable, 0, editable.length());
+                ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+                int i12 = chatAttachAlert.currentLimit;
+                if (i12 > 0 && (i11 = i12 - chatAttachAlert.codepointCount) <= 100) {
+                    if (i11 < -9999) {
+                        i11 = -9999;
+                    }
+                    NumberTextView numberTextView2 = chatAttachAlert.captionLimitView;
+                    numberTextView2.setNumber(i11, numberTextView2.getVisibility() == 0);
+                    if (ChatAttachAlert.this.captionLimitView.getVisibility() != 0) {
+                        ChatAttachAlert.this.captionLimitView.setVisibility(0);
+                        ChatAttachAlert.this.captionLimitView.setAlpha(0.0f);
+                        ChatAttachAlert.this.captionLimitView.setScaleX(0.5f);
+                        ChatAttachAlert.this.captionLimitView.setScaleY(0.5f);
+                    }
+                    ChatAttachAlert.this.captionLimitView.animate().setListener(null).cancel();
+                    ChatAttachAlert.this.captionLimitView.animate().alpha(1.0f).scaleX(1.0f).scaleY(1.0f).setDuration(100L).start();
+                    if (i11 < 0) {
+                        ChatAttachAlert chatAttachAlert2 = ChatAttachAlert.this;
+                        chatAttachAlert2.captionLimitView.setTextColor(chatAttachAlert2.getThemedColor(Theme.key_text_RedRegular));
+                        z5 = false;
+                    } else {
+                        ChatAttachAlert chatAttachAlert3 = ChatAttachAlert.this;
+                        chatAttachAlert3.captionLimitView.setTextColor(chatAttachAlert3.getThemedColor(Theme.key_windowBackgroundWhiteGrayText));
+                    }
+                    ChatAttachAlert.this.topCaptionLimitView.setNumber(i11, false);
+                    ChatAttachAlert.this.topCaptionLimitView.setAlpha(1.0f);
+                } else {
+                    chatAttachAlert.captionLimitView.animate().alpha(0.0f).scaleX(0.5f).scaleY(0.5f).setDuration(100L).setListener(new AnimatorListenerAdapter() { // from class: org.telegram.ui.Components.ChatAttachAlert.14.1
+                        @Override // android.animation.AnimatorListenerAdapter, android.animation.Animator.AnimatorListener
+                        public void onAnimationEnd(Animator animator) {
+                            ChatAttachAlert.this.captionLimitView.setVisibility(8);
+                        }
+                    });
+                    ChatAttachAlert.this.topCaptionLimitView.setAlpha(0.0f);
+                }
+                ChatAttachAlert chatAttachAlert4 = ChatAttachAlert.this;
+                if (chatAttachAlert4.sendButtonEnabled != z5) {
+                    chatAttachAlert4.sendButtonEnabled = z5;
+                    chatAttachAlert4.writeButton.invalidate();
+                }
+            }
+        });
+        this.captionContainer.addView(this.commentTextView, LayoutHelper.createFrame(-1, -2.0f, 83, 0.0f, 0.0f, 84.0f, 0.0f));
+        this.captionContainer.setClipChildren(false);
+        this.frameLayout2.setClipChildren(false);
+        this.commentTextView.setClipChildren(false);
+        this.topCommentContainer.setPadding(AndroidUtilities.dp(10.0f), AndroidUtilities.dp(2.0f), AndroidUtilities.dp(10.0f), AndroidUtilities.dp(10.0f));
+        this.topCommentContainer.setWillNotDraw(false);
+        EditTextEmoji editTextEmoji = new EditTextEmoji(context, this.sizeNotifierFrameLayout, null, 1, true, resourcesProvider) { // from class: org.telegram.ui.Components.ChatAttachAlert.15
+            @Override // android.view.ViewGroup
+            public boolean onInterceptTouchEvent(MotionEvent motionEvent) {
+                if (!ChatAttachAlert.this.enterCommentEventSent) {
+                    if (motionEvent.getX() > ChatAttachAlert.this.topCommentTextView.getEditText().getLeft() && motionEvent.getX() < ChatAttachAlert.this.topCommentTextView.getEditText().getRight() && motionEvent.getY() > ChatAttachAlert.this.topCommentTextView.getEditText().getTop() && motionEvent.getY() < ChatAttachAlert.this.topCommentTextView.getEditText().getBottom()) {
+                        ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+                        chatAttachAlert.makeFocusable(chatAttachAlert.topCommentTextView.getEditText(), true);
+                    } else {
+                        ChatAttachAlert chatAttachAlert2 = ChatAttachAlert.this;
+                        chatAttachAlert2.makeFocusable(chatAttachAlert2.topCommentTextView.getEditText(), false);
+                    }
+                }
+                return super.onInterceptTouchEvent(motionEvent);
+            }
+
+            @Override // org.telegram.ui.Components.EditTextEmoji
+            protected void onLineCountChanged(int i11, int i12) {
+                super.onLineCountChanged(i11, i12);
+                ChatAttachAlert.this.updatedTopCaptionHeight();
+            }
+
+            @Override // android.widget.FrameLayout, android.view.ViewGroup, android.view.View
+            protected void onLayout(boolean z5, int i11, int i12, int i13, int i14) {
+                super.onLayout(z5, i11, i12, i13, i14);
+                ChatAttachAlert.this.updatedTopCaptionHeight();
+            }
+
+            @Override // org.telegram.ui.Components.EditTextEmoji
+            protected void extendActionMode(ActionMode actionMode, Menu menu) {
+                BaseFragment baseFragment2 = ChatAttachAlert.this.baseFragment;
+                if (baseFragment2 instanceof ChatActivity) {
+                    ChatActivity.fillActionModeMenu(menu, ((ChatActivity) baseFragment2).getCurrentEncryptedChat(), true, true);
+                }
+                super.extendActionMode(actionMode, menu);
+            }
+        };
+        this.topCommentTextView = editTextEmoji;
+        editTextEmoji.getEditText().addTextChangedListener(new TextWatcher() { // from class: org.telegram.ui.Components.ChatAttachAlert.16
+            private boolean processChange;
+            private boolean wasEmpty;
+
+            @Override // android.text.TextWatcher
+            public void beforeTextChanged(CharSequence charSequence, int i11, int i12, int i13) {
+            }
+
+            @Override // android.text.TextWatcher
+            public void onTextChanged(CharSequence charSequence, int i11, int i12, int i13) {
+                if (i13 - i12 >= 1) {
+                    this.processChange = true;
+                }
+                ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+                if (chatAttachAlert.mentionContainer == null) {
+                    chatAttachAlert.createMentionsContainer();
+                }
+                if (ChatAttachAlert.this.mentionContainer.getAdapter() != null) {
+                    ChatAttachAlert.this.mentionContainer.setReversed(true);
+                    ChatAttachAlert.this.mentionContainer.getAdapter().lambda$searchUsernameOrHashtag$7(charSequence, ChatAttachAlert.this.topCommentTextView.getEditText().getSelectionStart(), null, false, false);
+                    ChatAttachAlert.this.updateCommentTextViewPosition();
+                }
+            }
+
+            @Override // android.text.TextWatcher
+            public void afterTextChanged(Editable editable) {
+                boolean z5;
+                int i11;
+                if (this.wasEmpty != TextUtils.isEmpty(editable)) {
+                    AttachAlertLayout attachAlertLayout = ChatAttachAlert.this.currentAttachLayout;
+                    if (attachAlertLayout != null) {
+                        attachAlertLayout.onSelectedItemsCountChanged(attachAlertLayout.getSelectedItemsCount());
+                    }
+                    this.wasEmpty = !this.wasEmpty;
+                }
+                if (this.processChange) {
+                    for (ImageSpan imageSpan : (ImageSpan[]) editable.getSpans(0, editable.length(), ImageSpan.class)) {
+                        editable.removeSpan(imageSpan);
+                    }
+                    Emoji.replaceEmoji(editable, ChatAttachAlert.this.topCommentTextView.getEditText().getPaint().getFontMetricsInt(), false);
+                    this.processChange = false;
+                }
+                ChatAttachAlert.this.codepointCount = Character.codePointCount(editable, 0, editable.length());
+                ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+                int i12 = chatAttachAlert.currentLimit;
+                if (i12 > 0 && (i11 = i12 - chatAttachAlert.codepointCount) <= 100) {
+                    if (i11 < -9999) {
+                        i11 = -9999;
+                    }
+                    NumberTextView numberTextView2 = chatAttachAlert.topCaptionLimitView;
+                    numberTextView2.setNumber(i11, numberTextView2.getVisibility() == 0);
+                    if (ChatAttachAlert.this.topCaptionLimitView.getVisibility() != 0) {
+                        ChatAttachAlert.this.topCaptionLimitView.setVisibility(0);
+                        ChatAttachAlert.this.topCaptionLimitView.setAlpha(0.0f);
+                        ChatAttachAlert.this.topCaptionLimitView.setScaleX(0.5f);
+                        ChatAttachAlert.this.topCaptionLimitView.setScaleY(0.5f);
+                    }
+                    ChatAttachAlert.this.topCaptionLimitView.animate().setListener(null).cancel();
+                    ChatAttachAlert.this.topCaptionLimitView.animate().alpha(1.0f).scaleX(1.0f).scaleY(1.0f).setDuration(100L).start();
+                    if (i11 < 0) {
+                        ChatAttachAlert chatAttachAlert2 = ChatAttachAlert.this;
+                        chatAttachAlert2.topCaptionLimitView.setTextColor(chatAttachAlert2.getThemedColor(Theme.key_text_RedRegular));
+                        z5 = false;
+                    } else {
+                        ChatAttachAlert chatAttachAlert3 = ChatAttachAlert.this;
+                        chatAttachAlert3.topCaptionLimitView.setTextColor(chatAttachAlert3.getThemedColor(Theme.key_windowBackgroundWhiteGrayText));
+                        z5 = true;
+                    }
+                    ChatAttachAlert.this.captionLimitView.setNumber(i11, false);
+                    ChatAttachAlert.this.captionLimitView.setAlpha(1.0f);
+                } else {
+                    chatAttachAlert.topCaptionLimitView.animate().alpha(0.0f).scaleX(0.5f).scaleY(0.5f).setDuration(100L).setListener(new AnimatorListenerAdapter() { // from class: org.telegram.ui.Components.ChatAttachAlert.16.1
+                        @Override // android.animation.AnimatorListenerAdapter, android.animation.Animator.AnimatorListener
+                        public void onAnimationEnd(Animator animator) {
+                            ChatAttachAlert.this.topCaptionLimitView.setVisibility(8);
+                        }
+                    });
+                    ChatAttachAlert.this.captionLimitView.setAlpha(0.0f);
+                    z5 = true;
+                }
+                ChatAttachAlert chatAttachAlert4 = ChatAttachAlert.this;
+                if (chatAttachAlert4.sendButtonEnabled != z5) {
+                    chatAttachAlert4.sendButtonEnabled = z5;
+                    chatAttachAlert4.writeButton.invalidate();
+                }
+                ChatAttachAlert chatAttachAlert5 = ChatAttachAlert.this;
+                if (chatAttachAlert5.captionLimitBulletinShown || MessagesController.getInstance(chatAttachAlert5.currentAccount).premiumFeaturesBlocked() || UserConfig.getInstance(ChatAttachAlert.this.currentAccount).isPremium()) {
+                    return;
+                }
+                ChatAttachAlert chatAttachAlert6 = ChatAttachAlert.this;
+                if (chatAttachAlert6.codepointCount > MessagesController.getInstance(chatAttachAlert6.currentAccount).captionLengthLimitDefault) {
+                    ChatAttachAlert chatAttachAlert7 = ChatAttachAlert.this;
+                    if (chatAttachAlert7.codepointCount < MessagesController.getInstance(chatAttachAlert7.currentAccount).captionLengthLimitPremium) {
+                        ChatAttachAlert chatAttachAlert8 = ChatAttachAlert.this;
+                        chatAttachAlert8.captionLimitBulletinShown = true;
+                        chatAttachAlert8.showCaptionLimitBulletin(baseFragment);
+                    }
+                }
+            }
+        });
+        this.topCommentTextView.getEditText().setPadding(0, AndroidUtilities.dp(9.0f), 0, AndroidUtilities.dp(9.0f));
+        this.topCommentTextView.getEditText().setLayoutParams(LayoutHelper.createFrame(-1, -1.0f, 19, 48.0f, 0.0f, 36.0f, 0.0f));
+        this.topCommentTextView.getEditText().setTextSize(1, 17.0f);
+        this.topCommentTextView.getEmojiButton().setLayoutParams(LayoutHelper.createFrame(40, 40.0f, 83, 0.0f, 0.0f, 0.0f, 0.0f));
+        this.topCommentTextView.setHint(LocaleController.getString("AddCaption", i10));
+        this.topCommentContainer.addView(this.topCommentTextView, LayoutHelper.createFrame(-1, -2, 119));
+        this.topCommentContainer.setAlpha(0.0f);
+        this.topCommentContainer.setVisibility(8);
+        NumberTextView numberTextView2 = new NumberTextView(context);
+        this.topCaptionLimitView = numberTextView2;
+        numberTextView2.setVisibility(8);
+        numberTextView2.setTextSize(12);
+        numberTextView2.setTextColor(getThemedColor(i9));
+        numberTextView2.setTypeface(AndroidUtilities.bold());
+        numberTextView2.setCenterAlign(true);
+        this.topCommentTextView.addView(numberTextView2, LayoutHelper.createFrame(46, 20.0f, 85, 3.0f, 0.0f, 0.0f, 40.0f));
+        ImageView imageView3 = new ImageView(context);
+        this.topCommentMoveButton = imageView3;
+        imageView3.setScaleType(scaleType);
+        this.topCommentMoveButton.setImageResource(R.drawable.menu_link_below);
+        this.topCommentMoveButton.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_chat_messagePanelIcons), mode2));
+        this.topCommentTextView.addView(this.topCommentMoveButton, LayoutHelper.createFrame(40, 40.0f, 85, 0.0f, 0.0f, 2.0f, 0.0f));
+        this.topCommentMoveButton.setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda15
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view3) {
+                this.f$0.lambda$new$18(view3);
+            }
+        });
+        FrameLayout frameLayout5 = new FrameLayout(context) { // from class: org.telegram.ui.Components.ChatAttachAlert.17
+            @Override // android.view.View
+            public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo accessibilityNodeInfo) {
+                super.onInitializeAccessibilityNodeInfo(accessibilityNodeInfo);
+                ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+                AttachAlertLayout attachAlertLayout = chatAttachAlert.currentAttachLayout;
+                ChatAttachAlertPhotoLayout chatAttachAlertPhotoLayout3 = chatAttachAlert.photoLayout;
+                if (attachAlertLayout == chatAttachAlertPhotoLayout3) {
+                    accessibilityNodeInfo.setText(LocaleController.formatPluralString("AccDescrSendPhotos", chatAttachAlertPhotoLayout3.getSelectedItemsCount(), new Object[0]));
+                } else {
+                    ChatAttachAlertDocumentLayout chatAttachAlertDocumentLayout = chatAttachAlert.documentLayout;
+                    if (attachAlertLayout == chatAttachAlertDocumentLayout) {
+                        accessibilityNodeInfo.setText(LocaleController.formatPluralString("AccDescrSendFiles", chatAttachAlertDocumentLayout.getSelectedItemsCount(), new Object[0]));
+                    } else {
+                        ChatAttachAlertAudioLayout chatAttachAlertAudioLayout = chatAttachAlert.audioLayout;
+                        if (attachAlertLayout == chatAttachAlertAudioLayout) {
+                            accessibilityNodeInfo.setText(LocaleController.formatPluralString("AccDescrSendAudio", chatAttachAlertAudioLayout.getSelectedItemsCount(), new Object[0]));
+                        }
+                    }
+                }
+                accessibilityNodeInfo.setClassName(Button.class.getName());
+                accessibilityNodeInfo.setLongClickable(true);
+                accessibilityNodeInfo.setClickable(true);
+            }
+        };
+        this.writeButtonContainer = frameLayout5;
+        frameLayout5.setFocusable(true);
+        this.writeButtonContainer.setFocusableInTouchMode(true);
+        this.writeButtonContainer.setVisibility(4);
+        this.writeButtonContainer.setScaleX(0.2f);
+        this.writeButtonContainer.setScaleY(0.2f);
+        this.writeButtonContainer.setAlpha(0.0f);
+        this.writeButtonContainer.setClipChildren(false);
+        this.writeButtonContainer.setClipToPadding(false);
+        this.containerView.addView(this.writeButtonContainer, LayoutHelper.createFrame(110, 110, 85));
+        ChatActivityEnterView.SendButton sendButton = new ChatActivityEnterView.SendButton(context, R.drawable.attach_send, resourcesProvider) { // from class: org.telegram.ui.Components.ChatAttachAlert.18
+            @Override // org.telegram.ui.Components.ChatActivityEnterView.SendButton
+            public boolean isOpen() {
+                return true;
+            }
+
+            @Override // org.telegram.ui.Components.ChatActivityEnterView.SendButton
+            public boolean shouldDrawBackground() {
+                return true;
+            }
+
+            @Override // org.telegram.ui.Components.ChatActivityEnterView.SendButton
+            public boolean isInScheduleMode() {
+                return super.isInScheduleMode();
+            }
+
+            @Override // org.telegram.ui.Components.ChatActivityEnterView.SendButton
+            public boolean isInactive() {
+                return !ChatAttachAlert.this.sendButtonEnabled;
+            }
+
+            @Override // org.telegram.ui.Components.ChatActivityEnterView.SendButton
+            public int getFillColor() {
+                return ChatAttachAlert.this.getThemedColor(Theme.key_dialogFloatingButton);
+            }
+        };
+        this.writeButton = sendButton;
+        sendButton.setImportantForAccessibility(2);
+        this.writeButtonContainer.addView(this.writeButton, LayoutHelper.createFrame(110, 110, 119));
+        this.writeButton.setTranslationX(this.backgroundPaddingLeft);
+        this.writeButton.setCircleSize(AndroidUtilities.dp(64.0f));
+        this.writeButton.setCirclePadding(AndroidUtilities.dp(8.0f), AndroidUtilities.dp(8.0f));
+        this.writeButton.setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda16
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view3) {
+                this.f$0.lambda$new$20(baseFragment, resourcesProvider, view3);
+            }
+        });
+        this.writeButton.setOnLongClickListener(new View.OnLongClickListener() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda17
+            @Override // android.view.View.OnLongClickListener
+            public final boolean onLongClick(View view3) {
+                return this.f$0.lambda$new$31(context, resourcesProvider, baseFragment, view3);
+            }
+        });
+        this.textPaint.setTextSize(AndroidUtilities.dp(12.0f));
+        this.textPaint.setTypeface(AndroidUtilities.bold());
+        View view3 = new View(context) { // from class: org.telegram.ui.Components.ChatAttachAlert.20
+            @Override // android.view.View
+            protected void onDraw(Canvas canvas) {
+                String str = String.format("%d", Integer.valueOf(Math.max(1, ChatAttachAlert.this.currentAttachLayout.getSelectedItemsCount())));
+                int iMax = Math.max(AndroidUtilities.dp(16.0f) + ((int) Math.ceil(ChatAttachAlert.this.textPaint.measureText(str))), AndroidUtilities.dp(24.0f));
+                int measuredWidth = getMeasuredWidth() / 2;
+                int themedColor3 = ChatAttachAlert.this.getThemedColor(Theme.key_dialogRoundCheckBoxCheck);
+                ChatAttachAlert.this.textPaint.setColor(ColorUtils.setAlphaComponent(themedColor3, (int) (((double) Color.alpha(themedColor3)) * ((((double) ChatAttachAlert.this.sendButtonEnabledProgress) * 0.42d) + 0.58d))));
+                ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+                chatAttachAlert.paint.setColor(chatAttachAlert.getThemedColor(Theme.key_dialogBackground));
+                int i11 = iMax / 2;
+                ChatAttachAlert.this.rect.set(measuredWidth - i11, 0.0f, i11 + measuredWidth, getMeasuredHeight());
+                canvas.drawRoundRect(ChatAttachAlert.this.rect, AndroidUtilities.dp(12.0f), AndroidUtilities.dp(12.0f), ChatAttachAlert.this.paint);
+                ChatAttachAlert chatAttachAlert2 = ChatAttachAlert.this;
+                chatAttachAlert2.paint.setColor(chatAttachAlert2.getThemedColor(Theme.key_chat_attachCheckBoxBackground));
+                ChatAttachAlert.this.rect.set(r5 + AndroidUtilities.dp(2.0f), AndroidUtilities.dp(2.0f), r2 - AndroidUtilities.dp(2.0f), getMeasuredHeight() - AndroidUtilities.dp(2.0f));
+                canvas.drawRoundRect(ChatAttachAlert.this.rect, AndroidUtilities.dp(10.0f), AndroidUtilities.dp(10.0f), ChatAttachAlert.this.paint);
+                canvas.drawText(str, measuredWidth - (r1 / 2), AndroidUtilities.dp(16.2f), ChatAttachAlert.this.textPaint);
+            }
+        };
+        this.selectedCountView = view3;
+        view3.setAlpha(0.0f);
+        this.selectedCountView.setScaleX(0.2f);
+        this.selectedCountView.setScaleY(0.2f);
+        if (z) {
+            checkColors();
+            this.navBarColorKey = -1;
+        }
+        PasscodeView passcodeView = new PasscodeView(context);
+        this.passcodeView = passcodeView;
+        this.containerView.addView(passcodeView, LayoutHelper.createFrame(-1, -1.0f));
+    }
+
+    /* JADX INFO: renamed from: org.telegram.ui.Components.ChatAttachAlert$3, reason: invalid class name */
+    class AnonymousClass3 extends SizeNotifierFrameLayout {
+        AdjustPanLayoutHelper adjustPanLayoutHelper;
+        private Bulletin.Delegate bulletinDelegate;
+        private boolean ignoreLayout;
+        private float initialTranslationY;
+        private int lastNotifyWidth;
+        private RectF rect;
+        final /* synthetic */ boolean val$forceDarkTheme;
+
+        /* JADX WARN: 'super' call moved to the top of the method (can break code semantics) */
+        AnonymousClass3(Context context, boolean z) {
+            super(context);
+            this.val$forceDarkTheme = z;
+            this.bulletinDelegate = new Bulletin.Delegate() { // from class: org.telegram.ui.Components.ChatAttachAlert.3.1
+                @Override // org.telegram.ui.Components.Bulletin.Delegate
+                public int getBottomOffset(int i) {
+                    return (AnonymousClass3.this.getHeight() - ChatAttachAlert.this.frameLayout2.getTop()) + AndroidUtilities.dp(52.0f);
+                }
+            };
+            this.rect = new RectF();
+            this.adjustPanLayoutHelper = new AdjustPanLayoutHelper(this) { // from class: org.telegram.ui.Components.ChatAttachAlert.3.2
+                @Override // org.telegram.ui.ActionBar.AdjustPanLayoutHelper
+                protected void onTransitionStart(boolean z2, int i) {
+                    int i2;
+                    super.onTransitionStart(z2, i);
+                    AnonymousClass3 anonymousClass3 = AnonymousClass3.this;
+                    ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+                    int i3 = chatAttachAlert.previousScrollOffsetY;
+                    if (i3 > 0 && i3 != (i2 = chatAttachAlert.scrollOffsetY[0]) && z2) {
+                        chatAttachAlert.fromScrollY = i3;
+                        chatAttachAlert.toScrollY = i2;
+                    } else {
+                        chatAttachAlert.fromScrollY = -1.0f;
+                    }
+                    anonymousClass3.invalidate();
+                    ChatAttachAlert chatAttachAlert2 = ChatAttachAlert.this;
+                    if ((chatAttachAlert2.currentAttachLayout instanceof ChatAttachAlertBotWebViewLayout) && !chatAttachAlert2.botButtonWasVisible) {
+                        if (z2) {
+                            chatAttachAlert2.shadow.setVisibility(8);
+                            ChatAttachAlert.this.buttonsRecyclerView.setVisibility(8);
+                        } else {
+                            chatAttachAlert2.shadow.setVisibility(0);
+                            ChatAttachAlert.this.buttonsRecyclerView.setVisibility(0);
+                        }
+                    }
+                    ChatAttachAlert.this.currentAttachLayout.onPanTransitionStart(z2, i);
+                }
+
+                @Override // org.telegram.ui.ActionBar.AdjustPanLayoutHelper
+                protected void onTransitionEnd() {
+                    super.onTransitionEnd();
+                    ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+                    chatAttachAlert.updateLayout(chatAttachAlert.currentAttachLayout, false, 0);
+                    ChatAttachAlert chatAttachAlert2 = ChatAttachAlert.this;
+                    chatAttachAlert2.previousScrollOffsetY = chatAttachAlert2.scrollOffsetY[0];
+                    chatAttachAlert2.currentAttachLayout.onPanTransitionEnd();
+                    ChatAttachAlert chatAttachAlert3 = ChatAttachAlert.this;
+                    if (!(chatAttachAlert3.currentAttachLayout instanceof ChatAttachAlertBotWebViewLayout) || chatAttachAlert3.botButtonWasVisible) {
+                        return;
+                    }
+                    int iDp = ((BottomSheet) chatAttachAlert3).keyboardVisible ? AndroidUtilities.dp(84.0f) : 0;
+                    for (int i = 0; i < ChatAttachAlert.this.botAttachLayouts.size(); i++) {
+                        ((ChatAttachAlertBotWebViewLayout) ChatAttachAlert.this.botAttachLayouts.valueAt(i)).setMeasureOffsetY(iDp);
+                    }
+                }
+
+                @Override // org.telegram.ui.ActionBar.AdjustPanLayoutHelper
+                protected void onPanTranslationUpdate(float f, float f2, boolean z2) {
+                    ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+                    chatAttachAlert.currentPanTranslationY = f;
+                    float f3 = chatAttachAlert.fromScrollY;
+                    if (f3 > 0.0f) {
+                        chatAttachAlert.currentPanTranslationY = f + ((f3 - chatAttachAlert.toScrollY) * (1.0f - f2));
+                    }
+                    chatAttachAlert.actionBar.setTranslationY(chatAttachAlert.currentPanTranslationY);
+                    ChatAttachAlert chatAttachAlert2 = ChatAttachAlert.this;
+                    chatAttachAlert2.selectedMenuItem.setTranslationY(chatAttachAlert2.currentPanTranslationY);
+                    ChatAttachAlert chatAttachAlert3 = ChatAttachAlert.this;
+                    ActionBarMenuItem actionBarMenuItem = chatAttachAlert3.searchItem;
+                    if (actionBarMenuItem != null) {
+                        actionBarMenuItem.setTranslationY(chatAttachAlert3.currentPanTranslationY);
+                    }
+                    ChatAttachAlert chatAttachAlert4 = ChatAttachAlert.this;
+                    chatAttachAlert4.doneItem.setTranslationY(chatAttachAlert4.currentPanTranslationY);
+                    ChatAttachAlert chatAttachAlert5 = ChatAttachAlert.this;
+                    chatAttachAlert5.actionBarShadow.setTranslationY(chatAttachAlert5.currentPanTranslationY + (chatAttachAlert5.topCommentContainer.getMeasuredHeight() * ChatAttachAlert.this.topCommentContainer.getAlpha()));
+                    ChatAttachAlert.this.updateSelectedPosition(0);
+                    ChatAttachAlert chatAttachAlert6 = ChatAttachAlert.this;
+                    chatAttachAlert6.setCurrentPanTranslationY(chatAttachAlert6.currentPanTranslationY);
+                    AnonymousClass3.this.invalidate();
+                    ChatAttachAlert.this.frameLayout2.invalidate();
+                    ChatAttachAlert.this.updateCommentTextViewPosition();
+                    ChatAttachAlert chatAttachAlert7 = ChatAttachAlert.this;
+                    AttachAlertLayout attachAlertLayout = chatAttachAlert7.currentAttachLayout;
+                    if (attachAlertLayout != null) {
+                        attachAlertLayout.onContainerTranslationUpdated(chatAttachAlert7.currentPanTranslationY);
+                    }
+                }
+
+                @Override // org.telegram.ui.ActionBar.AdjustPanLayoutHelper
+                protected boolean heightAnimationEnabled() {
+                    if (ChatAttachAlert.this.isDismissed()) {
+                        return false;
+                    }
+                    ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+                    if (!chatAttachAlert.openTransitionFinished) {
+                        return false;
+                    }
+                    AttachAlertLayout attachAlertLayout = chatAttachAlert.currentAttachLayout;
+                    if (attachAlertLayout == chatAttachAlert.pollLayout || attachAlertLayout == chatAttachAlert.todoLayout || chatAttachAlert.getCommentView().isPopupVisible()) {
+                        ChatAttachAlert chatAttachAlert2 = ChatAttachAlert.this;
+                        AttachAlertLayout attachAlertLayout2 = chatAttachAlert2.currentAttachLayout;
+                        ChatAttachAlertPollLayout chatAttachAlertPollLayout = chatAttachAlert2.pollLayout;
+                        if (attachAlertLayout2 != chatAttachAlertPollLayout || chatAttachAlertPollLayout.isPopupVisible()) {
+                            ChatAttachAlert chatAttachAlert3 = ChatAttachAlert.this;
+                            AttachAlertLayout attachAlertLayout3 = chatAttachAlert3.currentAttachLayout;
+                            ChatAttachAlertPollLayout chatAttachAlertPollLayout2 = chatAttachAlert3.todoLayout;
+                            if (attachAlertLayout3 != chatAttachAlertPollLayout2 || chatAttachAlertPollLayout2.isPopupVisible()) {
+                                return false;
+                            }
+                        }
+                    }
+                    return true;
+                }
+            };
+        }
+
+        @Override // android.view.ViewGroup
+        public boolean onInterceptTouchEvent(MotionEvent motionEvent) {
+            if (ChatAttachAlert.this.currentAttachLayout.onContainerViewTouchEvent(motionEvent)) {
+                return true;
+            }
+            if (motionEvent.getAction() == 0 && ChatAttachAlert.this.scrollOffsetY[0] != 0 && motionEvent.getY() < getCurrentTop() && ChatAttachAlert.this.actionBar.getAlpha() == 0.0f) {
+                ChatAttachAlert.this.onDismissWithTouchOutside();
+                return true;
+            }
+            return super.onInterceptTouchEvent(motionEvent);
+        }
+
+        @Override // android.view.View
+        public boolean onTouchEvent(MotionEvent motionEvent) {
+            if (ChatAttachAlert.this.currentAttachLayout.onContainerViewTouchEvent(motionEvent)) {
+                return true;
+            }
+            return !ChatAttachAlert.this.isDismissed() && super.onTouchEvent(motionEvent);
+        }
+
+        @Override // android.widget.FrameLayout, android.view.View
+        protected void onMeasure(int i, int i2) {
+            int size;
+            if (getLayoutParams().height > 0) {
+                size = getLayoutParams().height;
+            } else {
+                size = View.MeasureSpec.getSize(i2);
+            }
+            ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+            if (!chatAttachAlert.inBubbleMode) {
+                this.ignoreLayout = true;
+                setPadding(((BottomSheet) chatAttachAlert).backgroundPaddingLeft, AndroidUtilities.statusBarHeight, ((BottomSheet) ChatAttachAlert.this).backgroundPaddingLeft, 0);
+                this.ignoreLayout = false;
+            }
+            getPaddingTop();
+            int size2 = View.MeasureSpec.getSize(i) - (((BottomSheet) ChatAttachAlert.this).backgroundPaddingLeft * 2);
+            if (AndroidUtilities.isTablet()) {
+                ChatAttachAlert.this.selectedMenuItem.setAdditionalYOffset(-AndroidUtilities.dp(3.0f));
+            } else {
+                android.graphics.Point point = AndroidUtilities.displaySize;
+                if (point.x > point.y) {
+                    ChatAttachAlert.this.selectedMenuItem.setAdditionalYOffset(0);
+                } else {
+                    ChatAttachAlert.this.selectedMenuItem.setAdditionalYOffset(-AndroidUtilities.dp(3.0f));
+                }
+            }
+            ((FrameLayout.LayoutParams) ChatAttachAlert.this.actionBarShadow.getLayoutParams()).topMargin = ActionBar.getCurrentActionBarHeight();
+            ((FrameLayout.LayoutParams) ChatAttachAlert.this.doneItem.getLayoutParams()).height = ActionBar.getCurrentActionBarHeight();
+            this.ignoreLayout = true;
+            int iMin = (int) (size2 / Math.min(4.5f, ChatAttachAlert.this.buttonsAdapter.getItemCount()));
+            ChatAttachAlert chatAttachAlert2 = ChatAttachAlert.this;
+            if (chatAttachAlert2.attachItemSize != iMin) {
+                chatAttachAlert2.attachItemSize = iMin;
+                AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Components.ChatAttachAlert$3$$ExternalSyntheticLambda0
+                    @Override // java.lang.Runnable
+                    public final void run() {
+                        this.f$0.lambda$onMeasure$0();
+                    }
+                });
+            }
+            this.ignoreLayout = false;
+            onMeasureInternal(i, View.MeasureSpec.makeMeasureSpec(size, TLObject.FLAG_30));
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$onMeasure$0() {
+            ChatAttachAlert.this.buttonsAdapter.notifyDataSetChanged();
+        }
+
+        private void onMeasureInternal(int i, int i2) {
+            EditTextEmoji editTextEmoji;
+            ChatAttachAlert chatAttachAlert;
+            ChatAttachAlertPollLayout chatAttachAlertPollLayout;
+            ChatAttachAlertPollLayout chatAttachAlertPollLayout2;
+            int emojiPadding;
+            int size = View.MeasureSpec.getSize(i);
+            int size2 = View.MeasureSpec.getSize(i2);
+            setMeasuredDimension(size, size2);
+            int i3 = size - (((BottomSheet) ChatAttachAlert.this).backgroundPaddingLeft * 2);
+            if (!ChatAttachAlert.this.commentTextView.isWaitingForKeyboardOpen() && AndroidUtilities.dp(20.0f) >= 0 && !ChatAttachAlert.this.commentTextView.isPopupShowing() && !ChatAttachAlert.this.commentTextView.isAnimatePopupClosing()) {
+                this.ignoreLayout = true;
+                ChatAttachAlert.this.commentTextView.hideEmojiView();
+                this.ignoreLayout = false;
+            }
+            if (!ChatAttachAlert.this.topCommentTextView.isWaitingForKeyboardOpen() && AndroidUtilities.dp(20.0f) >= 0 && !ChatAttachAlert.this.topCommentTextView.isPopupShowing() && !ChatAttachAlert.this.topCommentTextView.isAnimatePopupClosing()) {
+                this.ignoreLayout = true;
+                ChatAttachAlert.this.topCommentTextView.hideEmojiView();
+                this.ignoreLayout = false;
+            }
+            if (ChatAttachAlert.this.pollLayout != null && AndroidUtilities.dp(20.0f) >= 0 && !ChatAttachAlert.this.pollLayout.isWaitingForKeyboardOpen() && !ChatAttachAlert.this.pollLayout.isPopupShowing() && !ChatAttachAlert.this.pollLayout.isAnimatePopupClosing()) {
+                ChatAttachAlertPollLayout chatAttachAlertPollLayout3 = ChatAttachAlert.this.pollLayout;
+                if (!chatAttachAlertPollLayout3.isEmojiSearchOpened) {
+                    this.ignoreLayout = true;
+                    chatAttachAlertPollLayout3.hideEmojiView();
+                    this.ignoreLayout = false;
+                }
+            }
+            if (ChatAttachAlert.this.todoLayout != null && AndroidUtilities.dp(20.0f) >= 0 && !ChatAttachAlert.this.todoLayout.isWaitingForKeyboardOpen() && !ChatAttachAlert.this.todoLayout.isPopupShowing() && !ChatAttachAlert.this.todoLayout.isAnimatePopupClosing()) {
+                ChatAttachAlertPollLayout chatAttachAlertPollLayout4 = ChatAttachAlert.this.todoLayout;
+                if (!chatAttachAlertPollLayout4.isEmojiSearchOpened) {
+                    this.ignoreLayout = true;
+                    chatAttachAlertPollLayout4.hideEmojiView();
+                    this.ignoreLayout = false;
+                }
+            }
+            if (AndroidUtilities.dp(20.0f) >= 0) {
+                if (((BottomSheet) ChatAttachAlert.this).keyboardVisible) {
+                    ChatAttachAlert chatAttachAlert2 = ChatAttachAlert.this;
+                    AttachAlertLayout attachAlertLayout = chatAttachAlert2.currentAttachLayout;
+                    ChatAttachAlertPollLayout chatAttachAlertPollLayout5 = chatAttachAlert2.pollLayout;
+                    if (attachAlertLayout == chatAttachAlertPollLayout5 && chatAttachAlertPollLayout5.emojiView != null && chatAttachAlertPollLayout5.isEmojiSearchOpened) {
+                        emojiPadding = AndroidUtilities.dp(120.0f);
+                    } else {
+                        ChatAttachAlertPollLayout chatAttachAlertPollLayout6 = chatAttachAlert2.todoLayout;
+                        emojiPadding = (attachAlertLayout == chatAttachAlertPollLayout6 && chatAttachAlertPollLayout6.emojiView != null && chatAttachAlertPollLayout6.isEmojiSearchOpened) ? AndroidUtilities.dp(120.0f) : 0;
+                    }
+                } else {
+                    ChatAttachAlert chatAttachAlert3 = ChatAttachAlert.this;
+                    AttachAlertLayout attachAlertLayout2 = chatAttachAlert3.currentAttachLayout;
+                    ChatAttachAlertPollLayout chatAttachAlertPollLayout7 = chatAttachAlert3.pollLayout;
+                    if (attachAlertLayout2 == chatAttachAlertPollLayout7 && chatAttachAlertPollLayout7.emojiView != null) {
+                        emojiPadding = chatAttachAlertPollLayout7.getEmojiPadding();
+                    } else {
+                        ChatAttachAlertPollLayout chatAttachAlertPollLayout8 = chatAttachAlert3.todoLayout;
+                        if (attachAlertLayout2 == chatAttachAlertPollLayout8 && chatAttachAlertPollLayout8.emojiView != null) {
+                            emojiPadding = chatAttachAlertPollLayout8.getEmojiPadding();
+                        } else if (chatAttachAlert3.captionAbove) {
+                            emojiPadding = chatAttachAlert3.topCommentTextView.getEmojiPadding();
+                        } else {
+                            emojiPadding = chatAttachAlert3.commentTextView.getEmojiPadding();
+                        }
+                    }
+                }
+                if (!AndroidUtilities.isInMultiwindow) {
+                    size2 -= emojiPadding;
+                    i2 = View.MeasureSpec.makeMeasureSpec(size2, TLObject.FLAG_30);
+                }
+                this.ignoreLayout = true;
+                ChatAttachAlert.this.currentAttachLayout.onPreMeasure(i3, size2);
+                AttachAlertLayout attachAlertLayout3 = ChatAttachAlert.this.nextAttachLayout;
+                if (attachAlertLayout3 != null) {
+                    attachAlertLayout3.onPreMeasure(i3, size2);
+                }
+                this.ignoreLayout = false;
+            }
+            int childCount = getChildCount();
+            for (int i4 = 0; i4 < childCount; i4++) {
+                View childAt = getChildAt(i4);
+                if (childAt != null && childAt.getVisibility() != 8) {
+                    EditTextEmoji editTextEmoji2 = ChatAttachAlert.this.commentTextView;
+                    if ((editTextEmoji2 != null && editTextEmoji2.isPopupView(childAt)) || (((editTextEmoji = ChatAttachAlert.this.topCommentTextView) != null && editTextEmoji.isPopupView(childAt)) || (((chatAttachAlertPollLayout = (chatAttachAlert = ChatAttachAlert.this).pollLayout) != null && childAt == chatAttachAlertPollLayout.emojiView) || ((chatAttachAlertPollLayout2 = chatAttachAlert.todoLayout) != null && childAt == chatAttachAlertPollLayout2.emojiView)))) {
+                        if (ChatAttachAlert.this.inBubbleMode) {
+                            childAt.measure(View.MeasureSpec.makeMeasureSpec(i3, TLObject.FLAG_30), View.MeasureSpec.makeMeasureSpec(getPaddingTop() + size2, TLObject.FLAG_30));
+                        } else if (AndroidUtilities.isInMultiwindow || AndroidUtilities.isTablet()) {
+                            if (AndroidUtilities.isTablet()) {
+                                childAt.measure(View.MeasureSpec.makeMeasureSpec(i3, TLObject.FLAG_30), View.MeasureSpec.makeMeasureSpec(Math.min(AndroidUtilities.dp(AndroidUtilities.isTablet() ? 200.0f : 320.0f), (size2 - AndroidUtilities.statusBarHeight) + getPaddingTop()), TLObject.FLAG_30));
+                            } else {
+                                childAt.measure(View.MeasureSpec.makeMeasureSpec(i3, TLObject.FLAG_30), View.MeasureSpec.makeMeasureSpec((size2 - AndroidUtilities.statusBarHeight) + getPaddingTop(), TLObject.FLAG_30));
+                            }
+                        } else {
+                            childAt.measure(View.MeasureSpec.makeMeasureSpec(i3, TLObject.FLAG_30), View.MeasureSpec.makeMeasureSpec(childAt.getLayoutParams().height, TLObject.FLAG_30));
+                        }
+                    } else {
+                        measureChildWithMargins(childAt, i, 0, i2, 0);
+                    }
+                }
+            }
+        }
+
+        /* JADX WARN: Removed duplicated region for block: B:67:0x011f  */
+        /* JADX WARN: Removed duplicated region for block: B:75:0x013b  */
+        /* JADX WARN: Removed duplicated region for block: B:78:0x014d  */
+        /* JADX WARN: Removed duplicated region for block: B:80:0x0153  */
+        /* JADX WARN: Removed duplicated region for block: B:86:0x0167  */
+        /* JADX WARN: Removed duplicated region for block: B:88:0x016b  */
+        /* JADX WARN: Removed duplicated region for block: B:92:0x0175  */
+        /* JADX WARN: Removed duplicated region for block: B:99:0x0193  */
+        @Override // org.telegram.ui.Components.SizeNotifierFrameLayout, android.widget.FrameLayout, android.view.ViewGroup, android.view.View
+        /*
+            Code decompiled incorrectly, please refer to instructions dump.
+            To view partially-correct add '--show-bad-code' argument
+        */
+        protected void onLayout(boolean r11, int r12, int r13, int r14, int r15) {
+            /*
+                Method dump skipped, instruction units count: 454
+                To view this dump add '--comments-level debug' option
+            */
+            throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.Components.ChatAttachAlert.AnonymousClass3.onLayout(boolean, int, int, int, int):void");
+        }
+
+        @Override // android.view.View, android.view.ViewParent
+        public void requestLayout() {
+            if (this.ignoreLayout) {
+                return;
+            }
+            super.requestLayout();
+        }
+
+        private float getY(View view) {
+            int currentActionBarHeight;
+            int iDp;
+            float f;
+            if (!(view instanceof AttachAlertLayout)) {
+                return 0.0f;
+            }
+            AttachAlertLayout attachAlertLayout = (AttachAlertLayout) view;
+            int iNeedsActionBar = attachAlertLayout.needsActionBar();
+            int iDp2 = AndroidUtilities.dp(13.0f);
+            FrameLayout frameLayout = ChatAttachAlert.this.headerView;
+            int alpha = iDp2 + ((int) ((frameLayout != null ? frameLayout.getAlpha() : 0.0f) * AndroidUtilities.dp(26.0f)));
+            FrameLayout frameLayout2 = ChatAttachAlert.this.topCommentContainer;
+            int alpha2 = alpha + ((int) (frameLayout2 != null ? frameLayout2.getAlpha() * ChatAttachAlert.this.topCommentContainer.getMeasuredHeight() : 0.0f));
+            int scrollOffsetY = (ChatAttachAlert.this.getScrollOffsetY(0) - ((BottomSheet) ChatAttachAlert.this).backgroundPaddingTop) - alpha2;
+            if (((BottomSheet) ChatAttachAlert.this).currentSheetAnimationType == 1 || ChatAttachAlert.this.viewChangeAnimator != null) {
+                scrollOffsetY = (int) (scrollOffsetY + view.getTranslationY());
+            }
+            int iDp3 = AndroidUtilities.dp(20.0f) + scrollOffsetY;
+            if (iNeedsActionBar == 0) {
+                currentActionBarHeight = ((BottomSheet) ChatAttachAlert.this).backgroundPaddingTop;
+            } else {
+                currentActionBarHeight = ActionBar.getCurrentActionBarHeight();
+            }
+            if (iNeedsActionBar != 2 && scrollOffsetY + ((BottomSheet) ChatAttachAlert.this).backgroundPaddingTop < currentActionBarHeight) {
+                float f2 = alpha2;
+                ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+                if (attachAlertLayout == chatAttachAlert.locationLayout) {
+                    iDp = AndroidUtilities.dp(11.0f);
+                } else if (attachAlertLayout == chatAttachAlert.pollLayout || attachAlertLayout == chatAttachAlert.todoLayout) {
+                    int iDp4 = AndroidUtilities.dp(3.0f);
+                    f = f2 - iDp4;
+                    iDp3 -= (int) (((currentActionBarHeight - f) + AndroidUtilities.statusBarHeight) * ChatAttachAlert.this.actionBar.getAlpha());
+                } else {
+                    iDp = AndroidUtilities.dp(4.0f);
+                }
+                f = f2 + iDp;
+                iDp3 -= (int) (((currentActionBarHeight - f) + AndroidUtilities.statusBarHeight) * ChatAttachAlert.this.actionBar.getAlpha());
+            }
+            if (!ChatAttachAlert.this.inBubbleMode) {
+                iDp3 += AndroidUtilities.statusBarHeight;
+            }
+            return iDp3;
+        }
+
+        private void drawChildBackground(Canvas canvas, View view) {
+            int currentActionBarHeight;
+            int iDp;
+            float f;
+            float fMax;
+            int themedColor;
+            float f2;
+            float f3;
+            int themedColor2;
+            float alpha;
+            float f4;
+            if (view instanceof AttachAlertLayout) {
+                canvas.save();
+                canvas.translate(0.0f, ChatAttachAlert.this.currentPanTranslationY);
+                int alpha2 = (int) (view.getAlpha() * 255.0f);
+                AttachAlertLayout attachAlertLayout = (AttachAlertLayout) view;
+                int iNeedsActionBar = attachAlertLayout.needsActionBar();
+                int iDp2 = AndroidUtilities.dp(13.0f);
+                FrameLayout frameLayout = ChatAttachAlert.this.headerView;
+                int alpha3 = iDp2 + ((int) ((frameLayout != null ? frameLayout.getAlpha() : 0.0f) * AndroidUtilities.dp(26.0f)));
+                FrameLayout frameLayout2 = ChatAttachAlert.this.topCommentContainer;
+                int alpha4 = alpha3 + ((int) (frameLayout2 != null ? frameLayout2.getAlpha() * ChatAttachAlert.this.topCommentContainer.getMeasuredHeight() : 0.0f));
+                int scrollOffsetY = (ChatAttachAlert.this.getScrollOffsetY(0) - ((BottomSheet) ChatAttachAlert.this).backgroundPaddingTop) - alpha4;
+                if (((BottomSheet) ChatAttachAlert.this).currentSheetAnimationType == 1 || ChatAttachAlert.this.viewChangeAnimator != null) {
+                    scrollOffsetY = (int) (scrollOffsetY + view.getTranslationY());
+                }
+                int iDp3 = AndroidUtilities.dp(20.0f) + scrollOffsetY;
+                getMeasuredHeight();
+                AndroidUtilities.dp(45.0f);
+                int unused = ((BottomSheet) ChatAttachAlert.this).backgroundPaddingTop;
+                if (iNeedsActionBar == 0) {
+                    currentActionBarHeight = ((BottomSheet) ChatAttachAlert.this).backgroundPaddingTop;
+                } else {
+                    currentActionBarHeight = ActionBar.getCurrentActionBarHeight();
+                }
+                if (iNeedsActionBar == 2) {
+                    fMax = scrollOffsetY < currentActionBarHeight ? Math.max(0.0f, 1.0f - ((currentActionBarHeight - scrollOffsetY) / ((BottomSheet) ChatAttachAlert.this).backgroundPaddingTop)) : 1.0f;
+                } else {
+                    float f5 = alpha4;
+                    ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+                    if (attachAlertLayout == chatAttachAlert.locationLayout) {
+                        iDp = AndroidUtilities.dp(11.0f);
+                    } else if (attachAlertLayout == chatAttachAlert.pollLayout || attachAlertLayout == chatAttachAlert.todoLayout) {
+                        int iDp4 = AndroidUtilities.dp(3.0f);
+                        f = f5 - iDp4;
+                        float alpha5 = ChatAttachAlert.this.actionBar.getAlpha();
+                        int i = (int) (((currentActionBarHeight - f) + AndroidUtilities.statusBarHeight) * alpha5);
+                        scrollOffsetY -= i;
+                        iDp3 -= i;
+                        fMax = 1.0f - alpha5;
+                    } else {
+                        iDp = AndroidUtilities.dp(4.0f);
+                    }
+                    f = f5 + iDp;
+                    float alpha52 = ChatAttachAlert.this.actionBar.getAlpha();
+                    int i2 = (int) (((currentActionBarHeight - f) + AndroidUtilities.statusBarHeight) * alpha52);
+                    scrollOffsetY -= i2;
+                    iDp3 -= i2;
+                    fMax = 1.0f - alpha52;
+                }
+                ChatAttachAlert chatAttachAlert2 = ChatAttachAlert.this;
+                if (!chatAttachAlert2.inBubbleMode) {
+                    int i3 = AndroidUtilities.statusBarHeight;
+                    scrollOffsetY += i3;
+                    iDp3 += i3;
+                }
+                if (chatAttachAlert2.currentAttachLayout.hasCustomBackground()) {
+                    themedColor = ChatAttachAlert.this.currentAttachLayout.getCustomBackground();
+                } else {
+                    themedColor = ChatAttachAlert.this.getThemedColor(this.val$forceDarkTheme ? Theme.key_voipgroup_listViewBackground : Theme.key_dialogBackground);
+                }
+                ((BottomSheet) ChatAttachAlert.this).shadowDrawable.setAlpha(alpha2);
+                ((BottomSheet) ChatAttachAlert.this).shadowDrawable.setBounds(0, scrollOffsetY, getMeasuredWidth(), getMeasuredHeight() + AndroidUtilities.dp(45.0f) + ((BottomSheet) ChatAttachAlert.this).backgroundPaddingTop);
+                ((BottomSheet) ChatAttachAlert.this).shadowDrawable.draw(canvas);
+                if (iNeedsActionBar == 2) {
+                    Theme.dialogs_onlineCirclePaint.setColor(themedColor);
+                    Theme.dialogs_onlineCirclePaint.setAlpha(alpha2);
+                    this.rect.set(((BottomSheet) ChatAttachAlert.this).backgroundPaddingLeft, ((BottomSheet) ChatAttachAlert.this).backgroundPaddingTop + scrollOffsetY, getMeasuredWidth() - ((BottomSheet) ChatAttachAlert.this).backgroundPaddingLeft, ((BottomSheet) ChatAttachAlert.this).backgroundPaddingTop + scrollOffsetY + AndroidUtilities.dp(24.0f));
+                    canvas.save();
+                    RectF rectF = this.rect;
+                    float f6 = rectF.left;
+                    float f7 = rectF.top;
+                    canvas.clipRect(f6, f7, rectF.right, (rectF.height() / 2.0f) + f7);
+                    canvas.drawRoundRect(this.rect, AndroidUtilities.dp(12.0f) * fMax, AndroidUtilities.dp(12.0f) * fMax, Theme.dialogs_onlineCirclePaint);
+                    canvas.restore();
+                    f2 = 1.0f;
+                } else {
+                    f2 = 1.0f;
+                }
+                if ((fMax != f2 && iNeedsActionBar != 2) || ChatAttachAlert.this.currentAttachLayout.hasCustomActionBarBackground()) {
+                    Paint paint = Theme.dialogs_onlineCirclePaint;
+                    if (ChatAttachAlert.this.currentAttachLayout.hasCustomActionBarBackground()) {
+                        themedColor = ChatAttachAlert.this.currentAttachLayout.getCustomActionBarBackground();
+                    }
+                    paint.setColor(themedColor);
+                    Theme.dialogs_onlineCirclePaint.setAlpha(alpha2);
+                    this.rect.set(((BottomSheet) ChatAttachAlert.this).backgroundPaddingLeft, ((BottomSheet) ChatAttachAlert.this).backgroundPaddingTop + scrollOffsetY, getMeasuredWidth() - ((BottomSheet) ChatAttachAlert.this).backgroundPaddingLeft, ((BottomSheet) ChatAttachAlert.this).backgroundPaddingTop + scrollOffsetY + AndroidUtilities.dp(24.0f));
+                    canvas.save();
+                    RectF rectF2 = this.rect;
+                    float f8 = rectF2.left;
+                    float f9 = rectF2.top;
+                    canvas.clipRect(f8, f9, rectF2.right, (rectF2.height() / 2.0f) + f9);
+                    canvas.drawRoundRect(this.rect, AndroidUtilities.dp(12.0f) * fMax, AndroidUtilities.dp(12.0f) * fMax, Theme.dialogs_onlineCirclePaint);
+                    canvas.restore();
+                }
+                if (ChatAttachAlert.this.currentAttachLayout.hasCustomActionBarBackground()) {
+                    Theme.dialogs_onlineCirclePaint.setColor(ChatAttachAlert.this.currentAttachLayout.getCustomActionBarBackground());
+                    Theme.dialogs_onlineCirclePaint.setAlpha(alpha2);
+                    int scrollOffsetY2 = ChatAttachAlert.this.getScrollOffsetY(0);
+                    if (!ChatAttachAlert.this.inBubbleMode) {
+                        scrollOffsetY2 += AndroidUtilities.statusBarHeight;
+                    }
+                    this.rect.set(((BottomSheet) r4).backgroundPaddingLeft, (((BottomSheet) ChatAttachAlert.this).backgroundPaddingTop + scrollOffsetY + AndroidUtilities.dp(12.0f)) * fMax, getMeasuredWidth() - ((BottomSheet) ChatAttachAlert.this).backgroundPaddingLeft, scrollOffsetY2 + AndroidUtilities.dp(12.0f));
+                    canvas.save();
+                    canvas.drawRect(this.rect, Theme.dialogs_onlineCirclePaint);
+                    canvas.restore();
+                }
+                FrameLayout frameLayout3 = ChatAttachAlert.this.headerView;
+                if ((frameLayout3 == null || frameLayout3.getAlpha() != 1.0f) && fMax != 0.0f) {
+                    int iDp5 = AndroidUtilities.dp(36.0f);
+                    this.rect.set((getMeasuredWidth() - iDp5) / 2, iDp3, (getMeasuredWidth() + iDp5) / 2, iDp3 + AndroidUtilities.dp(4.0f));
+                    if (iNeedsActionBar == 2) {
+                        themedColor2 = TLObject.FLAG_29;
+                        f4 = fMax;
+                    } else if (!ChatAttachAlert.this.currentAttachLayout.hasCustomActionBarBackground()) {
+                        f3 = 1.0f;
+                        themedColor2 = ChatAttachAlert.this.getThemedColor(Theme.key_sheet_scrollUp);
+                        FrameLayout frameLayout4 = ChatAttachAlert.this.headerView;
+                        if (frameLayout4 != null) {
+                            alpha = frameLayout4.getAlpha();
+                            f4 = f3 - alpha;
+                        }
+                        f4 = f3;
+                    } else {
+                        int customActionBarBackground = ChatAttachAlert.this.currentAttachLayout.getCustomActionBarBackground();
+                        themedColor2 = ColorUtils.blendARGB(customActionBarBackground, ColorUtils.calculateLuminance(customActionBarBackground) < 0.5d ? -1 : -16777216, 0.5f);
+                        FrameLayout frameLayout5 = ChatAttachAlert.this.headerView;
+                        if (frameLayout5 == null) {
+                            f3 = 1.0f;
+                            f4 = f3;
+                        } else {
+                            alpha = frameLayout5.getAlpha();
+                            f3 = 1.0f;
+                            f4 = f3 - alpha;
+                        }
+                    }
+                    int iAlpha = Color.alpha(themedColor2);
+                    Theme.dialogs_onlineCirclePaint.setColor(themedColor2);
+                    Theme.dialogs_onlineCirclePaint.setAlpha((int) (iAlpha * f4 * fMax * view.getAlpha()));
+                    canvas.drawRoundRect(this.rect, AndroidUtilities.dp(2.0f), AndroidUtilities.dp(2.0f), Theme.dialogs_onlineCirclePaint);
+                }
+                canvas.restore();
+            }
+        }
+
+        /* JADX WARN: Removed duplicated region for block: B:46:0x0121  */
+        @Override // android.view.ViewGroup
+        /*
+            Code decompiled incorrectly, please refer to instructions dump.
+            To view partially-correct add '--show-bad-code' argument
+        */
+        protected boolean drawChild(android.graphics.Canvas r20, android.view.View r21, long r22) {
+            /*
+                Method dump skipped, instruction units count: 931
+                To view this dump add '--comments-level debug' option
+            */
+            throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.Components.ChatAttachAlert.AnonymousClass3.drawChild(android.graphics.Canvas, android.view.View, long):boolean");
+        }
+
+        @Override // android.view.View
+        protected void onDraw(Canvas canvas) {
+            boolean z = ChatAttachAlert.this.inBubbleMode;
+        }
+
+        private int getCurrentTop() {
+            ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+            int i = chatAttachAlert.scrollOffsetY[0] - (((BottomSheet) chatAttachAlert).backgroundPaddingTop * 2);
+            int iDp = AndroidUtilities.dp(13.0f);
+            FrameLayout frameLayout = ChatAttachAlert.this.headerView;
+            int iDp2 = i - (iDp + (frameLayout != null ? AndroidUtilities.dp(frameLayout.getAlpha() * 26.0f) : 0));
+            FrameLayout frameLayout2 = ChatAttachAlert.this.topCommentContainer;
+            int alpha = (iDp2 - ((int) (frameLayout2 != null ? frameLayout2.getAlpha() * ChatAttachAlert.this.topCommentContainer.getMeasuredHeight() : 0.0f))) + AndroidUtilities.dp(20.0f);
+            return !ChatAttachAlert.this.inBubbleMode ? alpha + AndroidUtilities.statusBarHeight : alpha;
+        }
+
+        @Override // org.telegram.ui.Components.SizeNotifierFrameLayout, android.view.ViewGroup, android.view.View
+        protected void dispatchDraw(Canvas canvas) {
+            AttachAlertLayout attachAlertLayout;
+            canvas.save();
+            ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+            AttachAlertLayout attachAlertLayout2 = chatAttachAlert.currentAttachLayout;
+            ChatAttachAlertPhotoLayoutPreview chatAttachAlertPhotoLayoutPreview = chatAttachAlert.photoPreviewLayout;
+            if (attachAlertLayout2 == chatAttachAlertPhotoLayoutPreview || (attachAlertLayout = chatAttachAlert.nextAttachLayout) == chatAttachAlertPhotoLayoutPreview || (attachAlertLayout2 == chatAttachAlert.photoLayout && attachAlertLayout == null)) {
+                drawChildBackground(canvas, attachAlertLayout2);
+            }
+            super.dispatchDraw(canvas);
+            canvas.restore();
+        }
+
+        @Override // android.view.View
+        public void setTranslationY(float f) {
+            ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+            float f2 = f + chatAttachAlert.currentPanTranslationY;
+            if (((BottomSheet) chatAttachAlert).currentSheetAnimationType == 0) {
+                this.initialTranslationY = f2;
+            }
+            if (((BottomSheet) ChatAttachAlert.this).currentSheetAnimationType == 1) {
+                if (f2 < 0.0f) {
+                    ChatAttachAlert.this.currentAttachLayout.setTranslationY(f2);
+                    ChatAttachAlert chatAttachAlert2 = ChatAttachAlert.this;
+                    if (chatAttachAlert2.avatarPicker != 0 || chatAttachAlert2.storyMediaPicker) {
+                        chatAttachAlert2.headerView.setTranslationY((chatAttachAlert2.baseSelectedTextViewTranslationY + f2) - chatAttachAlert2.currentPanTranslationY);
+                    }
+                    ChatAttachAlert.this.buttonsRecyclerView.setTranslationY(0.0f);
+                    f2 = 0.0f;
+                } else {
+                    ChatAttachAlert.this.currentAttachLayout.setTranslationY(0.0f);
+                    ChatAttachAlert.this.buttonsRecyclerView.setTranslationY((-f2) + (r0.getMeasuredHeight() * (f2 / this.initialTranslationY)));
+                }
+                ((BottomSheet) ChatAttachAlert.this).containerView.invalidate();
+            }
+            super.setTranslationY(f2 - ChatAttachAlert.this.currentPanTranslationY);
+            if (((BottomSheet) ChatAttachAlert.this).currentSheetAnimationType != 1) {
+                ChatAttachAlert chatAttachAlert3 = ChatAttachAlert.this;
+                chatAttachAlert3.currentAttachLayout.onContainerTranslationUpdated(chatAttachAlert3.currentPanTranslationY);
+            }
+        }
+
+        @Override // org.telegram.ui.Components.SizeNotifierFrameLayout, android.view.ViewGroup, android.view.View
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            this.adjustPanLayoutHelper.setResizableView(this);
+            this.adjustPanLayoutHelper.onAttach();
+            ChatAttachAlert.this.commentTextView.setAdjustPanLayoutHelper(this.adjustPanLayoutHelper);
+            ChatAttachAlert.this.topCommentTextView.setAdjustPanLayoutHelper(this.adjustPanLayoutHelper);
+        }
+
+        @Override // org.telegram.ui.Components.SizeNotifierFrameLayout, android.view.ViewGroup, android.view.View
+        protected void onDetachedFromWindow() {
+            super.onDetachedFromWindow();
+            this.adjustPanLayoutHelper.onDetach();
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$0(int i) {
+        this.actionBar.getActionBarMenuOnItemClick().onItemClick(i);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$1(View view) {
+        this.selectedMenuItem.toggleSubMenu();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$2(View view) {
+        AttachAlertLayout attachAlertLayout = this.currentAttachLayout;
+        if (attachAlertLayout != null) {
+            attachAlertLayout.onMenuItemClick(40);
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$3(boolean z, View view) {
+        if (this.avatarPicker != 0) {
+            this.delegate.openAvatarsSearch();
+            lambda$new$0();
+            return;
+        }
+        final HashMap map = new HashMap();
+        final ArrayList arrayList = new ArrayList();
+        PhotoPickerSearchActivity photoPickerSearchActivity = new PhotoPickerSearchActivity(map, arrayList, 0, true, (ChatActivity) this.baseFragment);
+        photoPickerSearchActivity.setDelegate(new PhotoPickerActivity.PhotoPickerActivityDelegate() { // from class: org.telegram.ui.Components.ChatAttachAlert.7
+            private boolean sendPressed;
+
+            @Override // org.telegram.ui.PhotoPickerActivity.PhotoPickerActivityDelegate
+            public void onCaptionChanged(CharSequence charSequence) {
+            }
+
+            @Override // org.telegram.ui.PhotoPickerActivity.PhotoPickerActivityDelegate
+            public void selectedPhotosChanged() {
+            }
+
+            @Override // org.telegram.ui.PhotoPickerActivity.PhotoPickerActivityDelegate
+            public void actionButtonPressed(boolean z2, boolean z3, int i, int i2) {
+                if (z2 || map.isEmpty() || this.sendPressed) {
+                    return;
+                }
+                this.sendPressed = true;
+                ArrayList<SendMessagesHelper.SendingMediaInfo> arrayList2 = new ArrayList<>();
+                for (int i3 = 0; i3 < arrayList.size(); i3++) {
+                    Object obj = map.get(arrayList.get(i3));
+                    SendMessagesHelper.SendingMediaInfo sendingMediaInfo = new SendMessagesHelper.SendingMediaInfo();
+                    arrayList2.add(sendingMediaInfo);
+                    MediaController.SearchImage searchImage = (MediaController.SearchImage) obj;
+                    String str = searchImage.imagePath;
+                    if (str != null) {
+                        sendingMediaInfo.path = str;
+                    } else {
+                        sendingMediaInfo.searchImage = searchImage;
+                    }
+                    sendingMediaInfo.thumbPath = searchImage.thumbPath;
+                    sendingMediaInfo.videoEditedInfo = searchImage.editedInfo;
+                    CharSequence charSequence = searchImage.caption;
+                    sendingMediaInfo.caption = charSequence != null ? charSequence.toString() : null;
+                    sendingMediaInfo.entities = searchImage.entities;
+                    sendingMediaInfo.masks = searchImage.stickers;
+                    sendingMediaInfo.ttl = searchImage.ttl;
+                    TLRPC.BotInlineResult botInlineResult = searchImage.inlineResult;
+                    if (botInlineResult != null && searchImage.type == 1) {
+                        sendingMediaInfo.inlineResult = botInlineResult;
+                        sendingMediaInfo.params = searchImage.params;
+                    }
+                    searchImage.date = (int) (System.currentTimeMillis() / 1000);
+                }
+                ((ChatActivity) ChatAttachAlert.this.baseFragment).didSelectSearchPhotos(arrayList2, z3, i);
+            }
+        });
+        photoPickerSearchActivity.setMaxSelectedPhotos(this.maxSelectedPhotos, this.allowOrder);
+        if (z) {
+            this.baseFragment.showAsSheet(photoPickerSearchActivity);
+        } else {
+            this.baseFragment.presentFragment(photoPickerSearchActivity);
+        }
+        lambda$new$0();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$4(Theme.ResourcesProvider resourcesProvider, View view) {
+        this.optionsItem.toggleSubMenu();
+        PhotoViewer.getInstance().setParentActivity(this.baseFragment, resourcesProvider);
+        PhotoViewer.getInstance().setParentAlert(this);
+        PhotoViewer.getInstance().setMaxSelectedPhotos(this.maxSelectedPhotos, this.allowOrder);
+        if (!this.delegate.needEnterComment()) {
+            AndroidUtilities.hideKeyboard(this.baseFragment.getFragmentView().findFocus());
+            AndroidUtilities.hideKeyboard(getContainer().findFocus());
+        }
+        File fileMakeCacheFile = StoryEntry.makeCacheFile(this.currentAccount, "webp");
+        android.graphics.Point point = AndroidUtilities.displaySize;
+        int i = point.x;
+        int i2 = point.y;
+        if (i > 1080 || i2 > 1080) {
+            float fMin = Math.min(i, i2) / 1080.0f;
+            i = (int) (i * fMin);
+            i2 = (int) (i2 * fMin);
+        }
+        Bitmap bitmapCreateBitmap = Bitmap.createBitmap(i, i2, Bitmap.Config.ARGB_8888);
+        try {
+            bitmapCreateBitmap.compress(Bitmap.CompressFormat.WEBP, 100, new FileOutputStream(fileMakeCacheFile));
+        } catch (Throwable th) {
+            FileLog.e(th);
+        }
+        bitmapCreateBitmap.recycle();
+        ArrayList arrayList = new ArrayList();
+        MediaController.PhotoEntry photoEntry = new MediaController.PhotoEntry(0, 0, 0L, fileMakeCacheFile.getAbsolutePath(), 0, false, 0, 0, 0L);
+        arrayList.add(photoEntry);
+        PhotoViewer photoViewer = PhotoViewer.getInstance();
+        AnonymousClass8 anonymousClass8 = new AnonymousClass8(photoEntry);
+        BaseFragment baseFragment = this.baseFragment;
+        photoViewer.openPhotoForSelect(arrayList, 0, 11, false, anonymousClass8, baseFragment instanceof ChatActivity ? (ChatActivity) baseFragment : null);
+        if (this.isStickerMode) {
+            PhotoViewer.getInstance().enableStickerMode(null, true, this.customStickerHandler);
+        }
+    }
+
+    /* JADX INFO: renamed from: org.telegram.ui.Components.ChatAttachAlert$8, reason: invalid class name */
+    class AnonymousClass8 extends PhotoViewer.EmptyPhotoViewerProvider {
+        final /* synthetic */ MediaController.PhotoEntry val$entry;
+
+        @Override // org.telegram.ui.PhotoViewer.EmptyPhotoViewerProvider, org.telegram.ui.PhotoViewer.PhotoViewerProvider
+        public boolean allowCaption() {
+            return false;
+        }
+
+        AnonymousClass8(MediaController.PhotoEntry photoEntry) {
+            this.val$entry = photoEntry;
+        }
+
+        @Override // org.telegram.ui.PhotoViewer.EmptyPhotoViewerProvider, org.telegram.ui.PhotoViewer.PhotoViewerProvider
+        public void sendButtonPressed(int i, VideoEditedInfo videoEditedInfo, final boolean z, final int i2, int i3, final boolean z2) {
+            ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+            chatAttachAlert.sent = true;
+            if (chatAttachAlert.delegate == null) {
+                return;
+            }
+            this.val$entry.editedInfo = videoEditedInfo;
+            int i4 = chatAttachAlert.currentAccount;
+            long dialogId = getDialogId();
+            int additionalMessagesCount = ChatAttachAlert.this.getAdditionalMessagesCount() + 1;
+            final MediaController.PhotoEntry photoEntry = this.val$entry;
+            AlertsCreator.ensurePaidMessageConfirmation(i4, dialogId, additionalMessagesCount, new Utilities.Callback() { // from class: org.telegram.ui.Components.ChatAttachAlert$8$$ExternalSyntheticLambda0
+                @Override // org.telegram.messenger.Utilities.Callback
+                public final void run(Object obj) {
+                    this.f$0.lambda$sendButtonPressed$0(photoEntry, z, i2, z2, (Long) obj);
+                }
+            });
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$sendButtonPressed$0(MediaController.PhotoEntry photoEntry, boolean z, int i, boolean z2, Long l) {
+            ChatAttachAlertPhotoLayout.selectedPhotosOrder.clear();
+            ChatAttachAlertPhotoLayout.selectedPhotos.clear();
+            ChatAttachAlertPhotoLayout.selectedPhotosOrder.add(0);
+            ChatAttachAlertPhotoLayout.selectedPhotos.put(0, photoEntry);
+            ChatAttachAlert.this.delegate.didPressedButton(7, true, z, i, 0, 0L, isCaptionAbove(), z2, l.longValue());
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$5(View view) {
+        this.optionsItem.toggleSubMenu();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$6(View view) {
+        updatePhotoPreview(this.currentAttachLayout != this.photoPreviewLayout);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$13(Theme.ResourcesProvider resourcesProvider, View view, int i) {
+        BaseFragment lastFragment = this.baseFragment;
+        if (lastFragment == null) {
+            lastFragment = LaunchActivity.getLastFragment();
+        }
+        if (lastFragment == null || lastFragment.getParentActivity() == null) {
+            return;
+        }
+        if (view instanceof AttachButton) {
+            Activity parentActivity = lastFragment.getParentActivity();
+            int iIntValue = view.getTag() instanceof Integer ? ((Integer) view.getTag()).intValue() : -1;
+            if (iIntValue == 1) {
+                if (!this.photosEnabled && !this.videosEnabled && checkCanRemoveRestrictionsByBoosts()) {
+                    return;
+                }
+                if (!this.photosEnabled && !this.videosEnabled) {
+                    ChatAttachRestrictedLayout chatAttachRestrictedLayout = new ChatAttachRestrictedLayout(1, this, getContext(), resourcesProvider);
+                    this.restrictedLayout = chatAttachRestrictedLayout;
+                    showLayout(chatAttachRestrictedLayout);
+                }
+                showLayout(this.photoLayout);
+            } else if (iIntValue == 3) {
+                if (!this.musicEnabled && checkCanRemoveRestrictionsByBoosts()) {
+                    return;
+                }
+                if (Build.VERSION.SDK_INT >= 33) {
+                    if (parentActivity.checkSelfPermission("android.permission.READ_MEDIA_AUDIO") != 0) {
+                        parentActivity.requestPermissions(new String[]{"android.permission.READ_MEDIA_AUDIO"}, 4);
+                        return;
+                    }
+                } else if (parentActivity.checkSelfPermission("android.permission.READ_EXTERNAL_STORAGE") != 0) {
+                    AndroidUtilities.findActivity(getContext()).requestPermissions(new String[]{"android.permission.READ_EXTERNAL_STORAGE"}, 4);
+                    return;
+                }
+                openAudioLayout(true);
+            } else if (iIntValue == 4) {
+                if (!this.documentsEnabled && checkCanRemoveRestrictionsByBoosts()) {
+                    return;
+                }
+                if (Build.VERSION.SDK_INT >= 33) {
+                    if (parentActivity.checkSelfPermission("android.permission.READ_MEDIA_IMAGES") != 0 || parentActivity.checkSelfPermission("android.permission.READ_MEDIA_VIDEO") != 0) {
+                        parentActivity.requestPermissions(new String[]{"android.permission.READ_MEDIA_IMAGES", "android.permission.READ_MEDIA_VIDEO"}, 4);
+                        return;
+                    }
+                } else if (parentActivity.checkSelfPermission("android.permission.READ_EXTERNAL_STORAGE") != 0) {
+                    AndroidUtilities.findActivity(getContext()).requestPermissions(new String[]{"android.permission.READ_EXTERNAL_STORAGE"}, 4);
+                    return;
+                }
+                openDocumentsLayout(true);
+            } else if (iIntValue == 5) {
+                if (!this.plainTextEnabled && checkCanRemoveRestrictionsByBoosts()) {
+                    return;
+                }
+                if (this.plainTextEnabled && getContext().checkSelfPermission("android.permission.READ_CONTACTS") != 0) {
+                    AndroidUtilities.findActivity(getContext()).requestPermissions(new String[]{"android.permission.READ_CONTACTS"}, 5);
+                    return;
+                }
+                openContactsLayout();
+            } else if (iIntValue == 6) {
+                if ((!this.plainTextEnabled && checkCanRemoveRestrictionsByBoosts()) || !AndroidUtilities.isMapsInstalled(this.baseFragment)) {
+                    return;
+                }
+                if (!this.plainTextEnabled) {
+                    ChatAttachRestrictedLayout chatAttachRestrictedLayout2 = new ChatAttachRestrictedLayout(6, this, getContext(), resourcesProvider);
+                    this.restrictedLayout = chatAttachRestrictedLayout2;
+                    showLayout(chatAttachRestrictedLayout2);
+                } else {
+                    if (this.locationLayout == null) {
+                        AttachAlertLayout[] attachAlertLayoutArr = this.layouts;
+                        ChatAttachAlertLocationLayout chatAttachAlertLocationLayout = new ChatAttachAlertLocationLayout(this, getContext(), resourcesProvider);
+                        this.locationLayout = chatAttachAlertLocationLayout;
+                        attachAlertLayoutArr[5] = chatAttachAlertLocationLayout;
+                        chatAttachAlertLocationLayout.setDelegate(new ChatAttachAlertLocationLayout.LocationActivityDelegate() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda27
+                            @Override // org.telegram.ui.Components.ChatAttachAlertLocationLayout.LocationActivityDelegate
+                            public final void didSelectLocation(TLRPC.MessageMedia messageMedia, int i2, boolean z, int i3, long j) {
+                                this.f$0.lambda$new$7(messageMedia, i2, z, i3, j);
+                            }
+                        });
+                    }
+                    showLayout(this.locationLayout);
+                }
+            } else if (iIntValue == 9) {
+                if (!this.pollsEnabled && checkCanRemoveRestrictionsByBoosts()) {
+                    return;
+                }
+                if (!this.pollsEnabled) {
+                    ChatAttachRestrictedLayout chatAttachRestrictedLayout3 = new ChatAttachRestrictedLayout(9, this, getContext(), resourcesProvider);
+                    this.restrictedLayout = chatAttachRestrictedLayout3;
+                    showLayout(chatAttachRestrictedLayout3);
+                } else {
+                    if (this.pollLayout == null) {
+                        AttachAlertLayout[] attachAlertLayoutArr2 = this.layouts;
+                        ChatAttachAlertPollLayout chatAttachAlertPollLayout = new ChatAttachAlertPollLayout(this, getContext(), false, resourcesProvider);
+                        this.pollLayout = chatAttachAlertPollLayout;
+                        attachAlertLayoutArr2[1] = chatAttachAlertPollLayout;
+                        chatAttachAlertPollLayout.setDelegate(new ChatAttachAlertPollLayout.PollCreateActivityDelegate() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda28
+                            @Override // org.telegram.ui.Components.ChatAttachAlertPollLayout.PollCreateActivityDelegate
+                            public final void sendPoll(TLRPC.MessageMedia messageMedia, HashMap map, boolean z, int i2, long j) {
+                                this.f$0.lambda$new$8(messageMedia, map, z, i2, j);
+                            }
+                        });
+                    }
+                    showLayout(this.pollLayout);
+                }
+            } else if (iIntValue == 11) {
+                openQuickRepliesLayout();
+            } else if (iIntValue == 12) {
+                if (!this.todoEnabled && checkCanRemoveRestrictionsByBoosts()) {
+                    return;
+                }
+                if (!this.todoEnabled) {
+                    ChatAttachRestrictedLayout chatAttachRestrictedLayout4 = new ChatAttachRestrictedLayout(9, this, getContext(), resourcesProvider);
+                    this.restrictedLayout = chatAttachRestrictedLayout4;
+                    showLayout(chatAttachRestrictedLayout4);
+                } else {
+                    if (this.todoLayout == null) {
+                        AttachAlertLayout[] attachAlertLayoutArr3 = this.layouts;
+                        ChatAttachAlertPollLayout chatAttachAlertPollLayout2 = new ChatAttachAlertPollLayout(this, getContext(), true, resourcesProvider);
+                        this.todoLayout = chatAttachAlertPollLayout2;
+                        attachAlertLayoutArr3[1] = chatAttachAlertPollLayout2;
+                        chatAttachAlertPollLayout2.setDelegate(new ChatAttachAlertPollLayout.PollCreateActivityDelegate() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda29
+                            @Override // org.telegram.ui.Components.ChatAttachAlertPollLayout.PollCreateActivityDelegate
+                            public final void sendPoll(TLRPC.MessageMedia messageMedia, HashMap map, boolean z, int i2, long j) {
+                                this.f$0.lambda$new$9(messageMedia, map, z, i2, j);
+                            }
+                        });
+                    }
+                    showLayout(this.todoLayout);
+                }
+            } else if (iIntValue == ID_TELEGA_CALL) {
+                if (LaunchActivity.instance != null && LaunchActivity.isResumed) {
+                    TelegaVoIPHelper.createCallLink(getDialogId(), LaunchActivity.instance, AccountInstance.getInstance(UserConfig.selectedAccount), GroupCallEntryPoint.Attach.INSTANCE);
+                }
+                lambda$new$0();
+            } else if (view.getTag() instanceof Integer) {
+                this.delegate.didPressedButton(((Integer) view.getTag()).intValue(), true, true, 0, 0, 0L, isCaptionAbove(), false, 0L);
+            }
+            int left = view.getLeft();
+            int right = view.getRight();
+            int iDp = AndroidUtilities.dp(10.0f);
+            int i2 = left - iDp;
+            if (i2 < 0) {
+                this.buttonsRecyclerView.smoothScrollBy(i2, 0);
+            } else {
+                int i3 = right + iDp;
+                if (i3 > this.buttonsRecyclerView.getMeasuredWidth()) {
+                    RecyclerListView recyclerListView = this.buttonsRecyclerView;
+                    recyclerListView.smoothScrollBy(i3 - recyclerListView.getMeasuredWidth(), 0);
+                }
+            }
+        } else if (view instanceof AttachBotButton) {
+            final AttachBotButton attachBotButton = (AttachBotButton) view;
+            TLRPC.TL_attachMenuBot tL_attachMenuBot = attachBotButton.attachMenuBot;
+            if (tL_attachMenuBot != null) {
+                if (tL_attachMenuBot.inactive) {
+                    WebAppDisclaimerAlert.show(getContext(), new Consumer() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda30
+                        @Override // com.google.android.exoplayer2.util.Consumer
+                        public final void accept(Object obj) {
+                            this.f$0.lambda$new$12(attachBotButton, (Boolean) obj);
+                        }
+                    }, null, null);
+                } else {
+                    showBotLayout(tL_attachMenuBot.bot_id, true);
+                }
+            } else {
+                this.delegate.didSelectBot(attachBotButton.currentUser);
+                lambda$new$0();
+            }
+        }
+        if (view.getX() + view.getWidth() >= this.buttonsRecyclerView.getMeasuredWidth() - AndroidUtilities.dp(32.0f)) {
+            this.buttonsRecyclerView.smoothScrollBy((int) (view.getWidth() * 1.5f), 0);
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$7(TLRPC.MessageMedia messageMedia, int i, boolean z, int i2, long j) {
+        ((ChatActivity) this.baseFragment).didSelectLocation(messageMedia, i, z, i2, j);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$8(TLRPC.MessageMedia messageMedia, HashMap map, boolean z, int i, long j) {
+        ((ChatActivity) this.baseFragment).sendPoll((TLRPC.TL_messageMediaPoll) messageMedia, map, z, i, j);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$9(TLRPC.MessageMedia messageMedia, HashMap map, boolean z, int i, long j) {
+        ((ChatActivity) this.baseFragment).sendTodo((TLRPC.TL_messageMediaToDo) messageMedia, z, i, j);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$12(final AttachBotButton attachBotButton, Boolean bool) {
+        TLRPC.TL_messages_toggleBotInAttachMenu tL_messages_toggleBotInAttachMenu = new TLRPC.TL_messages_toggleBotInAttachMenu();
+        tL_messages_toggleBotInAttachMenu.bot = MessagesController.getInstance(this.currentAccount).getInputUser(attachBotButton.attachMenuBot.bot_id);
+        tL_messages_toggleBotInAttachMenu.enabled = true;
+        tL_messages_toggleBotInAttachMenu.write_allowed = true;
+        ConnectionsManager.getInstance(this.currentAccount).sendRequest(tL_messages_toggleBotInAttachMenu, new RequestDelegate() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda47
+            @Override // org.telegram.tgnet.RequestDelegate
+            public final void run(TLObject tLObject, TLRPC.TL_error tL_error) {
+                this.f$0.lambda$new$11(attachBotButton, tLObject, tL_error);
+            }
+        }, 66);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$11(final AttachBotButton attachBotButton, TLObject tLObject, TLRPC.TL_error tL_error) {
+        AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda56
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$new$10(attachBotButton);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$10(AttachBotButton attachBotButton) {
+        TLRPC.TL_attachMenuBot tL_attachMenuBot = attachBotButton.attachMenuBot;
+        tL_attachMenuBot.side_menu_disclaimer_needed = false;
+        tL_attachMenuBot.inactive = false;
+        showBotLayout(tL_attachMenuBot.bot_id, true);
+        MediaDataController.getInstance(this.currentAccount).updateAttachMenuBotsInCache();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ boolean lambda$new$14(View view, int i) {
+        TLRPC.User user;
+        if (view instanceof AttachBotButton) {
+            AttachBotButton attachBotButton = (AttachBotButton) view;
+            if (!this.destroyed && (user = attachBotButton.currentUser) != null) {
+                onLongClickBotButton(attachBotButton.attachMenuBot, user);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$15(View view) {
+        ChatAttachAlertBotWebViewLayout chatAttachAlertBotWebViewLayout;
+        long j = this.selectedId;
+        if (j >= 0 || (chatAttachAlertBotWebViewLayout = (ChatAttachAlertBotWebViewLayout) this.botAttachLayouts.get(-j)) == null) {
+            return;
+        }
+        chatAttachAlertBotWebViewLayout.getWebViewContainer().onMainButtonPressed();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$16(View view) {
+        if (this.moveCaptionButton.getAlpha() >= 1.0f && !this.captionAbove) {
+            toggleCaptionAbove();
+        }
+    }
+
+    /* JADX INFO: renamed from: org.telegram.ui.Components.ChatAttachAlert$12, reason: invalid class name */
+    class AnonymousClass12 extends FrameLayout {
+        private int color;
+        private final Paint p;
+        final /* synthetic */ boolean val$forceDarkTheme;
+
+        /* JADX WARN: 'super' call moved to the top of the method (can break code semantics) */
+        AnonymousClass12(Context context, boolean z) {
+            super(context);
+            this.val$forceDarkTheme = z;
+            this.p = new Paint();
+        }
+
+        @Override // android.view.View
+        public void setAlpha(float f) {
+            super.setAlpha(f);
+            invalidate();
+        }
+
+        @Override // android.view.View
+        protected void onDraw(Canvas canvas) {
+            int themedColor;
+            if (ChatAttachAlert.this.captionContainer.getAlpha() <= 0.0f) {
+                return;
+            }
+            ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+            float f = chatAttachAlert.chatActivityEnterViewAnimateFromTop;
+            if (f != 0.0f) {
+                float top = chatAttachAlert.frameLayout2.getTop();
+                ChatAttachAlert chatAttachAlert2 = ChatAttachAlert.this;
+                if (f != top + chatAttachAlert2.chatActivityEnterViewAnimateFromTop) {
+                    ValueAnimator valueAnimator = chatAttachAlert2.topBackgroundAnimator;
+                    if (valueAnimator != null) {
+                        valueAnimator.cancel();
+                    }
+                    ChatAttachAlert chatAttachAlert3 = ChatAttachAlert.this;
+                    float f2 = chatAttachAlert3.chatActivityEnterViewAnimateFromTop;
+                    float top2 = chatAttachAlert3.frameLayout2.getTop();
+                    ChatAttachAlert chatAttachAlert4 = ChatAttachAlert.this;
+                    chatAttachAlert3.captionEditTextTopOffset = f2 - (top2 + chatAttachAlert4.captionEditTextTopOffset);
+                    chatAttachAlert4.topBackgroundAnimator = ValueAnimator.ofFloat(chatAttachAlert4.captionEditTextTopOffset, 0.0f);
+                    ChatAttachAlert.this.topBackgroundAnimator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() { // from class: org.telegram.ui.Components.ChatAttachAlert$12$$ExternalSyntheticLambda0
+                        @Override // android.animation.ValueAnimator.AnimatorUpdateListener
+                        public final void onAnimationUpdate(ValueAnimator valueAnimator2) {
+                            this.f$0.lambda$onDraw$0(valueAnimator2);
+                        }
+                    });
+                    ChatAttachAlert.this.topBackgroundAnimator.setInterpolator(CubicBezierInterpolator.DEFAULT);
+                    ChatAttachAlert.this.topBackgroundAnimator.setDuration(200L);
+                    ChatAttachAlert.this.topBackgroundAnimator.start();
+                    ChatAttachAlert.this.chatActivityEnterViewAnimateFromTop = 0.0f;
+                }
+            }
+            float measuredHeight = (ChatAttachAlert.this.frameLayout2.getMeasuredHeight() - AndroidUtilities.dp(84.0f)) * (1.0f - getAlpha());
+            ChatAttachAlert chatAttachAlert5 = ChatAttachAlert.this;
+            View view = chatAttachAlert5.shadow;
+            float f3 = -(chatAttachAlert5.frameLayout2.getMeasuredHeight() - AndroidUtilities.dp(84.0f));
+            ChatAttachAlert chatAttachAlert6 = ChatAttachAlert.this;
+            view.setTranslationY(f3 + chatAttachAlert6.captionEditTextTopOffset + chatAttachAlert6.currentPanTranslationY + chatAttachAlert6.bottomPannelTranslation + measuredHeight + chatAttachAlert6.botMainButtonOffsetY + chatAttachAlert6.captionContainer.getTranslationY());
+            if (ChatAttachAlert.this.currentAttachLayout.hasCustomBackground()) {
+                themedColor = ChatAttachAlert.this.currentAttachLayout.getCustomBackground();
+            } else {
+                themedColor = ChatAttachAlert.this.getThemedColor(this.val$forceDarkTheme ? Theme.key_voipgroup_listViewBackground : Theme.key_dialogBackground);
+            }
+            if (this.color != themedColor) {
+                this.color = themedColor;
+                this.p.setColor(themedColor);
+            }
+            ChatAttachAlert chatAttachAlert7 = ChatAttachAlert.this;
+            canvas.drawRect(0.0f, chatAttachAlert7.captionEditTextTopOffset + chatAttachAlert7.captionContainer.getTranslationY(), getMeasuredWidth(), getMeasuredHeight(), this.p);
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$onDraw$0(ValueAnimator valueAnimator) {
+            ChatAttachAlert.this.captionEditTextTopOffset = ((Float) valueAnimator.getAnimatedValue()).floatValue();
+            ChatAttachAlert.this.frameLayout2.invalidate();
+            invalidate();
+        }
+
+        @Override // android.view.ViewGroup, android.view.View
+        protected void dispatchDraw(Canvas canvas) {
+            canvas.save();
+            canvas.clipRect(0.0f, ChatAttachAlert.this.captionEditTextTopOffset, getMeasuredWidth(), getMeasuredHeight());
+            super.dispatchDraw(canvas);
+            canvas.restore();
+        }
+    }
+
+    /* JADX INFO: renamed from: org.telegram.ui.Components.ChatAttachAlert$13, reason: invalid class name */
+    class AnonymousClass13 extends EditTextEmoji {
+        private ValueAnimator messageEditTextAnimator;
+        private int messageEditTextPredrawHeigth;
+        private int messageEditTextPredrawScrollY;
+        private boolean shouldAnimateEditTextWithBounds;
+
+        AnonymousClass13(Context context, SizeNotifierFrameLayout sizeNotifierFrameLayout, BaseFragment baseFragment, int i, boolean z, Theme.ResourcesProvider resourcesProvider) {
+            super(context, sizeNotifierFrameLayout, baseFragment, i, z, resourcesProvider);
+        }
+
+        @Override // android.view.ViewGroup
+        public boolean onInterceptTouchEvent(MotionEvent motionEvent) {
+            if (!ChatAttachAlert.this.enterCommentEventSent) {
+                if (motionEvent.getX() > ChatAttachAlert.this.commentTextView.getEditText().getLeft() && motionEvent.getX() < ChatAttachAlert.this.commentTextView.getEditText().getRight() && motionEvent.getY() > ChatAttachAlert.this.commentTextView.getEditText().getTop() && motionEvent.getY() < ChatAttachAlert.this.commentTextView.getEditText().getBottom()) {
+                    ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+                    chatAttachAlert.makeFocusable(chatAttachAlert.commentTextView.getEditText(), true);
+                } else {
+                    ChatAttachAlert chatAttachAlert2 = ChatAttachAlert.this;
+                    chatAttachAlert2.makeFocusable(chatAttachAlert2.commentTextView.getEditText(), false);
+                }
+            }
+            return super.onInterceptTouchEvent(motionEvent);
+        }
+
+        @Override // android.view.ViewGroup, android.view.View
+        protected void dispatchDraw(Canvas canvas) {
+            if (this.shouldAnimateEditTextWithBounds) {
+                final EditTextCaption editText = ChatAttachAlert.this.commentTextView.getEditText();
+                editText.setOffsetY(editText.getOffsetY() - ((this.messageEditTextPredrawHeigth - editText.getMeasuredHeight()) + (this.messageEditTextPredrawScrollY - editText.getScrollY())));
+                ValueAnimator valueAnimatorOfFloat = ValueAnimator.ofFloat(editText.getOffsetY(), 0.0f);
+                valueAnimatorOfFloat.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() { // from class: org.telegram.ui.Components.ChatAttachAlert$13$$ExternalSyntheticLambda0
+                    @Override // android.animation.ValueAnimator.AnimatorUpdateListener
+                    public final void onAnimationUpdate(ValueAnimator valueAnimator) {
+                        this.f$0.lambda$dispatchDraw$0(editText, valueAnimator);
+                    }
+                });
+                ValueAnimator valueAnimator = this.messageEditTextAnimator;
+                if (valueAnimator != null) {
+                    valueAnimator.cancel();
+                }
+                this.messageEditTextAnimator = valueAnimatorOfFloat;
+                valueAnimatorOfFloat.setDuration(200L);
+                valueAnimatorOfFloat.setInterpolator(CubicBezierInterpolator.DEFAULT);
+                valueAnimatorOfFloat.start();
+                this.shouldAnimateEditTextWithBounds = false;
+            }
+            super.dispatchDraw(canvas);
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$dispatchDraw$0(EditTextCaption editTextCaption, ValueAnimator valueAnimator) {
+            editTextCaption.setOffsetY(((Float) valueAnimator.getAnimatedValue()).floatValue());
+            ChatAttachAlert.this.updateCommentTextViewPosition();
+            ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+            AttachAlertLayout attachAlertLayout = chatAttachAlert.currentAttachLayout;
+            ChatAttachAlertPhotoLayout chatAttachAlertPhotoLayout = chatAttachAlert.photoLayout;
+            if (attachAlertLayout == chatAttachAlertPhotoLayout) {
+                chatAttachAlertPhotoLayout.onContainerTranslationUpdated(chatAttachAlert.currentPanTranslationY);
+            }
+        }
+
+        @Override // org.telegram.ui.Components.EditTextEmoji
+        protected void onLineCountChanged(int i, int i2) {
+            if (!TextUtils.isEmpty(getEditText().getText())) {
+                this.shouldAnimateEditTextWithBounds = true;
+                this.messageEditTextPredrawHeigth = getEditText().getMeasuredHeight();
+                this.messageEditTextPredrawScrollY = getEditText().getScrollY();
+                invalidate();
+            } else {
+                getEditText().animate().cancel();
+                getEditText().setOffsetY(0.0f);
+                this.shouldAnimateEditTextWithBounds = false;
+            }
+            ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+            float top = chatAttachAlert.frameLayout2.getTop();
+            ChatAttachAlert chatAttachAlert2 = ChatAttachAlert.this;
+            chatAttachAlert.chatActivityEnterViewAnimateFromTop = top + chatAttachAlert2.captionEditTextTopOffset;
+            chatAttachAlert2.frameLayout2.invalidate();
+            ChatAttachAlert.this.updateCommentTextViewPosition();
+        }
+
+        @Override // org.telegram.ui.Components.EditTextEmoji
+        protected void bottomPanelTranslationY(float f) {
+            ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+            chatAttachAlert.bottomPannelTranslation = f;
+            chatAttachAlert.frameLayout2.setTranslationY(f);
+            ChatAttachAlert chatAttachAlert2 = ChatAttachAlert.this;
+            chatAttachAlert2.moveCaptionButton.setTranslationY((chatAttachAlert2.bottomPannelTranslation - chatAttachAlert2.commentTextView.getHeight()) + ChatAttachAlert.this.captionContainer.getTranslationY());
+            ChatAttachAlert.this.writeButtonContainer.setTranslationY(f);
+            ChatAttachAlert.this.frameLayout2.invalidate();
+            ChatAttachAlert chatAttachAlert3 = ChatAttachAlert.this;
+            chatAttachAlert3.updateLayout(chatAttachAlert3.currentAttachLayout, true, 0);
+        }
+
+        @Override // org.telegram.ui.Components.EditTextEmoji
+        protected void closeParent() {
+            ChatAttachAlert.super.lambda$new$0();
+        }
+
+        @Override // android.widget.FrameLayout, android.view.ViewGroup, android.view.View
+        protected void onLayout(boolean z, int i, int i2, int i3, int i4) {
+            super.onLayout(z, i, i2, i3, i4);
+            ChatAttachAlert.this.updateCommentTextViewPosition();
+        }
+
+        @Override // org.telegram.ui.Components.EditTextEmoji
+        protected void extendActionMode(ActionMode actionMode, Menu menu) {
+            BaseFragment baseFragment = ChatAttachAlert.this.baseFragment;
+            if (baseFragment instanceof ChatActivity) {
+                ChatActivity.fillActionModeMenu(menu, ((ChatActivity) baseFragment).getCurrentEncryptedChat(), true, true);
+            }
+            super.extendActionMode(actionMode, menu);
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$18(View view) {
+        if (this.captionAbove) {
+            toggleCaptionAbove();
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$20(BaseFragment baseFragment, Theme.ResourcesProvider resourcesProvider, View view) {
+        MessageObject messageObject = this.editingMessageObject;
+        if (messageObject != null && messageObject.needResendWhenEdit() && !ChatObject.canManageMonoForum(this.currentAccount, this.editingMessageObject.getDialogId())) {
+            BaseFragment baseFragment2 = this.baseFragment;
+            if (baseFragment2 instanceof ChatActivity) {
+                ChatActivity chatActivity = (ChatActivity) baseFragment2;
+                MessageSuggestionParams messageSuggestionParamsOf = chatActivity.messageSuggestionParams;
+                if (messageSuggestionParamsOf == null) {
+                    messageSuggestionParamsOf = MessageSuggestionParams.of(this.editingMessageObject.messageOwner.suggested_post);
+                }
+                if (!StarsController.isEnoughAmount(this.currentAccount, messageSuggestionParamsOf.amount)) {
+                    chatActivity.showSuggestionOfferForEditMessage(messageSuggestionParamsOf);
+                    return;
+                }
+            }
+        }
+        if (this.currentLimit - this.codepointCount < 0) {
+            AndroidUtilities.shakeView(this.captionLimitView);
+            AndroidUtilities.shakeView(this.topCaptionLimitView);
+            try {
+                this.writeButton.performHapticFeedback(3, 2);
+            } catch (Exception unused) {
+            }
+            if (MessagesController.getInstance(this.currentAccount).premiumFeaturesBlocked() || MessagesController.getInstance(this.currentAccount).captionLengthLimitPremium <= this.codepointCount) {
+                return;
+            }
+            showCaptionLimitBulletin(baseFragment);
+            return;
+        }
+        if (this.editingMessageObject == null) {
+            BaseFragment baseFragment3 = this.baseFragment;
+            if ((baseFragment3 instanceof ChatActivity) && ((ChatActivity) baseFragment3).isInScheduleMode()) {
+                AlertsCreator.createScheduleDatePickerDialog(getContext(), ((ChatActivity) this.baseFragment).getDialogId(), new AlertsCreator.ScheduleDatePickerDelegate() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda45
+                    @Override // org.telegram.ui.Components.AlertsCreator.ScheduleDatePickerDelegate
+                    public final void didSelectDate(boolean z, int i, int i2) {
+                        this.f$0.lambda$new$19(z, i, i2);
+                    }
+                }, resourcesProvider);
+                return;
+            }
+        }
+        AttachAlertLayout attachAlertLayout = this.currentAttachLayout;
+        if (attachAlertLayout == this.photoLayout || attachAlertLayout == this.photoPreviewLayout) {
+            sendPressed(true, 0, 0, this.effectId, isCaptionAbove());
+        } else {
+            if (attachAlertLayout.sendSelectedItems(true, 0, 0, this.effectId, isCaptionAbove())) {
+                return;
+            }
+            this.allowPassConfirmationAlert = true;
+            lambda$new$0();
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$19(boolean z, int i, int i2) {
+        AttachAlertLayout attachAlertLayout = this.currentAttachLayout;
+        if (attachAlertLayout == this.photoLayout || attachAlertLayout == this.photoPreviewLayout) {
+            sendPressed(z, i, 0, this.effectId, isCaptionAbove());
+        } else {
+            if (attachAlertLayout.sendSelectedItems(z, i, i2, 0L, isCaptionAbove())) {
+                return;
+            }
+            this.allowPassConfirmationAlert = true;
+            lambda$new$0();
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    /* JADX WARN: Multi-variable type inference failed */
+    /* JADX WARN: Removed duplicated region for block: B:82:0x02f0  */
+    /* JADX WARN: Removed duplicated region for block: B:98:0x0349  */
+    /* JADX WARN: Type inference failed for: r0v77, types: [org.telegram.ui.Components.ItemOptions] */
+    /* JADX WARN: Type inference failed for: r15v2 */
+    /* JADX WARN: Type inference failed for: r15v3, types: [java.lang.CharSequence, java.lang.Runnable] */
+    /* JADX WARN: Type inference failed for: r15v5 */
+    /* JADX WARN: Type inference failed for: r15v6 */
+    /* JADX WARN: Type inference failed for: r1v25, types: [org.telegram.ui.MessageSendPreview] */
+    /* JADX WARN: Type inference failed for: r1v38, types: [android.view.View, org.telegram.ui.ActionBar.ActionBarMenuSubItem] */
+    /* JADX WARN: Type inference failed for: r5v38 */
+    /* JADX WARN: Type inference failed for: r5v40, types: [int] */
+    /* JADX WARN: Type inference failed for: r5v41 */
+    /* JADX WARN: Type inference fix 'apply assigned field type' failed
+    java.lang.UnsupportedOperationException: ArgType.getObject(), call class: class jadx.core.dex.instructions.args.ArgType$UnknownArg
+    	at jadx.core.dex.instructions.args.ArgType.getObject(ArgType.java:593)
+    	at jadx.core.dex.attributes.nodes.ClassTypeVarsAttr.getTypeVarsMapFor(ClassTypeVarsAttr.java:35)
+    	at jadx.core.dex.nodes.utils.TypeUtils.replaceClassGenerics(TypeUtils.java:177)
+    	at jadx.core.dex.visitors.typeinference.FixTypesVisitor.insertExplicitUseCast(FixTypesVisitor.java:397)
+    	at jadx.core.dex.visitors.typeinference.FixTypesVisitor.tryFieldTypeWithNewCasts(FixTypesVisitor.java:359)
+    	at jadx.core.dex.visitors.typeinference.FixTypesVisitor.applyFieldType(FixTypesVisitor.java:309)
+    	at jadx.core.dex.visitors.typeinference.FixTypesVisitor.visit(FixTypesVisitor.java:94)
+     */
+    /*
+        Code decompiled incorrectly, please refer to instructions dump.
+        To view partially-correct add '--show-bad-code' argument
+    */
+    public /* synthetic */ boolean lambda$new$31(final android.content.Context r34, final org.telegram.ui.ActionBar.Theme.ResourcesProvider r35, final org.telegram.ui.ActionBar.BaseFragment r36, android.view.View r37) throws java.lang.Throwable {
+        /*
+            Method dump skipped, instruction units count: 1875
+            To view this dump add '--comments-level debug' option
+        */
+        throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.Components.ChatAttachAlert.lambda$new$31(android.content.Context, org.telegram.ui.ActionBar.Theme$ResourcesProvider, org.telegram.ui.ActionBar.BaseFragment, android.view.View):boolean");
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    /* JADX WARN: Removed duplicated region for block: B:27:0x007d  */
+    /*
+        Code decompiled incorrectly, please refer to instructions dump.
+        To view partially-correct add '--show-bad-code' argument
+    */
+    public /* synthetic */ void lambda$new$22(org.telegram.ui.ActionBar.BaseFragment r10, org.telegram.ui.ActionBar.Theme.ResourcesProvider r11, android.view.View r12) {
+        /*
+            r9 = this;
+            org.telegram.ui.MessageSendPreview r12 = r9.messageSendPreview
+            if (r12 == 0) goto La
+            long r0 = r12.getSelectedEffect()
+        L8:
+            r6 = r0
+            goto Ld
+        La:
+            r0 = 0
+            goto L8
+        Ld:
+            org.telegram.ui.Components.ChatActivityEnterView$SendButton r12 = r9.writeButton
+            r9.effectId = r6
+            r12.setEffect(r6)
+            r9.forceKeyboardOnDismiss()
+            int r12 = r9.currentLimit
+            int r0 = r9.codepointCount
+            int r12 = r12 - r0
+            r0 = 0
+            r1 = 0
+            if (r12 >= 0) goto L56
+            org.telegram.ui.Components.NumberTextView r11 = r9.captionLimitView
+            org.telegram.messenger.AndroidUtilities.shakeView(r11)
+            org.telegram.ui.Components.NumberTextView r11 = r9.topCaptionLimitView
+            org.telegram.messenger.AndroidUtilities.shakeView(r11)
+            org.telegram.ui.Components.ChatActivityEnterView$SendButton r11 = r9.writeButton     // Catch: java.lang.Exception -> L31
+            r12 = 3
+            r2 = 2
+            r11.performHapticFeedback(r12, r2)     // Catch: java.lang.Exception -> L31
+        L31:
+            int r11 = r9.currentAccount
+            org.telegram.messenger.MessagesController r11 = org.telegram.messenger.MessagesController.getInstance(r11)
+            boolean r11 = r11.premiumFeaturesBlocked()
+            if (r11 != 0) goto L4c
+            int r11 = r9.currentAccount
+            org.telegram.messenger.MessagesController r11 = org.telegram.messenger.MessagesController.getInstance(r11)
+            int r11 = r11.captionLengthLimitPremium
+            int r12 = r9.codepointCount
+            if (r11 <= r12) goto L4c
+            r9.showCaptionLimitBulletin(r10)
+        L4c:
+            org.telegram.ui.MessageSendPreview r10 = r9.messageSendPreview
+            if (r10 == 0) goto L55
+            r10.dismiss(r1)
+            r9.messageSendPreview = r0
+        L55:
+            return
+        L56:
+            org.telegram.messenger.MessageObject r10 = r9.editingMessageObject
+            if (r10 != 0) goto L7d
+            org.telegram.ui.ActionBar.BaseFragment r10 = r9.baseFragment
+            boolean r12 = r10 instanceof org.telegram.ui.ChatActivity
+            if (r12 == 0) goto L7d
+            org.telegram.ui.ChatActivity r10 = (org.telegram.ui.ChatActivity) r10
+            boolean r10 = r10.isInScheduleMode()
+            if (r10 == 0) goto L7d
+            android.content.Context r10 = r9.getContext()
+            org.telegram.ui.ActionBar.BaseFragment r12 = r9.baseFragment
+            org.telegram.ui.ChatActivity r12 = (org.telegram.ui.ChatActivity) r12
+            long r2 = r12.getDialogId()
+            org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda48 r12 = new org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda48
+            r12.<init>()
+            org.telegram.ui.Components.AlertsCreator.createScheduleDatePickerDialog(r10, r2, r12, r11)
+            goto Lb3
+        L7d:
+            org.telegram.ui.Components.ChatAttachAlert$AttachAlertLayout r2 = r9.currentAttachLayout
+            org.telegram.ui.Components.ChatAttachAlertPhotoLayout r10 = r9.photoLayout
+            r11 = 1
+            if (r2 == r10) goto L9d
+            org.telegram.ui.Components.ChatAttachAlertPhotoLayoutPreview r10 = r9.photoPreviewLayout
+            if (r2 != r10) goto L89
+            goto L9d
+        L89:
+            boolean r8 = r9.isCaptionAbove()
+            r4 = 0
+            r5 = 0
+            r3 = 1
+            boolean r10 = r2.sendSelectedItems(r3, r4, r5, r6, r8)
+            if (r10 != 0) goto L9b
+            r9.allowPassConfirmationAlert = r11
+            r9.lambda$new$0()
+        L9b:
+            r10 = r1
+            goto La9
+        L9d:
+            boolean r8 = r9.isCaptionAbove()
+            r4 = 0
+            r5 = 0
+            r3 = 1
+            r2 = r9
+            boolean r10 = r2.sendPressed(r3, r4, r5, r6, r8)
+        La9:
+            org.telegram.ui.MessageSendPreview r12 = r9.messageSendPreview
+            if (r12 == 0) goto Lb3
+            r10 = r10 ^ r11
+            r12.dismiss(r10)
+            r9.messageSendPreview = r0
+        Lb3:
+            r9.setCaptionAbove(r1, r1)
+            return
+        */
+        throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.Components.ChatAttachAlert.lambda$new$22(org.telegram.ui.ActionBar.BaseFragment, org.telegram.ui.ActionBar.Theme$ResourcesProvider, android.view.View):void");
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$21(long j, boolean z, int i, int i2) {
+        boolean zSendPressed;
+        AttachAlertLayout attachAlertLayout = this.currentAttachLayout;
+        if (attachAlertLayout == this.photoLayout || attachAlertLayout == this.photoPreviewLayout) {
+            zSendPressed = sendPressed(z, i, i2, j, isCaptionAbove());
+        } else {
+            if (!attachAlertLayout.sendSelectedItems(z, i, i2, j, isCaptionAbove())) {
+                this.allowPassConfirmationAlert = true;
+                lambda$new$0();
+            }
+            zSendPressed = false;
+        }
+        MessageSendPreview messageSendPreview = this.messageSendPreview;
+        if (messageSendPreview != null) {
+            messageSendPreview.dismiss(!zSendPressed);
+            this.messageSendPreview = null;
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$23(MessageObject messageObject, MessagePreviewView.ToggleButton toggleButton, View view) {
+        MessagePreviewView.ToggleButton toggleButton2;
+        setCaptionAbove(!this.captionAbove);
+        TLRPC.Message message = messageObject.messageOwner;
+        boolean z = this.captionAbove;
+        message.invert_media = z;
+        toggleButton.setState(!z, true);
+        this.messageSendPreview.changeMessage(messageObject);
+        ChatAttachAlertPhotoLayout chatAttachAlertPhotoLayout = this.photoLayout;
+        if (chatAttachAlertPhotoLayout != null && (toggleButton2 = chatAttachAlertPhotoLayout.captionItem) != null) {
+            toggleButton2.setState(!this.captionAbove, true);
+        }
+        this.messageSendPreview.scrollTo(!this.captionAbove);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$25(long j, Theme.ResourcesProvider resourcesProvider) {
+        AlertsCreator.createScheduleDatePickerDialog(getContext(), j, new AlertsCreator.ScheduleDatePickerDelegate() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda50
+            @Override // org.telegram.ui.Components.AlertsCreator.ScheduleDatePickerDelegate
+            public final void didSelectDate(boolean z, int i, int i2) {
+                this.f$0.lambda$new$24(z, i, i2);
+            }
+        }, resourcesProvider);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$24(boolean z, int i, int i2) {
+        boolean zSendPressed;
+        MessageSendPreview messageSendPreview = this.messageSendPreview;
+        long selectedEffect = messageSendPreview != null ? messageSendPreview.getSelectedEffect() : 0L;
+        ChatActivityEnterView.SendButton sendButton = this.writeButton;
+        this.effectId = selectedEffect;
+        sendButton.setEffect(selectedEffect);
+        AttachAlertLayout attachAlertLayout = this.currentAttachLayout;
+        if (attachAlertLayout == this.photoLayout || attachAlertLayout == this.photoPreviewLayout) {
+            zSendPressed = sendPressed(z, i, i2, selectedEffect, isCaptionAbove());
+        } else {
+            if (!attachAlertLayout.sendSelectedItems(z, i, i2, selectedEffect, isCaptionAbove())) {
+                lambda$new$0();
+            }
+            zSendPressed = false;
+        }
+        MessageSendPreview messageSendPreview2 = this.messageSendPreview;
+        if (messageSendPreview2 != null) {
+            messageSendPreview2.dismiss(!zSendPressed);
+            this.messageSendPreview = null;
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$27(long j, final ChatActivity chatActivity, Theme.ResourcesProvider resourcesProvider) {
+        Context context = getContext();
+        int i = this.currentAccount;
+        MessageSuggestionParams messageSuggestionParamsEmpty = chatActivity.messageSuggestionParams;
+        if (messageSuggestionParamsEmpty == null) {
+            messageSuggestionParamsEmpty = MessageSuggestionParams.empty();
+        }
+        new MessageSuggestionOfferSheet(context, i, j, messageSuggestionParamsEmpty, chatActivity, resourcesProvider, 0, new Utilities.Callback() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda54
+            @Override // org.telegram.messenger.Utilities.Callback
+            public final void run(Object obj) {
+                this.f$0.lambda$new$26(chatActivity, (MessageSuggestionParams) obj);
+            }
+        }).show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$26(ChatActivity chatActivity, MessageSuggestionParams messageSuggestionParams) {
+        chatActivity.messageSuggestionParams = messageSuggestionParams;
+        boolean zSendPressed = sendPressed(true, 0, 0, this.effectId, isCaptionAbove());
+        MessageSendPreview messageSendPreview = this.messageSendPreview;
+        if (messageSendPreview != null) {
+            messageSendPreview.dismiss(!zSendPressed);
+            this.messageSendPreview = null;
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$28() {
+        boolean zSendPressed;
+        MessageSendPreview messageSendPreview = this.messageSendPreview;
+        long selectedEffect = messageSendPreview != null ? messageSendPreview.getSelectedEffect() : 0L;
+        ChatActivityEnterView.SendButton sendButton = this.writeButton;
+        this.effectId = selectedEffect;
+        sendButton.setEffect(selectedEffect);
+        AttachAlertLayout attachAlertLayout = this.currentAttachLayout;
+        if (attachAlertLayout == this.photoLayout || attachAlertLayout == this.photoPreviewLayout) {
+            zSendPressed = sendPressed(false, 0, 0, selectedEffect, isCaptionAbove());
+        } else {
+            if (!attachAlertLayout.sendSelectedItems(false, 0, 0, selectedEffect, isCaptionAbove())) {
+                lambda$new$0();
+            }
+            zSendPressed = false;
+        }
+        MessageSendPreview messageSendPreview2 = this.messageSendPreview;
+        if (messageSendPreview2 != null) {
+            messageSendPreview2.dismiss(!zSendPressed);
+            this.messageSendPreview = null;
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$30(Context context, final ActionBarMenuSubItem actionBarMenuSubItem, Theme.ResourcesProvider resourcesProvider, View view) {
+        ChatAttachAlertPhotoLayout chatAttachAlertPhotoLayout = this.photoLayout;
+        if (chatAttachAlertPhotoLayout == null) {
+            return;
+        }
+        StarsIntroActivity.showMediaPriceSheet(context, chatAttachAlertPhotoLayout.getStarsPrice(), true, new Utilities.Callback2() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda53
+            @Override // org.telegram.messenger.Utilities.Callback2
+            public final void run(Object obj, Object obj2) {
+                this.f$0.lambda$new$29(actionBarMenuSubItem, (Long) obj, (Runnable) obj2);
+            }
+        }, resourcesProvider);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$29(ActionBarMenuSubItem actionBarMenuSubItem, Long l, Runnable runnable) {
+        runnable.run();
+        this.photoLayout.setStarsPrice(l.longValue());
+        if (l.longValue() > 0) {
+            actionBarMenuSubItem.setText(LocaleController.getString(R.string.PaidMediaPriceButton));
+            actionBarMenuSubItem.setSubtext(LocaleController.formatPluralString("Stars", (int) l.longValue(), new Object[0]));
+            this.messageSendPreview.setStars(l.longValue());
+        } else {
+            actionBarMenuSubItem.setText(LocaleController.getString(R.string.PaidMediaButton));
+            actionBarMenuSubItem.setSubtext(null);
+            this.messageSendPreview.setStars(0L);
+        }
+    }
+
+    public boolean hasCaption() {
+        ChatAttachAlertPhotoLayout chatAttachAlertPhotoLayout = this.photoLayout;
+        if (chatAttachAlertPhotoLayout == null) {
+            return false;
+        }
+        HashMap<Object, Object> selectedPhotos = chatAttachAlertPhotoLayout.getSelectedPhotos();
+        ArrayList<Object> selectedPhotosOrder = this.photoLayout.getSelectedPhotosOrder();
+        if (selectedPhotos.isEmpty()) {
+            return false;
+        }
+        boolean z = false;
+        for (int i = 0; i < Math.ceil(selectedPhotos.size() / 10.0f); i++) {
+            int i2 = i * 10;
+            int iMin = Math.min(10, selectedPhotos.size() - i2);
+            Utilities.random.nextLong();
+            for (int i3 = 0; i3 < iMin; i3++) {
+                int i4 = i2 + i3;
+                if (i4 < selectedPhotosOrder.size()) {
+                    CharSequence charSequence = ((MediaController.PhotoEntry) selectedPhotos.get(selectedPhotosOrder.get(i4))).caption;
+                    String string = charSequence == null ? "" : charSequence.toString();
+                    if (getCommentView() != null && TextUtils.isEmpty(string) && i3 == 0) {
+                        string = getCommentView().getText().toString();
+                    }
+                    if (TextUtils.isEmpty(string)) {
+                        continue;
+                    } else {
+                        if (z) {
+                            return false;
+                        }
+                        z = true;
+                    }
+                }
+            }
+        }
+        return z;
+    }
+
+    public boolean isCaptionAbove() {
+        AttachAlertLayout attachAlertLayout;
+        return this.captionAbove && ((attachAlertLayout = this.currentAttachLayout) == this.photoLayout || attachAlertLayout == this.photoPreviewLayout);
+    }
+
+    @Override // org.telegram.ui.ActionBar.BottomSheet, android.app.Dialog
+    protected void onStart() {
+        super.onStart();
+        Context context = getContext();
+        if ((context instanceof ContextWrapper) && !(context instanceof LaunchActivity)) {
+            context = ((ContextWrapper) context).getBaseContext();
+        }
+        if (context instanceof LaunchActivity) {
+            ((LaunchActivity) context).addOverlayPasscodeView(this.passcodeView);
+        }
+    }
+
+    @Override // android.app.Dialog
+    protected void onStop() {
+        super.onStop();
+        Context context = getContext();
+        if ((context instanceof ContextWrapper) && !(context instanceof LaunchActivity)) {
+            context = ((ContextWrapper) context).getBaseContext();
+        }
+        if (context instanceof LaunchActivity) {
+            ((LaunchActivity) context).removeOverlayPasscodeView(this.passcodeView);
+        }
+    }
+
+    public void updateCommentTextViewPosition() {
+        float y;
+        this.commentTextView.getLocationOnScreen(this.commentTextViewLocation);
+        if (this.mentionContainer != null) {
+            AttachAlertLayout attachAlertLayout = this.currentAttachLayout;
+            if ((attachAlertLayout == this.photoLayout || attachAlertLayout == this.photoPreviewLayout) && this.captionAbove) {
+                y = (this.topCommentContainer.getY() - this.mentionContainer.getTop()) + (this.topCommentContainer.getMeasuredHeight() * this.topCommentContainer.getAlpha());
+            } else {
+                y = -this.commentTextView.getHeight();
+            }
+            if (Math.abs(this.mentionContainer.getTranslationY() - y) > 0.5f) {
+                this.mentionContainer.setTranslationY(y);
+                this.mentionContainer.invalidate();
+                ChatAttachAlertPhotoLayout chatAttachAlertPhotoLayout = this.photoLayout;
+                if (chatAttachAlertPhotoLayout != null) {
+                    chatAttachAlertPhotoLayout.checkCameraViewPosition();
+                }
+            }
+        }
+        FrameLayout frameLayout = this.moveCaptionButton;
+        if (frameLayout != null) {
+            frameLayout.setTranslationY((this.bottomPannelTranslation - this.commentTextView.getHeight()) + this.captionContainer.getTranslationY());
+        }
+    }
+
+    public int getCommentTextViewTop() {
+        return this.commentTextViewLocation[1];
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public void showCaptionLimitBulletin(final BaseFragment baseFragment) {
+        if ((baseFragment instanceof ChatActivity) && ChatObject.isChannelAndNotMegaGroup(((ChatActivity) baseFragment).getCurrentChat())) {
+            BulletinFactory.of(this.sizeNotifierFrameLayout, this.resourcesProvider).createCaptionLimitBulletin(MessagesController.getInstance(this.currentAccount).captionLengthLimitPremium, new Runnable() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda51
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.lambda$showCaptionLimitBulletin$32(baseFragment);
+                }
+            }).show();
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$showCaptionLimitBulletin$32(BaseFragment baseFragment) {
+        dismiss(true);
+        if (baseFragment != null) {
+            baseFragment.presentFragment(new PremiumPreviewFragment("caption_limit"));
+        }
+    }
+
+    @Override // org.telegram.ui.ActionBar.BottomSheet, android.app.Dialog
+    protected void onCreate(Bundle bundle) {
+        super.onCreate(bundle);
+        if (this.baseFragment != null) {
+            AndroidUtilities.setLightStatusBar(getWindow(), this.baseFragment.isLightStatusBar());
+        }
+    }
+
+    private boolean isLightStatusBar() {
+        return ColorUtils.calculateLuminance(getThemedColor(this.forceDarkTheme ? Theme.key_voipgroup_listViewBackground : Theme.key_dialogBackground)) > 0.699999988079071d;
+    }
+
+    public void onLongClickBotButton(final TLRPC.TL_attachMenuBot tL_attachMenuBot, final TLRPC.User user) {
+        String userName = tL_attachMenuBot != null ? tL_attachMenuBot.short_name : UserObject.getUserName(user);
+        Iterator it = MediaDataController.getInstance(this.currentAccount).getAttachMenuBots().bots.iterator();
+        while (it.hasNext() && ((TLRPC.TL_attachMenuBot) it.next()).bot_id != user.id) {
+        }
+        String string = LocaleController.formatString("BotRemoveFromMenu", R.string.BotRemoveFromMenu, userName);
+        AlertDialog.Builder title = new AlertDialog.Builder(getContext()).setTitle(LocaleController.getString(R.string.BotRemoveFromMenuTitle));
+        if (tL_attachMenuBot == null) {
+            string = LocaleController.formatString("BotRemoveInlineFromMenu", R.string.BotRemoveInlineFromMenu, userName);
+        }
+        title.setMessage(AndroidUtilities.replaceTags(string)).setPositiveButton(LocaleController.getString("OK", R.string.OK), new AlertDialog.OnButtonClickListener() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda40
+            @Override // org.telegram.ui.ActionBar.AlertDialog.OnButtonClickListener
+            public final void onClick(AlertDialog alertDialog, int i) {
+                this.f$0.lambda$onLongClickBotButton$35(tL_attachMenuBot, user, alertDialog, i);
+            }
+        }).setNegativeButton(LocaleController.getString("Cancel", R.string.Cancel), null).show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onLongClickBotButton$35(final TLRPC.TL_attachMenuBot tL_attachMenuBot, TLRPC.User user, AlertDialog alertDialog, int i) {
+        if (tL_attachMenuBot != null) {
+            TLRPC.TL_messages_toggleBotInAttachMenu tL_messages_toggleBotInAttachMenu = new TLRPC.TL_messages_toggleBotInAttachMenu();
+            tL_messages_toggleBotInAttachMenu.bot = MessagesController.getInstance(this.currentAccount).getInputUser(user);
+            tL_messages_toggleBotInAttachMenu.enabled = false;
+            ConnectionsManager.getInstance(this.currentAccount).sendRequest(tL_messages_toggleBotInAttachMenu, new RequestDelegate() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda55
+                @Override // org.telegram.tgnet.RequestDelegate
+                public final void run(TLObject tLObject, TLRPC.TL_error tL_error) {
+                    this.f$0.lambda$onLongClickBotButton$34(tL_attachMenuBot, tLObject, tL_error);
+                }
+            }, 66);
+            return;
+        }
+        MediaDataController.getInstance(this.currentAccount).removeInline(user.id);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onLongClickBotButton$34(final TLRPC.TL_attachMenuBot tL_attachMenuBot, TLObject tLObject, TLRPC.TL_error tL_error) {
+        AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda58
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$onLongClickBotButton$33(tL_attachMenuBot);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onLongClickBotButton$33(TLRPC.TL_attachMenuBot tL_attachMenuBot) {
+        MediaDataController.getInstance(this.currentAccount).loadAttachMenuBots(false, true);
+        if (this.currentAttachLayout == this.botAttachLayouts.get(tL_attachMenuBot.bot_id)) {
+            showLayout(this.photoLayout);
+        }
+    }
+
+    @Override // org.telegram.ui.ActionBar.BottomSheet
+    protected boolean shouldOverlayCameraViewOverNavBar() {
+        AttachAlertLayout attachAlertLayout = this.currentAttachLayout;
+        ChatAttachAlertPhotoLayout chatAttachAlertPhotoLayout = this.photoLayout;
+        return attachAlertLayout == chatAttachAlertPhotoLayout && chatAttachAlertPhotoLayout.cameraExpanded;
+    }
+
+    @Override // org.telegram.ui.ActionBar.BottomSheet, android.app.Dialog
+    public void show() {
+        super.show();
+        this.buttonPressed = false;
+        BaseFragment baseFragment = this.baseFragment;
+        if (baseFragment instanceof ChatActivity) {
+            this.calcMandatoryInsets = ((ChatActivity) baseFragment).isKeyboardVisible();
+        }
+        updateDoneItemEnabled();
+        this.openTransitionFinished = false;
+        if (Build.VERSION.SDK_INT >= 30) {
+            this.navBarColorKey = -1;
+            int alphaComponent = ColorUtils.setAlphaComponent(getThemedColor(Theme.key_windowBackgroundGray), 0);
+            this.navBarColor = alphaComponent;
+            AndroidUtilities.setNavigationBarColor((Dialog) this, alphaComponent, false);
+            AndroidUtilities.setLightNavigationBar(this, ((double) AndroidUtilities.computePerceivedBrightness(this.navBarColor)) > 0.721d);
+        }
+    }
+
+    public void setEditingMessageObject(int i, MessageObject messageObject) {
+        ChatAttachAlertPhotoLayout chatAttachAlertPhotoLayout;
+        if (messageObject != null && (chatAttachAlertPhotoLayout = this.photoLayout) != null) {
+            chatAttachAlertPhotoLayout.clearSelectedPhotos();
+        }
+        if (this.editingMessageObject == messageObject && this.editType == i) {
+            return;
+        }
+        this.editingMessageObject = messageObject;
+        if (messageObject != null && messageObject.hasValidGroupId()) {
+            if (this.editingMessageObject.isMusic()) {
+                i = 2;
+            } else {
+                i = this.editingMessageObject.isDocument() ? 1 : 0;
+            }
+        }
+        this.editType = i;
+        if (this.editingMessageObject != null) {
+            this.maxSelectedPhotos = 1;
+            this.allowOrder = false;
+        } else {
+            this.maxSelectedPhotos = -1;
+            this.allowOrder = true;
+        }
+        this.buttonsAdapter.notifyDataSetChanged();
+        updateCountButton(0);
+    }
+
+    public MessageObject getEditingMessageObject() {
+        return this.editingMessageObject;
+    }
+
+    protected void applyCaption() {
+        if (getCommentView().length() <= 0) {
+            return;
+        }
+        this.currentAttachLayout.applyCaption(getCommentView().getText());
+    }
+
+    private boolean sendPressed(final boolean z, final int i, final int i2, final long j, final boolean z2) {
+        if (this.buttonPressed) {
+            return false;
+        }
+        BaseFragment baseFragment = this.baseFragment;
+        if (baseFragment instanceof ChatActivity) {
+            ChatActivity chatActivity = (ChatActivity) baseFragment;
+            TLRPC.Chat currentChat = chatActivity.getCurrentChat();
+            if (chatActivity.getCurrentUser() != null || ((ChatObject.isChannel(currentChat) && currentChat.megagroup) || !ChatObject.isChannel(currentChat))) {
+                MessagesController.getNotificationsSettings(this.currentAccount).edit().putBoolean(NotificationsSettingsFacade.PROPERTY_SILENT + chatActivity.getDialogId(), !z).commit();
+            }
+        }
+        if (checkCaption(getCommentView().getText())) {
+            return true;
+        }
+        applyCaption();
+        int i3 = this.currentAccount;
+        long dialogId = getDialogId();
+        AttachAlertLayout attachAlertLayout = this.currentAttachLayout;
+        return AlertsCreator.ensurePaidMessageConfirmation(i3, dialogId, (attachAlertLayout != null ? attachAlertLayout.getSelectedItemsCount() : 1) + getAdditionalMessagesCount(), new Utilities.Callback() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda52
+            @Override // org.telegram.messenger.Utilities.Callback
+            public final void run(Object obj) {
+                this.f$0.lambda$sendPressed$36(z, i, i2, j, z2, (Long) obj);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$sendPressed$36(boolean z, int i, int i2, long j, boolean z2, Long l) {
+        setButtonPressed(true);
+        this.delegate.didPressedButton(7, true, z, i, i2, j, z2, false, l.longValue());
+    }
+
+    public void setButtonPressed(boolean z) {
+        this.buttonPressed = z;
+    }
+
+    public void showLayout(AttachAlertLayout attachAlertLayout) {
+        long j = this.selectedId;
+        ChatAttachRestrictedLayout chatAttachRestrictedLayout = this.restrictedLayout;
+        if (attachAlertLayout == chatAttachRestrictedLayout) {
+            j = chatAttachRestrictedLayout.id;
+        } else if (attachAlertLayout == this.photoLayout) {
+            j = 1;
+        } else if (attachAlertLayout == this.audioLayout) {
+            j = 3;
+        } else if (attachAlertLayout == this.documentLayout) {
+            j = 4;
+        } else if (attachAlertLayout == this.contactsLayout) {
+            j = 5;
+        } else if (attachAlertLayout == this.locationLayout) {
+            j = 6;
+        } else if (attachAlertLayout == this.pollLayout) {
+            j = 9;
+        } else if (attachAlertLayout == this.colorsLayout) {
+            j = 10;
+        } else if (attachAlertLayout == this.quickRepliesLayout) {
+            j = 11;
+        } else if (attachAlertLayout == this.todoLayout) {
+            j = 12;
+        }
+        showLayout(attachAlertLayout, j);
+    }
+
+    private void showLayout(AttachAlertLayout attachAlertLayout, long j) {
+        showLayout(attachAlertLayout, j, true);
+    }
+
+    private void showLayout(final AttachAlertLayout attachAlertLayout, long j, boolean z) {
+        ChatAttachAlertPhotoLayout chatAttachAlertPhotoLayout;
+        CameraView cameraView;
+        ChatAttachAlertPhotoLayout chatAttachAlertPhotoLayout2;
+        CameraView cameraView2;
+        if (this.viewChangeAnimator == null && this.commentsAnimator == null) {
+            AttachAlertLayout attachAlertLayout2 = this.currentAttachLayout;
+            if (attachAlertLayout2 == attachAlertLayout) {
+                attachAlertLayout2.scrollToTop();
+                return;
+            }
+            if (attachAlertLayout == this.todoLayout && !UserConfig.getInstance(this.currentAccount).isPremium()) {
+                new PremiumFeatureBottomSheet(this.baseFragment, 39, false).show();
+                return;
+            }
+            this.botButtonWasVisible = false;
+            this.botButtonProgressWasVisible = false;
+            this.botMainButtonOffsetY = 0.0f;
+            this.botMainButtonTextView.setVisibility(8);
+            this.botProgressView.setAlpha(0.0f);
+            this.botProgressView.setScaleX(0.1f);
+            this.botProgressView.setScaleY(0.1f);
+            this.botProgressView.setVisibility(8);
+            this.buttonsRecyclerView.setAlpha(1.0f);
+            this.buttonsRecyclerView.setTranslationY(this.botMainButtonOffsetY);
+            for (int i = 0; i < this.botAttachLayouts.size(); i++) {
+                ((ChatAttachAlertBotWebViewLayout) this.botAttachLayouts.valueAt(i)).setMeasureOffsetY(0);
+            }
+            this.selectedId = j;
+            int childCount = this.buttonsRecyclerView.getChildCount();
+            for (int i2 = 0; i2 < childCount; i2++) {
+                View childAt = this.buttonsRecyclerView.getChildAt(i2);
+                if (childAt instanceof AttachButton) {
+                    ((AttachButton) childAt).updateCheckedState(true);
+                } else if (childAt instanceof AttachBotButton) {
+                    ((AttachBotButton) childAt).updateCheckedState(true);
+                }
+            }
+            int firstOffset = (this.currentAttachLayout.getFirstOffset() - AndroidUtilities.dp(11.0f)) - this.scrollOffsetY[0];
+            this.nextAttachLayout = attachAlertLayout;
+            this.container.setLayerType(2, null);
+            this.actionBar.setVisibility(this.nextAttachLayout.needsActionBar() != 0 ? 0 : 4);
+            this.actionBarShadow.setVisibility(this.actionBar.getVisibility());
+            if (this.actionBar.isSearchFieldVisible()) {
+                this.actionBar.closeSearchField();
+            }
+            this.currentAttachLayout.onHide();
+            AttachAlertLayout attachAlertLayout3 = this.nextAttachLayout;
+            ChatAttachAlertPhotoLayout chatAttachAlertPhotoLayout3 = this.photoLayout;
+            if (attachAlertLayout3 == chatAttachAlertPhotoLayout3) {
+                chatAttachAlertPhotoLayout3.setCheckCameraWhenShown(true);
+            }
+            this.nextAttachLayout.onShow(this.currentAttachLayout);
+            this.nextAttachLayout.setVisibility(0);
+            if (attachAlertLayout.getParent() != null) {
+                this.containerView.removeView(this.nextAttachLayout);
+            }
+            int iIndexOfChild = this.containerView.indexOfChild(this.currentAttachLayout);
+            ViewParent parent = this.nextAttachLayout.getParent();
+            ViewGroup viewGroup = this.containerView;
+            if (parent != viewGroup) {
+                AttachAlertLayout attachAlertLayout4 = this.nextAttachLayout;
+                if (attachAlertLayout4 != this.locationLayout) {
+                    iIndexOfChild++;
+                }
+                viewGroup.addView(attachAlertLayout4, iIndexOfChild, LayoutHelper.createFrame(-1, -1.0f));
+            }
+            final Runnable runnable = new Runnable() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda6
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.lambda$showLayout$37();
+                }
+            };
+            AttachAlertLayout attachAlertLayout5 = this.currentAttachLayout;
+            if (!(attachAlertLayout5 instanceof ChatAttachAlertPhotoLayoutPreview) && !(this.nextAttachLayout instanceof ChatAttachAlertPhotoLayoutPreview)) {
+                if (z) {
+                    AnimatorSet animatorSet = new AnimatorSet();
+                    this.nextAttachLayout.setAlpha(0.0f);
+                    this.nextAttachLayout.setTranslationY(AndroidUtilities.dp(78.0f));
+                    ObjectAnimator objectAnimatorOfFloat = ObjectAnimator.ofFloat(this.currentAttachLayout, (Property<AttachAlertLayout, Float>) View.TRANSLATION_Y, AndroidUtilities.dp(78.0f) + firstOffset);
+                    ObjectAnimator objectAnimatorOfFloat2 = ObjectAnimator.ofFloat(this.currentAttachLayout, (Property<AttachAlertLayout, Float>) this.ATTACH_ALERT_LAYOUT_TRANSLATION, 0.0f, 1.0f);
+                    ActionBar actionBar = this.actionBar;
+                    animatorSet.playTogether(objectAnimatorOfFloat, objectAnimatorOfFloat2, ObjectAnimator.ofFloat(actionBar, (Property<ActionBar, Float>) View.ALPHA, actionBar.getAlpha(), 0.0f));
+                    animatorSet.setDuration(180L);
+                    animatorSet.setInterpolator(CubicBezierInterpolator.DEFAULT);
+                    animatorSet.addListener(new AnonymousClass21(firstOffset, runnable));
+                    this.viewChangeAnimator = animatorSet;
+                    this.ATTACH_ALERT_LAYOUT_TRANSLATION.set(this.currentAttachLayout, Float.valueOf(0.0f));
+                    animatorSet.start();
+                    return;
+                }
+                attachAlertLayout5.setAlpha(0.0f);
+                runnable.run();
+                updateSelectedPosition(0);
+                this.containerView.invalidate();
+                return;
+            }
+            int iMax = Math.max(this.nextAttachLayout.getWidth(), this.currentAttachLayout.getWidth());
+            AttachAlertLayout attachAlertLayout6 = this.nextAttachLayout;
+            if (attachAlertLayout6 instanceof ChatAttachAlertPhotoLayoutPreview) {
+                attachAlertLayout6.setTranslationX(iMax);
+                AttachAlertLayout attachAlertLayout7 = this.currentAttachLayout;
+                if ((attachAlertLayout7 instanceof ChatAttachAlertPhotoLayout) && (cameraView2 = (chatAttachAlertPhotoLayout2 = (ChatAttachAlertPhotoLayout) attachAlertLayout7).cameraView) != null) {
+                    cameraView2.setVisibility(4);
+                    chatAttachAlertPhotoLayout2.cameraIcon.setVisibility(4);
+                    chatAttachAlertPhotoLayout2.cameraCell.setVisibility(0);
+                }
+            } else {
+                this.currentAttachLayout.setTranslationX(-iMax);
+                AttachAlertLayout attachAlertLayout8 = this.nextAttachLayout;
+                if (attachAlertLayout8 == this.photoLayout && (cameraView = (chatAttachAlertPhotoLayout = (ChatAttachAlertPhotoLayout) attachAlertLayout8).cameraView) != null) {
+                    cameraView.setVisibility(0);
+                    chatAttachAlertPhotoLayout.cameraIcon.setVisibility(0);
+                }
+            }
+            this.nextAttachLayout.setAlpha(1.0f);
+            this.currentAttachLayout.setAlpha(1.0f);
+            if (z) {
+                this.ATTACH_ALERT_LAYOUT_TRANSLATION.set(this.currentAttachLayout, Float.valueOf(0.0f));
+                AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda7
+                    @Override // java.lang.Runnable
+                    public final void run() {
+                        this.f$0.lambda$showLayout$40(attachAlertLayout, runnable);
+                    }
+                });
+                return;
+            }
+            boolean z2 = this.nextAttachLayout.getCurrentItemTop() <= attachAlertLayout.getButtonsHideOffset();
+            this.currentAttachLayout.onHideShowProgress(1.0f);
+            this.nextAttachLayout.onHideShowProgress(1.0f);
+            this.currentAttachLayout.onContainerTranslationUpdated(this.currentPanTranslationY);
+            this.nextAttachLayout.onContainerTranslationUpdated(this.currentPanTranslationY);
+            this.containerView.invalidate();
+            this.ATTACH_ALERT_LAYOUT_TRANSLATION.set(this.currentAttachLayout, Float.valueOf(1.0f));
+            this.actionBar.setTag(z2 ? 1 : null);
+            runnable.run();
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$showLayout$37() {
+        AttachAlertLayout attachAlertLayout;
+        ChatAttachAlertPhotoLayoutPreview chatAttachAlertPhotoLayoutPreview;
+        this.container.setLayerType(0, null);
+        this.viewChangeAnimator = null;
+        AttachAlertLayout attachAlertLayout2 = this.currentAttachLayout;
+        if (attachAlertLayout2 != this.photoLayout && (attachAlertLayout = this.nextAttachLayout) != (chatAttachAlertPhotoLayoutPreview = this.photoPreviewLayout) && attachAlertLayout2 != attachAlertLayout && attachAlertLayout2 != chatAttachAlertPhotoLayoutPreview) {
+            this.containerView.removeView(attachAlertLayout2);
+        }
+        this.currentAttachLayout.setVisibility(8);
+        this.currentAttachLayout.onHidden();
+        this.nextAttachLayout.onShown();
+        this.currentAttachLayout = this.nextAttachLayout;
+        this.nextAttachLayout = null;
+        int[] iArr = this.scrollOffsetY;
+        iArr[0] = iArr[1];
+        setCaptionAbove(this.captionAbove, false);
+        updateDoneItemEnabled();
+    }
+
+    /* JADX INFO: renamed from: org.telegram.ui.Components.ChatAttachAlert$21, reason: invalid class name */
+    class AnonymousClass21 extends AnimatorListenerAdapter {
+        final /* synthetic */ Runnable val$onEnd;
+        final /* synthetic */ int val$t;
+
+        AnonymousClass21(int i, Runnable runnable) {
+            this.val$t = i;
+            this.val$onEnd = runnable;
+        }
+
+        @Override // android.animation.AnimatorListenerAdapter, android.animation.Animator.AnimatorListener
+        public void onAnimationEnd(Animator animator) {
+            ChatAttachAlert.this.currentAttachLayout.setAlpha(0.0f);
+            ChatAttachAlert.this.currentAttachLayout.setTranslationY(AndroidUtilities.dp(78.0f) + this.val$t);
+            ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+            chatAttachAlert.ATTACH_ALERT_LAYOUT_TRANSLATION.set(chatAttachAlert.currentAttachLayout, Float.valueOf(1.0f));
+            ChatAttachAlert.this.actionBar.setAlpha(0.0f);
+            SpringAnimation springAnimation = new SpringAnimation(ChatAttachAlert.this.nextAttachLayout, DynamicAnimation.TRANSLATION_Y, 0.0f);
+            springAnimation.getSpring().setDampingRatio(0.75f);
+            springAnimation.getSpring().setStiffness(500.0f);
+            springAnimation.addUpdateListener(new DynamicAnimation.OnAnimationUpdateListener() { // from class: org.telegram.ui.Components.ChatAttachAlert$21$$ExternalSyntheticLambda0
+                @Override // androidx.dynamicanimation.animation.DynamicAnimation.OnAnimationUpdateListener
+                public final void onAnimationUpdate(DynamicAnimation dynamicAnimation, float f, float f2) {
+                    this.f$0.lambda$onAnimationEnd$0(dynamicAnimation, f, f2);
+                }
+            });
+            final Runnable runnable = this.val$onEnd;
+            springAnimation.addEndListener(new DynamicAnimation.OnAnimationEndListener() { // from class: org.telegram.ui.Components.ChatAttachAlert$21$$ExternalSyntheticLambda1
+                @Override // androidx.dynamicanimation.animation.DynamicAnimation.OnAnimationEndListener
+                public final void onAnimationEnd(DynamicAnimation dynamicAnimation, boolean z, float f, float f2) {
+                    this.f$0.lambda$onAnimationEnd$1(runnable, dynamicAnimation, z, f, f2);
+                }
+            });
+            ChatAttachAlert.this.viewChangeAnimator = springAnimation;
+            springAnimation.start();
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$onAnimationEnd$0(DynamicAnimation dynamicAnimation, float f, float f2) {
+            ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+            AttachAlertLayout attachAlertLayout = chatAttachAlert.nextAttachLayout;
+            if (attachAlertLayout == chatAttachAlert.pollLayout || attachAlertLayout == chatAttachAlert.todoLayout || (chatAttachAlert.isPhotoPicker && chatAttachAlert.viewChangeAnimator != null)) {
+                chatAttachAlert.updateSelectedPosition(1);
+            }
+            ChatAttachAlert chatAttachAlert2 = ChatAttachAlert.this;
+            chatAttachAlert2.nextAttachLayout.onContainerTranslationUpdated(chatAttachAlert2.currentPanTranslationY);
+            ((BottomSheet) ChatAttachAlert.this).containerView.invalidate();
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$onAnimationEnd$1(Runnable runnable, DynamicAnimation dynamicAnimation, boolean z, float f, float f2) {
+            ChatAttachAlert.this.nextAttachLayout.setTranslationY(0.0f);
+            ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+            chatAttachAlert.nextAttachLayout.onContainerTranslationUpdated(chatAttachAlert.currentPanTranslationY);
+            ((BottomSheet) ChatAttachAlert.this).containerView.invalidate();
+            runnable.run();
+            ChatAttachAlert.this.updateSelectedPosition(0);
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$showLayout$40(AttachAlertLayout attachAlertLayout, final Runnable runnable) {
+        final boolean z = this.nextAttachLayout.getCurrentItemTop() <= attachAlertLayout.getButtonsHideOffset();
+        final float alpha = this.actionBar.getAlpha();
+        final float f = z ? 1.0f : 0.0f;
+        SpringAnimation springAnimation = new SpringAnimation(new FloatValueHolder(0.0f));
+        springAnimation.addUpdateListener(new DynamicAnimation.OnAnimationUpdateListener() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda31
+            @Override // androidx.dynamicanimation.animation.DynamicAnimation.OnAnimationUpdateListener
+            public final void onAnimationUpdate(DynamicAnimation dynamicAnimation, float f2, float f3) {
+                this.f$0.lambda$showLayout$38(alpha, f, z, dynamicAnimation, f2, f3);
+            }
+        });
+        springAnimation.addEndListener(new DynamicAnimation.OnAnimationEndListener() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda32
+            @Override // androidx.dynamicanimation.animation.DynamicAnimation.OnAnimationEndListener
+            public final void onAnimationEnd(DynamicAnimation dynamicAnimation, boolean z2, float f2, float f3) {
+                this.f$0.lambda$showLayout$39(z, runnable, dynamicAnimation, z2, f2, f3);
+            }
+        });
+        springAnimation.setSpring(new SpringForce(500.0f));
+        springAnimation.getSpring().setDampingRatio(1.0f);
+        springAnimation.getSpring().setStiffness(1000.0f);
+        springAnimation.start();
+        this.viewChangeAnimator = springAnimation;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$showLayout$38(float f, float f2, boolean z, DynamicAnimation dynamicAnimation, float f3, float f4) {
+        float f5 = f3 / 500.0f;
+        this.ATTACH_ALERT_LAYOUT_TRANSLATION.set(this.currentAttachLayout, Float.valueOf(f5));
+        this.actionBar.setAlpha(AndroidUtilities.lerp(f, f2, f5));
+        updateLayout(this.currentAttachLayout, false, 0);
+        updateLayout(this.nextAttachLayout, false, 0);
+        if (!(this.nextAttachLayout instanceof ChatAttachAlertPhotoLayoutPreview) || z) {
+            f5 = 1.0f - f5;
+        }
+        float fClamp = Utilities.clamp(f5, 1.0f, 0.0f);
+        this.mediaPreviewView.setAlpha(fClamp);
+        float f6 = 1.0f - fClamp;
+        this.selectedView.setAlpha(f6);
+        this.selectedView.setTranslationX(fClamp * (-AndroidUtilities.dp(16.0f)));
+        this.mediaPreviewView.setTranslationX(f6 * AndroidUtilities.dp(16.0f));
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$showLayout$39(boolean z, Runnable runnable, DynamicAnimation dynamicAnimation, boolean z2, float f, float f2) {
+        this.currentAttachLayout.onHideShowProgress(1.0f);
+        this.nextAttachLayout.onHideShowProgress(1.0f);
+        this.currentAttachLayout.onContainerTranslationUpdated(this.currentPanTranslationY);
+        this.nextAttachLayout.onContainerTranslationUpdated(this.currentPanTranslationY);
+        this.containerView.invalidate();
+        this.actionBar.setTag(z ? 1 : null);
+        runnable.run();
+    }
+
+    public AttachAlertLayout getCurrentAttachLayout() {
+        return this.currentAttachLayout;
+    }
+
+    public ChatAttachAlertPhotoLayoutPreview getPhotoPreviewLayout() {
+        return this.photoPreviewLayout;
+    }
+
+    public void updatePhotoPreview(boolean z) {
+        if (z) {
+            if (this.canOpenPreview) {
+                if (this.photoPreviewLayout == null) {
+                    Context context = getContext();
+                    Theme.ResourcesProvider resourcesProvider = this.parentThemeDelegate;
+                    if (resourcesProvider == null) {
+                        resourcesProvider = this.resourcesProvider;
+                    }
+                    ChatAttachAlertPhotoLayoutPreview chatAttachAlertPhotoLayoutPreview = new ChatAttachAlertPhotoLayoutPreview(this, context, resourcesProvider);
+                    this.photoPreviewLayout = chatAttachAlertPhotoLayoutPreview;
+                    chatAttachAlertPhotoLayoutPreview.bringToFront();
+                }
+                AttachAlertLayout attachAlertLayout = this.currentAttachLayout;
+                AttachAlertLayout attachAlertLayout2 = this.photoPreviewLayout;
+                if (attachAlertLayout == attachAlertLayout2) {
+                    attachAlertLayout2 = this.photoLayout;
+                }
+                showLayout(attachAlertLayout2);
+                return;
+            }
+            return;
+        }
+        showLayout(this.photoLayout);
+    }
+
+    public void onRequestPermissionsResultFragment(int i, String[] strArr, int[] iArr) {
+        ChatAttachAlertLocationLayout chatAttachAlertLocationLayout;
+        if (i == 5 && iArr != null && iArr.length > 0 && iArr[0] == 0) {
+            openContactsLayout();
+        } else if (i == 30 && (chatAttachAlertLocationLayout = this.locationLayout) != null && this.currentAttachLayout == chatAttachAlertLocationLayout && isShowing()) {
+            this.locationLayout.openShareLiveLocation();
+        }
+    }
+
+    private void openContactsLayout() {
+        if (!this.plainTextEnabled) {
+            ChatAttachRestrictedLayout chatAttachRestrictedLayout = new ChatAttachRestrictedLayout(5, this, getContext(), this.resourcesProvider);
+            this.restrictedLayout = chatAttachRestrictedLayout;
+            showLayout(chatAttachRestrictedLayout);
+        }
+        if (this.contactsLayout == null) {
+            AttachAlertLayout[] attachAlertLayoutArr = this.layouts;
+            ChatAttachAlertContactsLayout chatAttachAlertContactsLayout = new ChatAttachAlertContactsLayout(this, getContext(), this.resourcesProvider);
+            this.contactsLayout = chatAttachAlertContactsLayout;
+            attachAlertLayoutArr[2] = chatAttachAlertContactsLayout;
+            chatAttachAlertContactsLayout.setDelegate(new ChatAttachAlertContactsLayout.PhonebookShareAlertDelegate() { // from class: org.telegram.ui.Components.ChatAttachAlert.22
+                @Override // org.telegram.ui.Components.ChatAttachAlertContactsLayout.PhonebookShareAlertDelegate
+                public void didSelectContact(TLRPC.User user, boolean z, int i, long j, boolean z2, long j2) {
+                    ((ChatActivity) ChatAttachAlert.this.baseFragment).sendContact(user, z, i, j, z2, j2);
+                }
+
+                @Override // org.telegram.ui.Components.ChatAttachAlertContactsLayout.PhonebookShareAlertDelegate
+                public void didSelectContacts(ArrayList arrayList, String str, boolean z, int i, long j, boolean z2, long j2) {
+                    ((ChatActivity) ChatAttachAlert.this.baseFragment).sendContacts(arrayList, str, z, i, j, z2, 0L);
+                }
+            });
+        }
+        BaseFragment baseFragment = this.baseFragment;
+        if (baseFragment instanceof ChatActivity) {
+            TLRPC.Chat currentChat = ((ChatActivity) baseFragment).getCurrentChat();
+            this.contactsLayout.setMultipleSelectionAllowed(currentChat == null || ChatObject.hasAdminRights(currentChat) || !currentChat.slowmode_enabled);
+        }
+        showLayout(this.contactsLayout);
+    }
+
+    private void openQuickRepliesLayout() {
+        if (this.quickRepliesLayout == null) {
+            AttachAlertLayout[] attachAlertLayoutArr = this.layouts;
+            ChatAttachAlertQuickRepliesLayout chatAttachAlertQuickRepliesLayout = new ChatAttachAlertQuickRepliesLayout(this, getContext(), this.resourcesProvider);
+            this.quickRepliesLayout = chatAttachAlertQuickRepliesLayout;
+            attachAlertLayoutArr[7] = chatAttachAlertQuickRepliesLayout;
+        }
+        showLayout(this.quickRepliesLayout);
+    }
+
+    public boolean checkCanRemoveRestrictionsByBoosts() {
+        BaseFragment baseFragment = this.baseFragment;
+        return (baseFragment instanceof ChatActivity) && ((ChatActivity) baseFragment).checkCanRemoveRestrictionsByBoosts();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public void openAudioLayout(boolean z) {
+        if (!this.musicEnabled && z) {
+            ChatAttachRestrictedLayout chatAttachRestrictedLayout = new ChatAttachRestrictedLayout(3, this, getContext(), this.resourcesProvider);
+            this.restrictedLayout = chatAttachRestrictedLayout;
+            showLayout(chatAttachRestrictedLayout);
+        }
+        if (this.audioLayout == null) {
+            AttachAlertLayout[] attachAlertLayoutArr = this.layouts;
+            ChatAttachAlertAudioLayout chatAttachAlertAudioLayout = new ChatAttachAlertAudioLayout(this, getContext(), this.resourcesProvider);
+            this.audioLayout = chatAttachAlertAudioLayout;
+            attachAlertLayoutArr[3] = chatAttachAlertAudioLayout;
+            chatAttachAlertAudioLayout.setDelegate(new ChatAttachAlertAudioLayout.AudioSelectDelegate() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda46
+                @Override // org.telegram.ui.Components.ChatAttachAlertAudioLayout.AudioSelectDelegate
+                public final void didSelectAudio(ArrayList arrayList, CharSequence charSequence, boolean z2, int i, int i2, long j, boolean z3, long j2) {
+                    this.f$0.lambda$openAudioLayout$41(arrayList, charSequence, z2, i, i2, j, z3, j2);
+                }
+            });
+        }
+        BaseFragment baseFragment = this.baseFragment;
+        if (baseFragment instanceof ChatActivity) {
+            TLRPC.Chat currentChat = ((ChatActivity) baseFragment).getCurrentChat();
+            this.audioLayout.setMaxSelectedFiles(((currentChat == null || ChatObject.hasAdminRights(currentChat) || !currentChat.slowmode_enabled) && this.editingMessageObject == null) ? -1 : 1);
+        }
+        if (z) {
+            showLayout(this.audioLayout);
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$openAudioLayout$41(ArrayList arrayList, CharSequence charSequence, boolean z, int i, int i2, long j, boolean z2, long j2) {
+        BaseFragment baseFragment = this.baseFragment;
+        if (baseFragment != null && (baseFragment instanceof ChatActivity)) {
+            ((ChatActivity) baseFragment).sendAudio(arrayList, charSequence, z, i, i2, j, z2, j2);
+            return;
+        }
+        ChatAttachViewDelegate chatAttachViewDelegate = this.delegate;
+        if (chatAttachViewDelegate != null) {
+            chatAttachViewDelegate.sendAudio(arrayList, charSequence, z, i, i2, j, z2, j2);
+        }
+    }
+
+    public void openColorsLayout() {
+        if (this.colorsLayout == null) {
+            ChatAttachAlertColorsLayout chatAttachAlertColorsLayout = new ChatAttachAlertColorsLayout(this, getContext(), this.resourcesProvider);
+            this.colorsLayout = chatAttachAlertColorsLayout;
+            chatAttachAlertColorsLayout.setDelegate(new androidx.core.util.Consumer() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda59
+                @Override // androidx.core.util.Consumer
+                public final void accept(Object obj) {
+                    this.f$0.lambda$openColorsLayout$42(obj);
+                }
+            });
+        }
+        showLayout(this.colorsLayout);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$openColorsLayout$42(Object obj) {
+        ChatAttachViewDelegate chatAttachViewDelegate = this.delegate;
+        if (chatAttachViewDelegate != null) {
+            chatAttachViewDelegate.onWallpaperSelected(obj);
+        }
+    }
+
+    private void openDocumentsLayout(boolean z) {
+        if (!this.documentsEnabled && z) {
+            ChatAttachRestrictedLayout chatAttachRestrictedLayout = new ChatAttachRestrictedLayout(4, this, getContext(), this.resourcesProvider);
+            this.restrictedLayout = chatAttachRestrictedLayout;
+            showLayout(chatAttachRestrictedLayout);
+        }
+        boolean z2 = false;
+        if (this.documentLayout == null) {
+            int i = this.isSoundPicker ? 2 : 0;
+            AttachAlertLayout[] attachAlertLayoutArr = this.layouts;
+            ChatAttachAlertDocumentLayout chatAttachAlertDocumentLayout = new ChatAttachAlertDocumentLayout(this, getContext(), i, this.resourcesProvider);
+            this.documentLayout = chatAttachAlertDocumentLayout;
+            attachAlertLayoutArr[4] = chatAttachAlertDocumentLayout;
+            chatAttachAlertDocumentLayout.setDelegate(new ChatAttachAlertDocumentLayout.DocumentSelectActivityDelegate() { // from class: org.telegram.ui.Components.ChatAttachAlert.23
+                @Override // org.telegram.ui.Components.ChatAttachAlertDocumentLayout.DocumentSelectActivityDelegate
+                public void didSelectFiles(ArrayList arrayList, String str, ArrayList arrayList2, ArrayList arrayList3, boolean z3, int i2, int i3, long j, boolean z4, long j2) {
+                    ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+                    ChatAttachAlertDocumentLayout.DocumentSelectActivityDelegate documentSelectActivityDelegate = chatAttachAlert.documentsDelegate;
+                    if (documentSelectActivityDelegate != null) {
+                        documentSelectActivityDelegate.didSelectFiles(arrayList, str, arrayList2, arrayList3, z3, i2, i3, j, z4, j2);
+                        return;
+                    }
+                    Object obj = chatAttachAlert.baseFragment;
+                    if (obj instanceof ChatAttachAlertDocumentLayout.DocumentSelectActivityDelegate) {
+                        ((ChatAttachAlertDocumentLayout.DocumentSelectActivityDelegate) obj).didSelectFiles(arrayList, str, arrayList2, arrayList3, z3, i2, i3, j, z4, j2);
+                    } else if (obj instanceof PassportActivity) {
+                        ((PassportActivity) obj).didSelectFiles(arrayList, str, z3, i2, j, z4);
+                    }
+                }
+
+                @Override // org.telegram.ui.Components.ChatAttachAlertDocumentLayout.DocumentSelectActivityDelegate
+                public void didSelectPhotos(ArrayList arrayList, boolean z3, int i2, int i3, long j) {
+                    ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+                    ChatAttachAlertDocumentLayout.DocumentSelectActivityDelegate documentSelectActivityDelegate = chatAttachAlert.documentsDelegate;
+                    if (documentSelectActivityDelegate != null) {
+                        documentSelectActivityDelegate.didSelectPhotos(arrayList, z3, i2, i3, j);
+                        return;
+                    }
+                    BaseFragment baseFragment = chatAttachAlert.baseFragment;
+                    if (baseFragment instanceof ChatActivity) {
+                        ((ChatActivity) baseFragment).didSelectPhotos(arrayList, z3, i2, i3, j);
+                    } else if (baseFragment instanceof PassportActivity) {
+                        ((PassportActivity) baseFragment).didSelectPhotos(arrayList, z3, i2);
+                    }
+                }
+
+                @Override // org.telegram.ui.Components.ChatAttachAlertDocumentLayout.DocumentSelectActivityDelegate
+                public void startDocumentSelectActivity() {
+                    ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+                    ChatAttachAlertDocumentLayout.DocumentSelectActivityDelegate documentSelectActivityDelegate = chatAttachAlert.documentsDelegate;
+                    if (documentSelectActivityDelegate != null) {
+                        documentSelectActivityDelegate.startDocumentSelectActivity();
+                        return;
+                    }
+                    Object obj = chatAttachAlert.baseFragment;
+                    if (obj instanceof ChatAttachAlertDocumentLayout.DocumentSelectActivityDelegate) {
+                        ((ChatAttachAlertDocumentLayout.DocumentSelectActivityDelegate) obj).startDocumentSelectActivity();
+                    } else if (obj instanceof PassportActivity) {
+                        ((PassportActivity) obj).startDocumentSelectActivity();
+                    }
+                }
+
+                @Override // org.telegram.ui.Components.ChatAttachAlertDocumentLayout.DocumentSelectActivityDelegate
+                public void startMusicSelectActivity() {
+                    ChatAttachAlert.this.openAudioLayout(true);
+                }
+            });
+        }
+        BaseFragment baseFragment = this.baseFragment;
+        int i2 = 1;
+        if (baseFragment instanceof ChatActivity) {
+            TLRPC.Chat currentChat = ((ChatActivity) baseFragment).getCurrentChat();
+            ChatAttachAlertDocumentLayout chatAttachAlertDocumentLayout2 = this.documentLayout;
+            if ((currentChat == null || ChatObject.hasAdminRights(currentChat) || !currentChat.slowmode_enabled) && this.editingMessageObject == null) {
+                i2 = -1;
+            }
+            chatAttachAlertDocumentLayout2.setMaxSelectedFiles(i2);
+        } else {
+            this.documentLayout.setMaxSelectedFiles(this.maxSelectedPhotos);
+            ChatAttachAlertDocumentLayout chatAttachAlertDocumentLayout3 = this.documentLayout;
+            if (!this.isSoundPicker && !this.allowEnterCaption) {
+                z2 = true;
+            }
+            chatAttachAlertDocumentLayout3.setCanSelectOnlyImageFiles(z2);
+        }
+        ChatAttachAlertDocumentLayout chatAttachAlertDocumentLayout4 = this.documentLayout;
+        chatAttachAlertDocumentLayout4.isSoundPicker = this.isSoundPicker;
+        if (z) {
+            showLayout(chatAttachAlertDocumentLayout4);
+        }
+    }
+
+    private boolean showCommentTextView(final boolean z, boolean z2) {
+        float fDp;
+        if (z == (this.frameLayout2.getTag() != null)) {
+            return false;
+        }
+        AnimatorSet animatorSet = this.commentsAnimator;
+        if (animatorSet != null) {
+            animatorSet.cancel();
+        }
+        this.frameLayout2.setTag(z ? 1 : null);
+        if (this.commentTextView.getEditText().isFocused()) {
+            AndroidUtilities.hideKeyboard(this.commentTextView.getEditText());
+        }
+        this.commentTextView.hidePopup(true);
+        this.topCommentTextView.hidePopup(true);
+        if (z) {
+            if (!this.isSoundPicker) {
+                this.frameLayout2.setVisibility(0);
+            }
+            this.writeButtonContainer.setVisibility(0);
+            if (!this.typeButtonsAvailable && !this.isSoundPicker) {
+                this.shadow.setVisibility(0);
+            }
+        } else if (this.typeButtonsAvailable) {
+            this.buttonsRecyclerView.setVisibility(0);
+        }
+        AttachAlertLayout attachAlertLayout = this.currentAttachLayout;
+        boolean z3 = attachAlertLayout == this.photoLayout || attachAlertLayout == this.photoPreviewLayout;
+        final boolean z4 = z3 && this.captionAbove;
+        if (z2) {
+            this.commentsAnimator = new AnimatorSet();
+            if (z4) {
+                this.topCommentContainer.setVisibility(0);
+            }
+            ArrayList arrayList = new ArrayList();
+            FrameLayout frameLayout = this.frameLayout2;
+            Property property = View.ALPHA;
+            arrayList.add(ObjectAnimator.ofFloat(frameLayout, (Property<FrameLayout, Float>) property, z ? 1.0f : 0.0f));
+            arrayList.add(ObjectAnimator.ofFloat(this.captionContainer, (Property<FrameLayout, Float>) property, (!z || z4) ? 0.0f : 1.0f));
+            if (z && !z4) {
+                this.captionContainer.setVisibility(0);
+                arrayList.add(ObjectAnimator.ofFloat(this.captionContainer, (Property<FrameLayout, Float>) View.TRANSLATION_Y, 0.0f));
+            }
+            this.moveCaptionButton.setVisibility(0);
+            arrayList.add(ObjectAnimator.ofFloat(this.moveCaptionButton, (Property<FrameLayout, Float>) property, (z && z3 && !z4) ? 1.0f : 0.0f));
+            arrayList.add(ObjectAnimator.ofFloat(this.topCommentContainer, (Property<FrameLayout, Float>) property, (z && z4) ? 1.0f : 0.0f));
+            FrameLayout frameLayout2 = this.writeButtonContainer;
+            Property property2 = View.SCALE_X;
+            arrayList.add(ObjectAnimator.ofFloat(frameLayout2, (Property<FrameLayout, Float>) property2, z ? 1.0f : 0.2f));
+            FrameLayout frameLayout3 = this.writeButtonContainer;
+            Property property3 = View.SCALE_Y;
+            arrayList.add(ObjectAnimator.ofFloat(frameLayout3, (Property<FrameLayout, Float>) property3, z ? 1.0f : 0.2f));
+            arrayList.add(ObjectAnimator.ofFloat(this.writeButtonContainer, (Property<FrameLayout, Float>) property, z ? 1.0f : 0.0f));
+            arrayList.add(ObjectAnimator.ofFloat(this.writeButton, (Property<ChatActivityEnterView.SendButton, Float>) property2, z ? 1.0f : 0.2f));
+            arrayList.add(ObjectAnimator.ofFloat(this.writeButton, (Property<ChatActivityEnterView.SendButton, Float>) property3, z ? 1.0f : 0.2f));
+            arrayList.add(ObjectAnimator.ofFloat(this.writeButton, (Property<ChatActivityEnterView.SendButton, Float>) property, z ? 1.0f : 0.0f));
+            if (this.actionBar.getTag() != null) {
+                FrameLayout frameLayout4 = this.frameLayout2;
+                Property property4 = View.TRANSLATION_Y;
+                arrayList.add(ObjectAnimator.ofFloat(frameLayout4, (Property<FrameLayout, Float>) property4, z ? 0.0f : AndroidUtilities.dp(48.0f)));
+                arrayList.add(ObjectAnimator.ofFloat(this.shadow, (Property<View, Float>) property4, z ? AndroidUtilities.dp(36.0f) : AndroidUtilities.dp(84.0f)));
+                arrayList.add(ObjectAnimator.ofFloat(this.shadow, (Property<View, Float>) property, z ? 1.0f : 0.0f));
+            } else if (this.typeButtonsAvailable) {
+                RecyclerListView recyclerListView = this.buttonsRecyclerView;
+                Property property5 = View.TRANSLATION_Y;
+                arrayList.add(ObjectAnimator.ofFloat(recyclerListView, (Property<RecyclerListView, Float>) property5, z ? AndroidUtilities.dp(84.0f) : 0.0f));
+                arrayList.add(ObjectAnimator.ofFloat(this.shadow, (Property<View, Float>) property5, z ? AndroidUtilities.dp(36.0f) : 0.0f));
+            } else if (!this.isSoundPicker) {
+                this.shadow.setTranslationY(AndroidUtilities.dp(36.0f) + this.botMainButtonOffsetY);
+                arrayList.add(ObjectAnimator.ofFloat(this.shadow, (Property<View, Float>) property, z ? 1.0f : 0.0f));
+            }
+            if (z4) {
+                ValueAnimator valueAnimatorOfFloat = ValueAnimator.ofFloat(0.0f, 1.0f);
+                valueAnimatorOfFloat.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda39
+                    @Override // android.animation.ValueAnimator.AnimatorUpdateListener
+                    public final void onAnimationUpdate(ValueAnimator valueAnimator) {
+                        this.f$0.lambda$showCommentTextView$43(valueAnimator);
+                    }
+                });
+                arrayList.add(valueAnimatorOfFloat);
+            }
+            this.commentsAnimator.playTogether(arrayList);
+            this.commentsAnimator.setInterpolator(new DecelerateInterpolator());
+            this.commentsAnimator.setDuration(180L);
+            this.commentsAnimator.addListener(new AnimatorListenerAdapter() { // from class: org.telegram.ui.Components.ChatAttachAlert.24
+                @Override // android.animation.AnimatorListenerAdapter, android.animation.Animator.AnimatorListener
+                public void onAnimationEnd(Animator animator) {
+                    AttachAlertLayout attachAlertLayout2;
+                    if (animator.equals(ChatAttachAlert.this.commentsAnimator)) {
+                        if (!z) {
+                            ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+                            if (!chatAttachAlert.isSoundPicker) {
+                                chatAttachAlert.frameLayout2.setVisibility(4);
+                            }
+                            ChatAttachAlert.this.writeButtonContainer.setVisibility(4);
+                            ChatAttachAlert chatAttachAlert2 = ChatAttachAlert.this;
+                            if (!chatAttachAlert2.typeButtonsAvailable && !chatAttachAlert2.isSoundPicker) {
+                                chatAttachAlert2.shadow.setVisibility(4);
+                            }
+                        } else {
+                            ChatAttachAlert chatAttachAlert3 = ChatAttachAlert.this;
+                            if (chatAttachAlert3.typeButtonsAvailable && ((attachAlertLayout2 = chatAttachAlert3.currentAttachLayout) == null || attachAlertLayout2.shouldHideBottomButtons())) {
+                                ChatAttachAlert.this.buttonsRecyclerView.setVisibility(4);
+                            }
+                        }
+                        ChatAttachAlert chatAttachAlert4 = ChatAttachAlert.this;
+                        chatAttachAlert4.moveCaptionButton.setTranslationY((chatAttachAlert4.bottomPannelTranslation - chatAttachAlert4.commentTextView.getHeight()) + ChatAttachAlert.this.captionContainer.getTranslationY());
+                        if (z4) {
+                            ChatAttachAlert.this.updatedTopCaptionHeight();
+                            ChatAttachAlert.this.topCommentContainer.setVisibility(z ? 0 : 8);
+                        }
+                        ChatAttachAlert.this.commentsAnimator = null;
+                    }
+                }
+
+                @Override // android.animation.AnimatorListenerAdapter, android.animation.Animator.AnimatorListener
+                public void onAnimationCancel(Animator animator) {
+                    if (animator.equals(ChatAttachAlert.this.commentsAnimator)) {
+                        ChatAttachAlert.this.commentsAnimator = null;
+                    }
+                }
+            });
+            this.commentsAnimator.start();
+        } else {
+            this.frameLayout2.setAlpha(z ? 1.0f : 0.0f);
+            this.captionContainer.setAlpha((z && z4) ? 1.0f : 0.0f);
+            if (!z || z4) {
+                fDp = 0.0f;
+            } else {
+                this.captionContainer.setVisibility(0);
+                fDp = 0.0f;
+                this.captionContainer.setTranslationY(0.0f);
+            }
+            this.moveCaptionButton.setAlpha((z && z3 && !z4) ? 1.0f : fDp);
+            int i = 8;
+            this.moveCaptionButton.setVisibility((z && z3 && !z4) ? 0 : 8);
+            this.moveCaptionButton.setTranslationY((this.bottomPannelTranslation - this.commentTextView.getHeight()) + this.captionContainer.getTranslationY());
+            this.writeButtonContainer.setScaleX(z ? 1.0f : 0.2f);
+            this.writeButtonContainer.setScaleY(z ? 1.0f : 0.2f);
+            this.writeButtonContainer.setAlpha(z ? 1.0f : fDp);
+            FrameLayout frameLayout5 = this.topCommentContainer;
+            if (z && z4) {
+                i = 0;
+            }
+            frameLayout5.setVisibility(i);
+            this.topCommentContainer.setAlpha((z && z4) ? 1.0f : fDp);
+            this.writeButton.setScaleX(z ? 1.0f : 0.2f);
+            this.writeButton.setScaleY(z ? 1.0f : 0.2f);
+            this.writeButton.setAlpha(z ? 1.0f : fDp);
+            if (this.actionBar.getTag() != null) {
+                this.frameLayout2.setTranslationY(z ? fDp : AndroidUtilities.dp(48.0f));
+                this.shadow.setTranslationY((z ? AndroidUtilities.dp(36.0f) : AndroidUtilities.dp(84.0f)) + this.botMainButtonOffsetY);
+                View view = this.shadow;
+                if (z) {
+                    fDp = 1.0f;
+                }
+                view.setAlpha(fDp);
+            } else if (this.typeButtonsAvailable) {
+                AttachAlertLayout attachAlertLayout2 = this.currentAttachLayout;
+                if (attachAlertLayout2 == null || attachAlertLayout2.shouldHideBottomButtons()) {
+                    RecyclerListView recyclerListView2 = this.buttonsRecyclerView;
+                    if (z) {
+                        fDp = AndroidUtilities.dp(84.0f);
+                    }
+                    recyclerListView2.setTranslationY(fDp);
+                }
+                this.shadow.setTranslationY((z ? AndroidUtilities.dp(36.0f) : 0) + this.botMainButtonOffsetY);
+            } else {
+                this.shadow.setTranslationY(AndroidUtilities.dp(36.0f) + this.botMainButtonOffsetY);
+                View view2 = this.shadow;
+                if (z) {
+                    fDp = 1.0f;
+                }
+                view2.setAlpha(fDp);
+            }
+            if (!z) {
+                this.frameLayout2.setVisibility(4);
+                this.writeButtonContainer.setVisibility(4);
+                if (!this.typeButtonsAvailable) {
+                    this.shadow.setVisibility(4);
+                }
+            }
+            this.actionBarShadow.setTranslationY(this.currentPanTranslationY + (this.topCommentContainer.getMeasuredHeight() * this.topCommentContainer.getAlpha()));
+            if (z4) {
+                updatedTopCaptionHeight();
+            }
+        }
+        this.writeButton.setCount(z ? Math.max(1, this.currentAttachLayout.getSelectedItemsCount()) : 0, z2);
+        this.writeButton.setStarsPrice(this.editingMessageObject != null ? 0L : MessagesController.getInstance(this.currentAccount).getSendPaidMessagesStars(getDialogId()), this.currentAttachLayout.getSelectedItemsCount() + getAdditionalMessagesCount());
+        EditTextEmoji editTextEmoji = this.commentTextView;
+        if (editTextEmoji != null) {
+            ViewGroup.MarginLayoutParams marginLayoutParams = (ViewGroup.MarginLayoutParams) editTextEmoji.getLayoutParams();
+            int iMax = Math.max(AndroidUtilities.dp(48.0f), this.writeButton.width());
+            if (marginLayoutParams.rightMargin != iMax) {
+                marginLayoutParams.rightMargin = iMax;
+                this.commentTextView.setLayoutParams(marginLayoutParams);
+            }
+        }
+        return true;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$showCommentTextView$43(ValueAnimator valueAnimator) {
+        updatedTopCaptionHeight();
+    }
+
+    public int getAdditionalMessagesCount() {
+        MessagePreviewParams messagePreviewParams;
+        BaseFragment baseFragment = this.baseFragment;
+        if (!(baseFragment instanceof ChatActivity) || (messagePreviewParams = ((ChatActivity) baseFragment).messagePreviewParams) == null) {
+            return 0;
+        }
+        return messagePreviewParams.getForwardedMessagesCount();
+    }
+
+    @Override // org.telegram.ui.ActionBar.BottomSheet
+    protected void cancelSheetAnimation() {
+        AnimatorSet animatorSet = this.currentSheetAnimation;
+        if (animatorSet != null) {
+            animatorSet.cancel();
+            SpringAnimation springAnimation = this.appearSpringAnimation;
+            if (springAnimation != null) {
+                springAnimation.cancel();
+            }
+            AnimatorSet animatorSet2 = this.buttonsAnimation;
+            if (animatorSet2 != null) {
+                animatorSet2.cancel();
+            }
+            this.currentSheetAnimation = null;
+            this.currentSheetAnimationType = 0;
+        }
+    }
+
+    @Override // org.telegram.ui.ActionBar.BottomSheet
+    protected boolean onCustomOpenAnimation() {
+        this.photoLayout.setTranslationX(0.0f);
+        this.mediaPreviewView.setAlpha(0.0f);
+        this.selectedView.setAlpha(1.0f);
+        this.containerView.setTranslationY(this.containerView.getMeasuredHeight());
+        AnimatorSet animatorSet = new AnimatorSet();
+        this.buttonsAnimation = animatorSet;
+        animatorSet.playTogether(ObjectAnimator.ofFloat(this, (Property<ChatAttachAlert, Float>) this.ATTACH_ALERT_PROGRESS, 0.0f, 400.0f));
+        this.buttonsAnimation.setDuration(400L);
+        this.buttonsAnimation.setStartDelay(20L);
+        this.ATTACH_ALERT_PROGRESS.set(this, Float.valueOf(0.0f));
+        this.buttonsAnimation.start();
+        ValueAnimator valueAnimator = this.navigationBarAnimation;
+        if (valueAnimator != null) {
+            valueAnimator.cancel();
+        }
+        ValueAnimator valueAnimatorOfFloat = ValueAnimator.ofFloat(this.navigationBarAlpha, 1.0f);
+        this.navigationBarAnimation = valueAnimatorOfFloat;
+        valueAnimatorOfFloat.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda8
+            @Override // android.animation.ValueAnimator.AnimatorUpdateListener
+            public final void onAnimationUpdate(ValueAnimator valueAnimator2) {
+                this.f$0.lambda$onCustomOpenAnimation$44(valueAnimator2);
+            }
+        });
+        SpringAnimation springAnimation = this.appearSpringAnimation;
+        if (springAnimation != null) {
+            springAnimation.cancel();
+        }
+        SpringAnimation springAnimation2 = new SpringAnimation(this.containerView, DynamicAnimation.TRANSLATION_Y, 0.0f);
+        this.appearSpringAnimation = springAnimation2;
+        if (this.editingMessageObject != null) {
+            springAnimation2.getSpring().setDampingRatio(0.75f);
+            this.appearSpringAnimation.getSpring().setStiffness(350.0f);
+        } else {
+            springAnimation2.getSpring().setDampingRatio(0.75f);
+            this.appearSpringAnimation.getSpring().setStiffness(350.0f);
+        }
+        this.appearSpringAnimation.start();
+        if (this.useHardwareLayer) {
+            this.container.setLayerType(2, null);
+        }
+        this.currentSheetAnimationType = 1;
+        AnimatorSet animatorSet2 = new AnimatorSet();
+        this.currentSheetAnimation = animatorSet2;
+        animatorSet2.playTogether(ObjectAnimator.ofInt(this.backDrawable, (Property<ColorDrawable, Integer>) AnimationProperties.COLOR_DRAWABLE_ALPHA, this.dimBehind ? this.dimBehindAlpha : 0));
+        this.currentSheetAnimation.setDuration(400L);
+        this.currentSheetAnimation.setStartDelay(20L);
+        this.currentSheetAnimation.setInterpolator(this.openInterpolator);
+        final AnimationNotificationsLocker animationNotificationsLocker = new AnimationNotificationsLocker();
+        final BottomSheet.BottomSheetDelegateInterface bottomSheetDelegateInterface = super.delegate;
+        final Runnable runnable = new Runnable() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda9
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$onCustomOpenAnimation$45(animationNotificationsLocker, bottomSheetDelegateInterface);
+            }
+        };
+        this.appearSpringAnimation.addEndListener(new DynamicAnimation.OnAnimationEndListener() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda10
+            @Override // androidx.dynamicanimation.animation.DynamicAnimation.OnAnimationEndListener
+            public final void onAnimationEnd(DynamicAnimation dynamicAnimation, boolean z, float f, float f2) {
+                this.f$0.lambda$onCustomOpenAnimation$46(runnable, dynamicAnimation, z, f, f2);
+            }
+        });
+        this.currentSheetAnimation.addListener(new AnimatorListenerAdapter() { // from class: org.telegram.ui.Components.ChatAttachAlert.26
+            @Override // android.animation.AnimatorListenerAdapter, android.animation.Animator.AnimatorListener
+            public void onAnimationEnd(Animator animator) {
+                SpringAnimation springAnimation3;
+                if (((BottomSheet) ChatAttachAlert.this).currentSheetAnimation == null || !((BottomSheet) ChatAttachAlert.this).currentSheetAnimation.equals(animator) || (springAnimation3 = ChatAttachAlert.this.appearSpringAnimation) == null || springAnimation3.isRunning()) {
+                    return;
+                }
+                runnable.run();
+            }
+
+            @Override // android.animation.AnimatorListenerAdapter, android.animation.Animator.AnimatorListener
+            public void onAnimationCancel(Animator animator) {
+                if (((BottomSheet) ChatAttachAlert.this).currentSheetAnimation == null || !((BottomSheet) ChatAttachAlert.this).currentSheetAnimation.equals(animator)) {
+                    return;
+                }
+                ((BottomSheet) ChatAttachAlert.this).currentSheetAnimation = null;
+                ((BottomSheet) ChatAttachAlert.this).currentSheetAnimationType = 0;
+            }
+        });
+        animationNotificationsLocker.lock();
+        NotificationCenter.getGlobalInstance().lambda$postNotificationNameOnUIThread$1(NotificationCenter.stopAllHeavyOperations, 512);
+        this.currentSheetAnimation.start();
+        ValueAnimator valueAnimatorOfFloat2 = ValueAnimator.ofFloat(0.0f, 1.0f);
+        setNavBarAlpha(0.0f);
+        valueAnimatorOfFloat2.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda11
+            @Override // android.animation.ValueAnimator.AnimatorUpdateListener
+            public final void onAnimationUpdate(ValueAnimator valueAnimator2) {
+                this.f$0.lambda$onCustomOpenAnimation$47(valueAnimator2);
+            }
+        });
+        valueAnimatorOfFloat2.setStartDelay(25L);
+        valueAnimatorOfFloat2.setDuration(200L);
+        valueAnimatorOfFloat2.setInterpolator(CubicBezierInterpolator.DEFAULT);
+        valueAnimatorOfFloat2.start();
+        return true;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onCustomOpenAnimation$44(ValueAnimator valueAnimator) {
+        this.navigationBarAlpha = ((Float) valueAnimator.getAnimatedValue()).floatValue();
+        BottomSheet.ContainerView containerView = this.container;
+        if (containerView != null) {
+            containerView.invalidate();
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onCustomOpenAnimation$45(AnimationNotificationsLocker animationNotificationsLocker, BottomSheet.BottomSheetDelegateInterface bottomSheetDelegateInterface) {
+        this.currentSheetAnimation = null;
+        this.appearSpringAnimation = null;
+        animationNotificationsLocker.unlock();
+        this.currentSheetAnimationType = 0;
+        if (bottomSheetDelegateInterface != null) {
+            bottomSheetDelegateInterface.onOpenAnimationEnd();
+        }
+        if (this.useHardwareLayer) {
+            this.container.setLayerType(0, null);
+        }
+        if (this.isFullscreen) {
+            WindowManager.LayoutParams attributes = getWindow().getAttributes();
+            attributes.flags &= -1025;
+            getWindow().setAttributes(attributes);
+        }
+        NotificationCenter.getGlobalInstance().lambda$postNotificationNameOnUIThread$1(NotificationCenter.startAllHeavyOperations, 512);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onCustomOpenAnimation$46(Runnable runnable, DynamicAnimation dynamicAnimation, boolean z, float f, float f2) {
+        AnimatorSet animatorSet = this.currentSheetAnimation;
+        if (animatorSet == null || animatorSet.isRunning()) {
+            return;
+        }
+        runnable.run();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onCustomOpenAnimation$47(ValueAnimator valueAnimator) {
+        setNavBarAlpha(((Float) valueAnimator.getAnimatedValue()).floatValue());
+    }
+
+    private void setNavBarAlpha(float f) {
+        int alphaComponent = ColorUtils.setAlphaComponent(getThemedColor(Theme.key_windowBackgroundGray), Math.min(KotlinVersion.MAX_COMPONENT_VALUE, Math.max(0, (int) (f * 255.0f))));
+        this.navBarColor = alphaComponent;
+        AndroidUtilities.setNavigationBarColor((Dialog) this, alphaComponent, false);
+        AndroidUtilities.setLightNavigationBar(this, ((double) AndroidUtilities.computePerceivedBrightness(this.navBarColor)) > 0.721d);
+        getContainer().invalidate();
+    }
+
+    @Override // org.telegram.ui.ActionBar.BottomSheet
+    protected boolean onContainerTouchEvent(MotionEvent motionEvent) {
+        return this.currentAttachLayout.onContainerViewTouchEvent(motionEvent);
+    }
+
+    public void makeFocusable(final EditTextBoldCursor editTextBoldCursor, final boolean z) {
+        ChatAttachViewDelegate chatAttachViewDelegate = this.delegate;
+        if (chatAttachViewDelegate == null || this.enterCommentEventSent) {
+            return;
+        }
+        boolean zNeedEnterComment = chatAttachViewDelegate.needEnterComment();
+        this.enterCommentEventSent = true;
+        AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda49
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$makeFocusable$49(editTextBoldCursor, z);
+            }
+        }, zNeedEnterComment ? 200L : 0L);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$makeFocusable$49(final EditTextBoldCursor editTextBoldCursor, boolean z) {
+        setFocusable(true);
+        editTextBoldCursor.requestFocus();
+        if (z) {
+            AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda57
+                @Override // java.lang.Runnable
+                public final void run() {
+                    AndroidUtilities.showKeyboard(editTextBoldCursor);
+                }
+            });
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public void applyAttachButtonColors(View view) {
+        if (view instanceof AttachButton) {
+            AttachButton attachButton = (AttachButton) view;
+            attachButton.textView.setTextColor(ColorUtils.blendARGB(getThemedColor(Theme.key_dialogTextGray2), getThemedColor(attachButton.textKey), attachButton.checkedState));
+        } else if (view instanceof AttachBotButton) {
+            AttachBotButton attachBotButton = (AttachBotButton) view;
+            attachBotButton.nameTextView.setTextColor(ColorUtils.blendARGB(getThemedColor(Theme.key_dialogTextGray2), attachBotButton.textColor, attachBotButton.checkedState));
+        }
+    }
+
+    @Override // org.telegram.ui.ActionBar.BottomSheet
+    public ArrayList getThemeDescriptions() {
+        ArrayList<ThemeDescription> themeDescriptions;
+        ArrayList arrayList = new ArrayList();
+        int i = 0;
+        while (true) {
+            AttachAlertLayout[] attachAlertLayoutArr = this.layouts;
+            if (i < attachAlertLayoutArr.length) {
+                AttachAlertLayout attachAlertLayout = attachAlertLayoutArr[i];
+                if (attachAlertLayout != null && (themeDescriptions = attachAlertLayout.getThemeDescriptions()) != null) {
+                    arrayList.addAll(themeDescriptions);
+                }
+                i++;
+            } else {
+                arrayList.add(new ThemeDescription(this.container, 0, null, null, null, null, Theme.key_dialogBackgroundGray));
+                return arrayList;
+            }
+        }
+    }
+
+    public void checkColors() {
+        RecyclerListView recyclerListView = this.buttonsRecyclerView;
+        if (recyclerListView == null) {
+            return;
+        }
+        int childCount = recyclerListView.getChildCount();
+        for (int i = 0; i < childCount; i++) {
+            applyAttachButtonColors(this.buttonsRecyclerView.getChildAt(i));
+        }
+        this.selectedTextView.setTextColor(getThemedColor(this.forceDarkTheme ? Theme.key_voipgroup_actionBarItems : Theme.key_dialogTextBlack));
+        this.mediaPreviewTextView.setTextColor(getThemedColor(this.forceDarkTheme ? Theme.key_voipgroup_actionBarItems : Theme.key_dialogTextBlack));
+        this.doneItem.getTextView().setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlueHeader));
+        this.selectedMenuItem.setIconColor(getThemedColor(this.forceDarkTheme ? Theme.key_voipgroup_actionBarItems : Theme.key_dialogTextBlack));
+        Theme.setDrawableColor(this.selectedMenuItem.getBackground(), getThemedColor(this.forceDarkTheme ? Theme.key_voipgroup_actionBarItemsSelector : Theme.key_dialogButtonSelector));
+        ActionBarMenuItem actionBarMenuItem = this.selectedMenuItem;
+        int i2 = Theme.key_actionBarDefaultSubmenuItem;
+        actionBarMenuItem.setPopupItemsColor(getThemedColor(i2), false);
+        this.selectedMenuItem.setPopupItemsColor(getThemedColor(i2), true);
+        this.selectedMenuItem.redrawPopup(getThemedColor(Theme.key_actionBarDefaultSubmenuBackground));
+        ActionBarMenuItem actionBarMenuItem2 = this.searchItem;
+        if (actionBarMenuItem2 != null) {
+            actionBarMenuItem2.setIconColor(getThemedColor(this.forceDarkTheme ? Theme.key_voipgroup_actionBarItems : Theme.key_dialogTextBlack));
+            Theme.setDrawableColor(this.searchItem.getBackground(), getThemedColor(this.forceDarkTheme ? Theme.key_voipgroup_actionBarItemsSelector : Theme.key_dialogButtonSelector));
+        }
+        this.commentTextView.updateColors();
+        this.actionBarShadow.setBackgroundColor(getThemedColor(Theme.key_dialogShadowLine));
+        this.buttonsRecyclerView.setGlowColor(getThemedColor(Theme.key_dialogScrollGlow));
+        this.buttonsRecyclerView.setBackgroundColor(getThemedColor(this.forceDarkTheme ? Theme.key_voipgroup_listViewBackground : Theme.key_dialogBackground));
+        this.captionContainer.setBackgroundColor(getThemedColor(this.forceDarkTheme ? Theme.key_voipgroup_listViewBackground : Theme.key_dialogBackground));
+        FrameLayout frameLayout = this.topCommentContainer;
+        int i3 = Theme.key_dialogBackground;
+        frameLayout.setBackgroundColor(getThemedColor(i3));
+        this.actionBar.setBackgroundColor(this.forceDarkTheme ? getThemedColor(Theme.key_voipgroup_actionBar) : getThemedColor(i3));
+        this.actionBar.setItemsColor(getThemedColor(this.forceDarkTheme ? Theme.key_voipgroup_actionBarItems : Theme.key_dialogTextBlack), false);
+        this.actionBar.setItemsBackgroundColor(getThemedColor(this.forceDarkTheme ? Theme.key_voipgroup_actionBarItemsSelector : Theme.key_dialogButtonSelector), false);
+        this.actionBar.setTitleColor(getThemedColor(this.forceDarkTheme ? Theme.key_voipgroup_actionBarItems : Theme.key_dialogTextBlack));
+        Drawable drawable = this.shadowDrawable;
+        if (this.forceDarkTheme) {
+            i3 = Theme.key_voipgroup_listViewBackground;
+        }
+        Theme.setDrawableColor(drawable, getThemedColor(i3));
+        this.containerView.invalidate();
+        int i4 = 0;
+        while (true) {
+            AttachAlertLayout[] attachAlertLayoutArr = this.layouts;
+            if (i4 >= attachAlertLayoutArr.length) {
+                break;
+            }
+            AttachAlertLayout attachAlertLayout = attachAlertLayoutArr[i4];
+            if (attachAlertLayout != null) {
+                attachAlertLayout.checkColors();
+            }
+            i4++;
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            this.navBarColorKey = -1;
+            this.navBarColor = getThemedColor(Theme.key_dialogBackgroundGray);
+            AndroidUtilities.setNavigationBarColor((Dialog) this, getThemedColor(Theme.key_dialogBackground), false);
+            AndroidUtilities.setLightNavigationBar(this, ((double) AndroidUtilities.computePerceivedBrightness(this.navBarColor)) > 0.721d);
+            return;
+        }
+        fixNavigationBar(getThemedColor(Theme.key_dialogBackground));
+    }
+
+    @Override // org.telegram.ui.ActionBar.BottomSheet
+    protected boolean onCustomMeasure(View view, int i, int i2) {
+        return this.photoLayout.onCustomMeasure(view, i, i2);
+    }
+
+    @Override // org.telegram.ui.ActionBar.BottomSheet
+    protected boolean onCustomLayout(View view, int i, int i2, int i3, int i4) {
+        return this.photoLayout.onCustomLayout(view, i, i2, i3, i4);
+    }
+
+    public void onPause() {
+        int i = 0;
+        while (true) {
+            AttachAlertLayout[] attachAlertLayoutArr = this.layouts;
+            if (i < attachAlertLayoutArr.length) {
+                AttachAlertLayout attachAlertLayout = attachAlertLayoutArr[i];
+                if (attachAlertLayout != null) {
+                    attachAlertLayout.onPause();
+                }
+                i++;
+            } else {
+                this.paused = true;
+                return;
+            }
+        }
+    }
+
+    public void onResume() {
+        int i = 0;
+        this.paused = false;
+        while (true) {
+            AttachAlertLayout[] attachAlertLayoutArr = this.layouts;
+            if (i >= attachAlertLayoutArr.length) {
+                break;
+            }
+            AttachAlertLayout attachAlertLayout = attachAlertLayoutArr[i];
+            if (attachAlertLayout != null) {
+                attachAlertLayout.onResume();
+            }
+            i++;
+        }
+        if (isShowing()) {
+            this.delegate.needEnterComment();
+        }
+    }
+
+    public void onActivityResultFragment(int i, Intent intent, String str) {
+        this.photoLayout.onActivityResultFragment(i, intent, str);
+    }
+
+    @Override // org.telegram.messenger.NotificationCenter.NotificationCenterDelegate
+    public void didReceivedNotification(int i, int i2, Object... objArr) {
+        if (i == NotificationCenter.reloadInlineHints || i == NotificationCenter.attachMenuBotsDidLoad || i == NotificationCenter.quickRepliesUpdated) {
+            ButtonsAdapter buttonsAdapter = this.buttonsAdapter;
+            if (buttonsAdapter != null) {
+                buttonsAdapter.notifyDataSetChanged();
+                return;
+            }
+            return;
+        }
+        if (i == NotificationCenter.currentUserPremiumStatusChanged) {
+            this.currentLimit = MessagesController.getInstance(UserConfig.selectedAccount).getCaptionMaxLengthLimit();
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public int getScrollOffsetY(int i) {
+        AttachAlertLayout attachAlertLayout = this.nextAttachLayout;
+        if (attachAlertLayout != null && ((this.currentAttachLayout instanceof ChatAttachAlertPhotoLayoutPreview) || (attachAlertLayout instanceof ChatAttachAlertPhotoLayoutPreview))) {
+            int[] iArr = this.scrollOffsetY;
+            return AndroidUtilities.lerp(iArr[0], iArr[1], this.translationProgress);
+        }
+        return this.scrollOffsetY[i];
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    /* JADX WARN: Removed duplicated region for block: B:51:0x011b  */
+    /* JADX WARN: Removed duplicated region for block: B:96:0x0247  */
+    /*
+        Code decompiled incorrectly, please refer to instructions dump.
+        To view partially-correct add '--show-bad-code' argument
+    */
+    public void updateSelectedPosition(int r13) {
+        /*
+            Method dump skipped, instruction units count: 600
+            To view this dump add '--comments-level debug' option
+        */
+        throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.Components.ChatAttachAlert.updateSelectedPosition(int):void");
+    }
+
+    private void updateActionBarVisibility(final boolean z, boolean z2) {
+        AttachAlertLayout attachAlertLayout;
+        if (!(z && this.actionBar.getTag() == null) && (z || this.actionBar.getTag() == null)) {
+            return;
+        }
+        this.actionBar.setTag(z ? 1 : null);
+        AnimatorSet animatorSet = this.actionBarAnimation;
+        if (animatorSet != null) {
+            animatorSet.cancel();
+            this.actionBarAnimation = null;
+        }
+        boolean z3 = (this.isPhotoPicker || this.storyMediaPicker || (this.avatarPicker == 0 && this.menuShowed) || this.currentAttachLayout != this.photoLayout || (!this.photosEnabled && !this.videosEnabled)) ? false : true;
+        if (this.currentAttachLayout == this.restrictedLayout) {
+            z3 = false;
+        }
+        if (z) {
+            if (z3) {
+                this.selectedMenuItem.setVisibility(0);
+                this.selectedMenuItem.setClickable(true);
+            }
+        } else if (this.typeButtonsAvailable && this.frameLayout2.getTag() == null) {
+            this.buttonsRecyclerView.setVisibility(0);
+        }
+        if (getWindow() != null && this.baseFragment != null) {
+            if (z) {
+                AndroidUtilities.setLightStatusBar(getWindow(), isLightStatusBar());
+            } else {
+                AndroidUtilities.setLightStatusBar(getWindow(), this.baseFragment.isLightStatusBar());
+            }
+        }
+        if (z2) {
+            AnimatorSet animatorSet2 = new AnimatorSet();
+            this.actionBarAnimation = animatorSet2;
+            animatorSet2.setDuration((long) (Math.abs((z ? 1.0f : 0.0f) - this.actionBar.getAlpha()) * 180.0f));
+            ArrayList arrayList = new ArrayList();
+            ActionBar actionBar = this.actionBar;
+            Property property = View.ALPHA;
+            arrayList.add(ObjectAnimator.ofFloat(actionBar, (Property<ActionBar, Float>) property, z ? 1.0f : 0.0f));
+            arrayList.add(ObjectAnimator.ofFloat(this.actionBarShadow, (Property<View, Float>) property, z ? 1.0f : 0.0f));
+            if (z3) {
+                arrayList.add(ObjectAnimator.ofFloat(this.selectedMenuItem, (Property<ActionBarMenuItem, Float>) property, z ? 1.0f : 0.0f));
+                arrayList.add(ObjectAnimator.ofFloat(this.selectedMenuItem, (Property<ActionBarMenuItem, Float>) View.SCALE_X, z ? 1.0f : 0.6f));
+                arrayList.add(ObjectAnimator.ofFloat(this.selectedMenuItem, (Property<ActionBarMenuItem, Float>) View.SCALE_Y, z ? 1.0f : 0.6f));
+            }
+            this.actionBarAnimation.playTogether(arrayList);
+            this.actionBarAnimation.addListener(new AnimatorListenerAdapter() { // from class: org.telegram.ui.Components.ChatAttachAlert.27
+                @Override // android.animation.AnimatorListenerAdapter, android.animation.Animator.AnimatorListener
+                public void onAnimationEnd(Animator animator) {
+                    ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+                    if (chatAttachAlert.actionBarAnimation != null) {
+                        if (z) {
+                            if (chatAttachAlert.typeButtonsAvailable) {
+                                AttachAlertLayout attachAlertLayout2 = chatAttachAlert.currentAttachLayout;
+                                if (attachAlertLayout2 == null || attachAlertLayout2.shouldHideBottomButtons()) {
+                                    ChatAttachAlert.this.buttonsRecyclerView.setVisibility(4);
+                                    return;
+                                }
+                                return;
+                            }
+                            return;
+                        }
+                        ActionBarMenuItem actionBarMenuItem = chatAttachAlert.searchItem;
+                        if (actionBarMenuItem != null) {
+                            actionBarMenuItem.setVisibility(4);
+                        }
+                        ChatAttachAlert chatAttachAlert2 = ChatAttachAlert.this;
+                        if (chatAttachAlert2.avatarPicker == 0 && chatAttachAlert2.menuShowed) {
+                            return;
+                        }
+                        chatAttachAlert2.selectedMenuItem.setVisibility(4);
+                    }
+                }
+
+                @Override // android.animation.AnimatorListenerAdapter, android.animation.Animator.AnimatorListener
+                public void onAnimationCancel(Animator animator) {
+                    ChatAttachAlert.this.actionBarAnimation = null;
+                }
+            });
+            this.actionBarAnimation.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+            this.actionBarAnimation.setDuration(380L);
+            this.actionBarAnimation.start();
+            return;
+        }
+        if (z && this.typeButtonsAvailable && ((attachAlertLayout = this.currentAttachLayout) == null || attachAlertLayout.shouldHideBottomButtons())) {
+            this.buttonsRecyclerView.setVisibility(4);
+        }
+        this.actionBar.setAlpha(z ? 1.0f : 0.0f);
+        this.actionBarShadow.setAlpha(z ? 1.0f : 0.0f);
+        if (z3) {
+            this.selectedMenuItem.setAlpha(z ? 1.0f : 0.0f);
+            this.selectedMenuItem.setScaleX(z ? 1.0f : 0.6f);
+            this.selectedMenuItem.setScaleY(z ? 1.0f : 0.6f);
+        }
+        if (z) {
+            return;
+        }
+        ActionBarMenuItem actionBarMenuItem = this.searchItem;
+        if (actionBarMenuItem != null) {
+            actionBarMenuItem.setVisibility(4);
+        }
+        if (this.avatarPicker == 0 && this.menuShowed) {
+            return;
+        }
+        this.selectedMenuItem.setVisibility(4);
+    }
+
+    public void updateLayout(AttachAlertLayout attachAlertLayout, boolean z, int i) {
+        int currentItemTop;
+        if (attachAlertLayout == null || (currentItemTop = attachAlertLayout.getCurrentItemTop()) == Integer.MAX_VALUE) {
+            return;
+        }
+        boolean z2 = false;
+        boolean z3 = attachAlertLayout == this.currentAttachLayout && currentItemTop <= attachAlertLayout.getButtonsHideOffset();
+        this.pinnedToTop = z3;
+        AttachAlertLayout attachAlertLayout2 = this.currentAttachLayout;
+        if (attachAlertLayout2 != this.photoPreviewLayout && this.keyboardVisible && z) {
+            boolean z4 = attachAlertLayout2 instanceof ChatAttachAlertBotWebViewLayout;
+        }
+        if (attachAlertLayout == attachAlertLayout2) {
+            updateActionBarVisibility(z3, true);
+        }
+        FrameLayout.LayoutParams layoutParams = (FrameLayout.LayoutParams) attachAlertLayout.getLayoutParams();
+        int iDp = currentItemTop + ((layoutParams == null ? 0 : layoutParams.topMargin) - AndroidUtilities.dp(11.0f));
+        AttachAlertLayout attachAlertLayout3 = this.currentAttachLayout;
+        int i2 = attachAlertLayout3 == attachAlertLayout ? 0 : 1;
+        if ((attachAlertLayout3 instanceof ChatAttachAlertPhotoLayoutPreview) || (this.nextAttachLayout instanceof ChatAttachAlertPhotoLayoutPreview)) {
+            Object obj = this.viewChangeAnimator;
+            if ((obj instanceof SpringAnimation) && ((SpringAnimation) obj).isRunning()) {
+                z2 = true;
+            }
+        }
+        int[] iArr = this.scrollOffsetY;
+        int i3 = iArr[i2];
+        if (i3 == iDp && !z2) {
+            if (i != 0) {
+                this.previousScrollOffsetY = i3;
+            }
+        } else {
+            this.previousScrollOffsetY = i3;
+            iArr[i2] = iDp;
+            updateSelectedPosition(i2);
+            this.containerView.invalidate();
+        }
+    }
+
+    /* JADX WARN: Removed duplicated region for block: B:118:0x013d  */
+    /* JADX WARN: Removed duplicated region for block: B:68:0x00b0  */
+    /* JADX WARN: Removed duplicated region for block: B:71:0x00b5  */
+    /* JADX WARN: Removed duplicated region for block: B:77:0x00cd  */
+    /* JADX WARN: Removed duplicated region for block: B:84:0x00e4  */
+    /*
+        Code decompiled incorrectly, please refer to instructions dump.
+        To view partially-correct add '--show-bad-code' argument
+    */
+    public void updateCountButton(int r11) {
+        /*
+            Method dump skipped, instruction units count: 563
+            To view this dump add '--comments-level debug' option
+        */
+        throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.Components.ChatAttachAlert.updateCountButton(int):void");
+    }
+
+    public void setDelegate(ChatAttachViewDelegate chatAttachViewDelegate) {
+        this.delegate = chatAttachViewDelegate;
+    }
+
+    /* JADX WARN: Removed duplicated region for block: B:16:0x00a6  */
+    /*
+        Code decompiled incorrectly, please refer to instructions dump.
+        To view partially-correct add '--show-bad-code' argument
+    */
+    public void init() {
+        /*
+            Method dump skipped, instruction units count: 664
+            To view this dump add '--comments-level debug' option
+        */
+        throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.Components.ChatAttachAlert.init():void");
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$init$50(TLRPC.MessageMedia messageMedia, int i, boolean z, int i2, long j) {
+        ((ChatActivity) this.baseFragment).didSelectLocation(messageMedia, i, z, i2, 0L);
+    }
+
+    public void onDestroy() {
+        int i = 0;
+        while (true) {
+            AttachAlertLayout[] attachAlertLayoutArr = this.layouts;
+            if (i >= attachAlertLayoutArr.length) {
+                break;
+            }
+            AttachAlertLayout attachAlertLayout = attachAlertLayoutArr[i];
+            if (attachAlertLayout != null) {
+                attachAlertLayout.onDestroy();
+            }
+            i++;
+        }
+        NotificationCenter.getInstance(this.currentAccount).removeObserver(this, NotificationCenter.reloadInlineHints);
+        NotificationCenter.getInstance(this.currentAccount).removeObserver(this, NotificationCenter.attachMenuBotsDidLoad);
+        NotificationCenter.getInstance(this.currentAccount).removeObserver(this, NotificationCenter.currentUserPremiumStatusChanged);
+        NotificationCenter.getInstance(this.currentAccount).removeObserver(this, NotificationCenter.quickRepliesUpdated);
+        this.destroyed = true;
+        EditTextEmoji editTextEmoji = this.commentTextView;
+        if (editTextEmoji != null) {
+            editTextEmoji.onDestroy();
+        }
+        EditTextEmoji editTextEmoji2 = this.topCommentTextView;
+        if (editTextEmoji2 != null) {
+            editTextEmoji2.onDestroy();
+        }
+    }
+
+    @Override // org.telegram.ui.ActionBar.BottomSheet
+    public void onOpenAnimationEnd() {
+        if (this.baseFragment instanceof ChatActivity) {
+            int i = MediaController.VIDEO_BITRATE_1080;
+        } else {
+            int i2 = MediaController.VIDEO_BITRATE_1080;
+        }
+        this.currentAttachLayout.onOpenAnimationEnd();
+        AndroidUtilities.makeAccessibilityAnnouncement(LocaleController.getString("AccDescrAttachButton", R.string.AccDescrAttachButton));
+        this.openTransitionFinished = true;
+        if (this.videosEnabled || this.photosEnabled) {
+            return;
+        }
+        checkCanRemoveRestrictionsByBoosts();
+    }
+
+    @Override // org.telegram.ui.ActionBar.BottomSheet
+    public void setAllowDrawContent(boolean z) {
+        super.setAllowDrawContent(z);
+        this.currentAttachLayout.onContainerTranslationUpdated(this.currentPanTranslationY);
+        if (this.allowDrawContent != z) {
+            this.allowDrawContent = z;
+            AttachAlertLayout attachAlertLayout = this.currentAttachLayout;
+            ChatAttachAlertPhotoLayout chatAttachAlertPhotoLayout = this.photoLayout;
+            if (attachAlertLayout != chatAttachAlertPhotoLayout || chatAttachAlertPhotoLayout == null || chatAttachAlertPhotoLayout.cameraExpanded) {
+                return;
+            }
+            chatAttachAlertPhotoLayout.pauseCamera(!z || this.sent);
+        }
+    }
+
+    public void setAvatarPicker(int i, boolean z, Utilities.Callback0Return callback0Return) {
+        this.avatarPicker = i;
+        this.avatarSearch = z;
+        this.avatarWithBulletin = callback0Return;
+        if (i != 0) {
+            this.typeButtonsAvailable = false;
+            AttachAlertLayout attachAlertLayout = this.currentAttachLayout;
+            if (attachAlertLayout == null || attachAlertLayout == this.photoLayout) {
+                this.buttonsRecyclerView.setVisibility(8);
+                this.shadow.setVisibility(8);
+            }
+            if (this.avatarPicker == 2) {
+                this.selectedTextView.setText(LocaleController.getString(R.string.ChoosePhotoOrVideo));
+            } else {
+                this.selectedTextView.setText(LocaleController.getString(R.string.ChoosePhoto));
+            }
+        } else {
+            this.typeButtonsAvailable = true;
+        }
+        ChatAttachAlertPhotoLayout chatAttachAlertPhotoLayout = this.photoLayout;
+        if (chatAttachAlertPhotoLayout != null) {
+            chatAttachAlertPhotoLayout.updateAvatarPicker();
+        }
+    }
+
+    public void setStoryMediaPicker() {
+        this.storyMediaPicker = true;
+        this.typeButtonsAvailable = false;
+        this.selectedTextView.setText(LocaleController.getString(R.string.ChoosePhotoOrVideo));
+    }
+
+    public void enableStickerMode(Utilities.Callback2 callback2) {
+        this.selectedTextView.setText(LocaleController.getString(R.string.ChoosePhotoForSticker));
+        this.typeButtonsAvailable = false;
+        this.buttonsRecyclerView.setVisibility(8);
+        this.shadow.setVisibility(8);
+        this.avatarPicker = 1;
+        this.isPhotoPicker = true;
+        this.isStickerMode = true;
+        this.customStickerHandler = callback2;
+        if (this.optionsItem != null) {
+            this.selectedTextView.setTranslationY(-AndroidUtilities.dp(8.0f));
+            this.optionsItem.setVisibility(0);
+            this.optionsItem.setClickable(true);
+            this.optionsItem.setAlpha(1.0f);
+            this.optionsItem.setScaleX(1.0f);
+            this.optionsItem.setScaleY(1.0f);
+        }
+    }
+
+    public void enableDefaultMode() {
+        this.typeButtonsAvailable = true;
+        this.buttonsRecyclerView.setVisibility(0);
+        this.shadow.setVisibility(0);
+        this.avatarPicker = 0;
+        this.isPhotoPicker = false;
+        this.isStickerMode = false;
+        this.customStickerHandler = null;
+        if (this.optionsItem != null) {
+            this.selectedTextView.setTranslationY(0.0f);
+            this.optionsItem.setVisibility(8);
+        }
+    }
+
+    public TextView getSelectedTextView() {
+        return this.selectedTextView;
+    }
+
+    public void setSoundPicker() {
+        this.isSoundPicker = true;
+        this.buttonsRecyclerView.setVisibility(8);
+        this.shadow.setVisibility(8);
+        this.selectedTextView.setText(LocaleController.getString(R.string.ChoosePhotoOrVideo));
+    }
+
+    public void setStoryLocationPicker() {
+        this.isStoryLocationPicker = true;
+        this.buttonsRecyclerView.setVisibility(8);
+        this.shadow.setVisibility(8);
+    }
+
+    public void setStoryLocationPicker(boolean z, File file) {
+        this.storyLocationPickerFileIsVideo = z;
+        this.storyLocationPickerPhotoFile = file;
+        this.isStoryLocationPicker = true;
+        this.buttonsRecyclerView.setVisibility(8);
+        this.shadow.setVisibility(8);
+    }
+
+    public void setStoryLocationPicker(double d, double d2) {
+        this.storyLocationPickerLatLong = new double[]{d, d2};
+        this.isStoryLocationPicker = true;
+        this.buttonsRecyclerView.setVisibility(8);
+        this.shadow.setVisibility(8);
+    }
+
+    public void setMaxSelectedPhotos(int i, boolean z) {
+        if (this.editingMessageObject != null) {
+            return;
+        }
+        this.maxSelectedPhotos = i;
+        this.allowOrder = z;
+    }
+
+    public void setOpenWithFrontFaceCamera(boolean z) {
+        this.openWithFrontFaceCamera = z;
+    }
+
+    public ChatAttachAlertPhotoLayout getPhotoLayout() {
+        return this.photoLayout;
+    }
+
+    private class ButtonsAdapter extends RecyclerListView.SelectionAdapter {
+        private int attachBotsEndRow;
+        private int attachBotsStartRow;
+        private List attachMenuBots = new ArrayList();
+        private int buttonsCount;
+        private int contactButton;
+        private int documentButton;
+        private int galleryButton;
+        private int locationButton;
+        private Context mContext;
+        private int musicButton;
+        private int pollButton;
+        private int quickRepliesButton;
+        private int telegaCallButton;
+        private int todoButton;
+
+        @Override // org.telegram.ui.Components.RecyclerListView.SelectionAdapter
+        public boolean isEnabled(RecyclerView.ViewHolder viewHolder) {
+            return false;
+        }
+
+        public ButtonsAdapter(Context context) {
+            this.mContext = context;
+        }
+
+        @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+        public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup viewGroup, int i) {
+            View attachButton;
+            if (i == 0) {
+                attachButton = ChatAttachAlert.this.new AttachButton(this.mContext);
+            } else {
+                attachButton = ChatAttachAlert.this.new AttachBotButton(this.mContext);
+            }
+            attachButton.setImportantForAccessibility(1);
+            attachButton.setFocusable(true);
+            return new RecyclerListView.Holder(attachButton);
+        }
+
+        @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+        public void onBindViewHolder(RecyclerView.ViewHolder viewHolder, int i) {
+            int itemViewType = viewHolder.getItemViewType();
+            if (itemViewType != 0) {
+                if (itemViewType != 1) {
+                    return;
+                }
+                AttachBotButton attachBotButton = (AttachBotButton) viewHolder.itemView;
+                int i2 = this.attachBotsStartRow;
+                if (i >= i2 && i < this.attachBotsEndRow) {
+                    int i3 = i - i2;
+                    attachBotButton.setTag(Integer.valueOf(i3));
+                    TLRPC.TL_attachMenuBot tL_attachMenuBot = (TLRPC.TL_attachMenuBot) this.attachMenuBots.get(i3);
+                    attachBotButton.setAttachBot(MessagesController.getInstance(ChatAttachAlert.this.currentAccount).getUser(Long.valueOf(tL_attachMenuBot.bot_id)), tL_attachMenuBot);
+                    return;
+                }
+                int i4 = i - this.buttonsCount;
+                attachBotButton.setTag(Integer.valueOf(i4));
+                attachBotButton.setUser(MessagesController.getInstance(ChatAttachAlert.this.currentAccount).getUser(Long.valueOf(MediaDataController.getInstance(ChatAttachAlert.this.currentAccount).inlineBots.get(i4).peer.user_id)));
+                return;
+            }
+            AttachButton attachButton = (AttachButton) viewHolder.itemView;
+            if (i == this.galleryButton) {
+                attachButton.setTextAndIcon(1, (CharSequence) LocaleController.getString("ChatGallery", R.string.ChatGallery), Theme.chat_attachButtonDrawables[0], Theme.key_chat_attachGalleryBackground, Theme.key_chat_attachGalleryText);
+                attachButton.setTag(1);
+                return;
+            }
+            if (i == this.documentButton) {
+                attachButton.setTextAndIcon(4, (CharSequence) LocaleController.getString("ChatDocument", R.string.ChatDocument), Theme.chat_attachButtonDrawables[2], Theme.key_chat_attachFileBackground, Theme.key_chat_attachFileText);
+                attachButton.setTag(4);
+                return;
+            }
+            if (i == this.locationButton) {
+                attachButton.setTextAndIcon(6, (CharSequence) LocaleController.getString("ChatLocation", R.string.ChatLocation), Theme.chat_attachButtonDrawables[4], Theme.key_chat_attachLocationBackground, Theme.key_chat_attachLocationText);
+                attachButton.setTag(6);
+                return;
+            }
+            if (i == this.musicButton) {
+                attachButton.setTextAndIcon(3, (CharSequence) LocaleController.getString("AttachMusic", R.string.AttachMusic), Theme.chat_attachButtonDrawables[1], Theme.key_chat_attachAudioBackground, Theme.key_chat_attachAudioText);
+                attachButton.setTag(3);
+                return;
+            }
+            if (i == this.pollButton) {
+                attachButton.setTextAndIcon(9, (CharSequence) LocaleController.getString(R.string.Poll), Theme.chat_attachButtonDrawables[5], Theme.key_chat_attachPollBackground, Theme.key_chat_attachPollText);
+                attachButton.setTag(9);
+                return;
+            }
+            if (i == this.contactButton) {
+                attachButton.setTextAndIcon(5, (CharSequence) LocaleController.getString("AttachContact", R.string.AttachContact), Theme.chat_attachButtonDrawables[3], Theme.key_chat_attachContactBackground, Theme.key_chat_attachContactText);
+                attachButton.setTag(5);
+                return;
+            }
+            if (i == this.quickRepliesButton) {
+                attachButton.setTextAndIcon(11, LocaleController.getString(R.string.AttachQuickReplies), ChatAttachAlert.this.getContext().getResources().getDrawable(R.drawable.ic_ab_reply).mutate(), Theme.key_chat_attachContactBackground, Theme.key_chat_attachContactText);
+                attachButton.setTag(11);
+                return;
+            }
+            if (i == this.todoButton) {
+                attachButton.setTextAndIcon(12, (CharSequence) LocaleController.getString(R.string.Todo), Theme.chat_attachButtonDrawables[6], Theme.key_chat_attachTodoBackground, Theme.key_chat_attachTodoText);
+                attachButton.setTag(12);
+            } else if (i == this.telegaCallButton) {
+                attachButton.setTextAndIcon(ChatAttachAlert.ID_TELEGA_CALL, LocaleController.getString(R.string.VideoChat), ContextCompat.getDrawable(ChatAttachAlert.this.getContext(), R.drawable.msg_voicechat2).mutate(), Theme.key_chats_actionBackground, Theme.key_chats_actionMessage);
+                attachButton.setPermanentColor(-8681789);
+                attachButton.setTag(Integer.valueOf(ChatAttachAlert.ID_TELEGA_CALL));
+            }
+        }
+
+        @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+        public void onViewAttachedToWindow(RecyclerView.ViewHolder viewHolder) {
+            ChatAttachAlert.this.applyAttachButtonColors(viewHolder.itemView);
+        }
+
+        @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+        public int getItemCount() {
+            int i = this.buttonsCount;
+            ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+            return (chatAttachAlert.editingMessageObject == null && (chatAttachAlert.baseFragment instanceof ChatActivity)) ? i + MediaDataController.getInstance(chatAttachAlert.currentAccount).inlineBots.size() : i;
+        }
+
+        @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+        public void notifyDataSetChanged() {
+            boolean z = false;
+            this.buttonsCount = 0;
+            this.galleryButton = -1;
+            this.documentButton = -1;
+            this.musicButton = -1;
+            this.pollButton = -1;
+            this.todoButton = -1;
+            this.contactButton = -1;
+            this.quickRepliesButton = -1;
+            this.locationButton = -1;
+            this.telegaCallButton = -1;
+            this.attachBotsStartRow = -1;
+            this.attachBotsEndRow = -1;
+            ChatAttachAlert chatAttachAlert = ChatAttachAlert.this;
+            BaseFragment baseFragment = chatAttachAlert.baseFragment;
+            if (!(baseFragment instanceof ChatActivity)) {
+                this.galleryButton = 0;
+                this.buttonsCount = 2;
+                this.documentButton = 1;
+                if (chatAttachAlert.allowEnterCaption) {
+                    this.buttonsCount = 3;
+                    this.musicButton = 2;
+                }
+            } else if (chatAttachAlert.editingMessageObject != null) {
+                int i = chatAttachAlert.editType;
+                if (i == -1) {
+                    this.galleryButton = 0;
+                    this.documentButton = 1;
+                    this.buttonsCount = 3;
+                    this.musicButton = 2;
+                } else {
+                    if (i == 0) {
+                        this.buttonsCount = 1;
+                        this.galleryButton = 0;
+                    }
+                    if (i == 1) {
+                        int i2 = this.buttonsCount;
+                        this.buttonsCount = i2 + 1;
+                        this.documentButton = i2;
+                    }
+                    if (i == 2) {
+                        int i3 = this.buttonsCount;
+                        this.buttonsCount = i3 + 1;
+                        this.musicButton = i3;
+                    }
+                }
+            } else {
+                TLRPC.User currentUser = baseFragment instanceof ChatActivity ? ((ChatActivity) baseFragment).getCurrentUser() : null;
+                BaseFragment baseFragment2 = ChatAttachAlert.this.baseFragment;
+                TLRPC.Chat currentChat = baseFragment2 instanceof ChatActivity ? ((ChatActivity) baseFragment2).getCurrentChat() : null;
+                if (currentUser != null && ((ChatActivity) ChatAttachAlert.this.baseFragment).getMessagesController().getSendPaidMessagesStars(currentUser.id) > 0) {
+                    z = true;
+                }
+                int i4 = this.buttonsCount;
+                this.buttonsCount = i4 + 1;
+                this.galleryButton = i4;
+                ChatAttachAlert chatAttachAlert2 = ChatAttachAlert.this;
+                if ((chatAttachAlert2.photosEnabled || chatAttachAlert2.videosEnabled) && !z && (currentChat == null || !ChatObject.isMonoForum(currentChat))) {
+                    BaseFragment baseFragment3 = ChatAttachAlert.this.baseFragment;
+                    if ((baseFragment3 instanceof ChatActivity) && !((ChatActivity) baseFragment3).isInScheduleMode() && !((ChatActivity) ChatAttachAlert.this.baseFragment).isSecretChat() && ((ChatActivity) ChatAttachAlert.this.baseFragment).getChatMode() != 5) {
+                        ChatActivity chatActivity = (ChatActivity) ChatAttachAlert.this.baseFragment;
+                        this.attachBotsStartRow = this.buttonsCount;
+                        this.attachMenuBots.clear();
+                        for (TLRPC.TL_attachMenuBot tL_attachMenuBot : MediaDataController.getInstance(ChatAttachAlert.this.currentAccount).getAttachMenuBots().bots) {
+                            if (tL_attachMenuBot.show_in_attach_menu) {
+                                if (MediaDataController.canShowAttachMenuBot(tL_attachMenuBot, chatActivity.getCurrentChat() != null ? chatActivity.getCurrentChat() : chatActivity.getCurrentUser())) {
+                                    this.attachMenuBots.add(tL_attachMenuBot);
+                                }
+                            }
+                        }
+                        int size = this.buttonsCount + this.attachMenuBots.size();
+                        this.buttonsCount = size;
+                        this.attachBotsEndRow = size;
+                    }
+                }
+                int i5 = this.buttonsCount;
+                this.buttonsCount = i5 + 1;
+                this.documentButton = i5;
+                if (FeatureManager.getInstance(UserConfig.getInstance(UserConfig.selectedAccount).clientUserId).isTelegaGroupCallAttachEnabled() && (currentUser != null || ChatObject.canManageCalls(currentChat))) {
+                    int i6 = this.buttonsCount;
+                    this.buttonsCount = i6 + 1;
+                    this.telegaCallButton = i6;
+                }
+                ChatAttachAlert chatAttachAlert3 = ChatAttachAlert.this;
+                boolean z2 = chatAttachAlert3.plainTextEnabled;
+                if (z2) {
+                    int i7 = this.buttonsCount;
+                    this.buttonsCount = i7 + 1;
+                    this.locationButton = i7;
+                }
+                if (chatAttachAlert3.pollsEnabled) {
+                    int i8 = this.buttonsCount;
+                    this.buttonsCount = i8 + 1;
+                    this.pollButton = i8;
+                }
+                if (chatAttachAlert3.todoEnabled) {
+                    int i9 = this.buttonsCount;
+                    this.buttonsCount = i9 + 1;
+                    this.todoButton = i9;
+                }
+                if (z2) {
+                    int i10 = this.buttonsCount;
+                    this.buttonsCount = i10 + 1;
+                    this.contactButton = i10;
+                }
+                BaseFragment baseFragment4 = chatAttachAlert3.baseFragment;
+                if ((baseFragment4 instanceof ChatActivity) && ((ChatActivity) baseFragment4).getChatMode() == 0 && currentUser != null && !z && !currentUser.bot && QuickRepliesController.getInstance(ChatAttachAlert.this.currentAccount).hasReplies()) {
+                    int i11 = this.buttonsCount;
+                    this.buttonsCount = i11 + 1;
+                    this.quickRepliesButton = i11;
+                }
+                int i12 = this.buttonsCount;
+                this.buttonsCount = i12 + 1;
+                this.musicButton = i12;
+            }
+            super.notifyDataSetChanged();
+        }
+
+        @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+        public int getItemViewType(int i) {
+            if (i < this.buttonsCount) {
+                return (i < this.attachBotsStartRow || i >= this.attachBotsEndRow) ? 0 : 1;
+            }
+            return 1;
+        }
+    }
+
+    @Override // org.telegram.ui.ActionBar.BottomSheet
+    public void dismissInternal() {
+        ChatAttachViewDelegate chatAttachViewDelegate = this.delegate;
+        if (chatAttachViewDelegate != null) {
+            chatAttachViewDelegate.doOnIdle(new Runnable() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda5
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.removeFromRoot();
+                }
+            });
+        } else {
+            removeFromRoot();
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public void removeFromRoot() {
+        ViewGroup viewGroup = this.containerView;
+        if (viewGroup != null) {
+            viewGroup.setVisibility(4);
+        }
+        if (this.actionBar.isSearchFieldVisible()) {
+            this.actionBar.closeSearchField();
+        }
+        this.contactsLayout = null;
+        this.quickRepliesLayout = null;
+        this.audioLayout = null;
+        this.pollLayout = null;
+        this.todoLayout = null;
+        this.locationLayout = null;
+        this.documentLayout = null;
+        int i = 1;
+        while (true) {
+            AttachAlertLayout[] attachAlertLayoutArr = this.layouts;
+            if (i < attachAlertLayoutArr.length) {
+                AttachAlertLayout attachAlertLayout = attachAlertLayoutArr[i];
+                if (attachAlertLayout != null) {
+                    attachAlertLayout.onDestroy();
+                    this.containerView.removeView(this.layouts[i]);
+                    this.layouts[i] = null;
+                }
+                i++;
+            } else {
+                updateActionBarVisibility(false, false);
+                super.dismissInternal();
+                return;
+            }
+        }
+    }
+
+    @Override // org.telegram.ui.ActionBar.BottomSheet, android.app.Dialog
+    public void onBackPressed() {
+        if (this.passcodeView.getVisibility() == 0) {
+            if (getOwnerActivity() != null) {
+                getOwnerActivity().finish();
+            }
+        } else {
+            if (this.actionBar.isSearchFieldVisible()) {
+                this.actionBar.closeSearchField();
+                return;
+            }
+            if (this.currentAttachLayout.onBackPressed()) {
+                return;
+            }
+            if (getCommentView() != null && getCommentView().isPopupShowing()) {
+                getCommentView().hidePopup(true);
+            } else {
+                super.onBackPressed();
+            }
+        }
+    }
+
+    public EditTextEmoji getCommentView() {
+        AttachAlertLayout attachAlertLayout;
+        return (this.captionAbove && ((attachAlertLayout = this.currentAttachLayout) == this.photoLayout || attachAlertLayout == this.photoPreviewLayout)) ? this.topCommentTextView : this.commentTextView;
+    }
+
+    @Override // org.telegram.ui.ActionBar.BottomSheet
+    public void dismissWithButtonClick(int i) {
+        super.dismissWithButtonClick(i);
+        this.currentAttachLayout.onDismissWithButtonClick(i);
+    }
+
+    @Override // org.telegram.ui.ActionBar.BottomSheet
+    protected boolean canDismissWithTouchOutside() {
+        return this.currentAttachLayout.canDismissWithTouchOutside();
+    }
+
+    @Override // org.telegram.ui.ActionBar.BottomSheet
+    protected void onDismissWithTouchOutside() {
+        if (this.currentAttachLayout.onDismissWithTouchOutside()) {
+            lambda$new$0();
+        }
+    }
+
+    @Override // org.telegram.ui.ActionBar.BottomSheet, org.telegram.ui.ActionBar.BaseFragment.AttachedSheet
+    public void dismiss(boolean z) {
+        if (z) {
+            this.allowPassConfirmationAlert = z;
+        }
+        lambda$new$0();
+    }
+
+    @Override // org.telegram.ui.ActionBar.BottomSheet, android.app.Dialog, android.content.DialogInterface, org.telegram.ui.ActionBar.BaseFragment.AttachedSheet
+    /* JADX INFO: renamed from: dismiss */
+    public void lambda$new$0() {
+        if (this.currentAttachLayout.onDismiss() || isDismissed()) {
+            return;
+        }
+        EditTextEmoji editTextEmoji = this.commentTextView;
+        if (editTextEmoji != null) {
+            AndroidUtilities.hideKeyboard(editTextEmoji.getEditText());
+        }
+        EditTextEmoji editTextEmoji2 = this.topCommentTextView;
+        if (editTextEmoji2 != null) {
+            AndroidUtilities.hideKeyboard(editTextEmoji2.getEditText());
+        }
+        this.botAttachLayouts.clear();
+        BaseFragment lastFragment = this.baseFragment;
+        if (lastFragment == null) {
+            lastFragment = LaunchActivity.getLastFragment();
+        }
+        if (!this.allowPassConfirmationAlert && lastFragment != null && this.currentAttachLayout.getSelectedItemsCount() > 0 && !this.isPhotoPicker) {
+            if (this.confirmationAlertShown) {
+                return;
+            }
+            this.confirmationAlertShown = true;
+            AlertDialog alertDialogCreate = new AlertDialog.Builder(lastFragment.getParentActivity(), this.resourcesProvider).setTitle(LocaleController.getString(R.string.DiscardSelectionAlertTitle)).setMessage(LocaleController.getString(R.string.DiscardSelectionAlertMessage)).setPositiveButton(LocaleController.getString(R.string.Discard), new AlertDialog.OnButtonClickListener() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda1
+                @Override // org.telegram.ui.ActionBar.AlertDialog.OnButtonClickListener
+                public final void onClick(AlertDialog alertDialog, int i) {
+                    this.f$0.lambda$dismiss$51(alertDialog, i);
+                }
+            }).setNegativeButton(LocaleController.getString(R.string.Cancel), null).setOnCancelListener(new DialogInterface.OnCancelListener() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda2
+                @Override // android.content.DialogInterface.OnCancelListener
+                public final void onCancel(DialogInterface dialogInterface) {
+                    this.f$0.lambda$dismiss$52(dialogInterface);
+                }
+            }).setOnPreDismissListener(new DialogInterface.OnDismissListener() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda3
+                @Override // android.content.DialogInterface.OnDismissListener
+                public final void onDismiss(DialogInterface dialogInterface) {
+                    this.f$0.lambda$dismiss$53(dialogInterface);
+                }
+            }).create();
+            alertDialogCreate.show();
+            TextView textView = (TextView) alertDialogCreate.getButton(-1);
+            if (textView != null) {
+                textView.setTextColor(getThemedColor(Theme.key_text_RedBold));
+                return;
+            }
+            return;
+        }
+        int i = 0;
+        while (true) {
+            AttachAlertLayout[] attachAlertLayoutArr = this.layouts;
+            if (i >= attachAlertLayoutArr.length) {
+                break;
+            }
+            AttachAlertLayout attachAlertLayout = attachAlertLayoutArr[i];
+            if (attachAlertLayout != null && this.currentAttachLayout != attachAlertLayout) {
+                attachAlertLayout.onDismiss();
+            }
+            i++;
+        }
+        AndroidUtilities.setNavigationBarColor((Dialog) this, ColorUtils.setAlphaComponent(getThemedColor(Theme.key_windowBackgroundGray), 0), true, new AndroidUtilities.IntColorCallback() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda4
+            @Override // org.telegram.messenger.AndroidUtilities.IntColorCallback
+            public final void run(int i2) {
+                this.f$0.lambda$dismiss$54(i2);
+            }
+        });
+        if (lastFragment != null) {
+            AndroidUtilities.setLightStatusBar(getWindow(), lastFragment.isLightStatusBar());
+        }
+        this.captionLimitBulletinShown = false;
+        super.lambda$new$0();
+        this.allowPassConfirmationAlert = false;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$dismiss$51(AlertDialog alertDialog, int i) {
+        this.allowPassConfirmationAlert = true;
+        lambda$new$0();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$dismiss$52(DialogInterface dialogInterface) {
+        SpringAnimation springAnimation = this.appearSpringAnimation;
+        if (springAnimation != null) {
+            springAnimation.cancel();
+        }
+        SpringAnimation springAnimation2 = new SpringAnimation(this.containerView, DynamicAnimation.TRANSLATION_Y, 0.0f);
+        this.appearSpringAnimation = springAnimation2;
+        springAnimation2.getSpring().setDampingRatio(1.5f);
+        this.appearSpringAnimation.getSpring().setStiffness(1500.0f);
+        this.appearSpringAnimation.start();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$dismiss$53(DialogInterface dialogInterface) {
+        this.confirmationAlertShown = false;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$dismiss$54(int i) {
+        this.navBarColorKey = -1;
+        this.navBarColor = i;
+        this.containerView.invalidate();
+    }
+
+    @Override // android.app.Dialog, android.view.KeyEvent.Callback
+    public boolean onKeyDown(int i, KeyEvent keyEvent) {
+        if (this.currentAttachLayout.onSheetKeyDown(i, keyEvent)) {
+            return true;
+        }
+        return super.onKeyDown(i, keyEvent);
+    }
+
+    @Override // org.telegram.ui.ActionBar.BottomSheet
+    public void setAllowNestedScroll(boolean z) {
+        this.allowNestedScroll = z;
+    }
+
+    public BaseFragment getBaseFragment() {
+        return this.baseFragment;
+    }
+
+    public ChatAttachAlertDocumentLayout getDocumentLayout() {
+        return this.documentLayout;
+    }
+
+    public void setAllowEnterCaption(boolean z) {
+        this.allowEnterCaption = z;
+    }
+
+    public void setDocumentsDelegate(ChatAttachAlertDocumentLayout.DocumentSelectActivityDelegate documentSelectActivityDelegate) {
+        this.documentsDelegate = documentSelectActivityDelegate;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public void replaceWithText(int i, int i2, CharSequence charSequence, boolean z) {
+        if (getCommentView() == null) {
+            return;
+        }
+        try {
+            SpannableStringBuilder spannableStringBuilder = new SpannableStringBuilder(getCommentView().getText());
+            spannableStringBuilder.replace(i, i2 + i, charSequence);
+            if (z) {
+                Emoji.replaceEmoji(spannableStringBuilder, getCommentView().getEditText().getPaint().getFontMetricsInt(), false);
+            }
+            getCommentView().setText(spannableStringBuilder);
+            getCommentView().setSelection(i + charSequence.length());
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public void createMentionsContainer() {
+        MentionsContainerView mentionsContainerView = new MentionsContainerView(getContext(), UserConfig.getInstance(this.currentAccount).getClientUserId(), 0L, LaunchActivity.getLastFragment(), this.resourcesProvider) { // from class: org.telegram.ui.Components.ChatAttachAlert.29
+            @Override // org.telegram.ui.Components.MentionsContainerView
+            protected void onScrolled(boolean z, boolean z2) {
+                ChatAttachAlertPhotoLayout chatAttachAlertPhotoLayout = ChatAttachAlert.this.photoLayout;
+                if (chatAttachAlertPhotoLayout != null) {
+                    chatAttachAlertPhotoLayout.checkCameraViewPosition();
+                }
+            }
+
+            @Override // org.telegram.ui.Components.MentionsContainerView
+            protected void onAnimationScroll() {
+                ChatAttachAlertPhotoLayout chatAttachAlertPhotoLayout = ChatAttachAlert.this.photoLayout;
+                if (chatAttachAlertPhotoLayout != null) {
+                    chatAttachAlertPhotoLayout.checkCameraViewPosition();
+                }
+            }
+        };
+        this.mentionContainer = mentionsContainerView;
+        mentionsContainerView.withDelegate(new MentionsContainerView.Delegate() { // from class: org.telegram.ui.Components.ChatAttachAlert.30
+            @Override // org.telegram.ui.Components.MentionsContainerView.Delegate
+            public void replaceText(int i, int i2, CharSequence charSequence, boolean z) {
+                ChatAttachAlert.this.replaceWithText(i, i2, charSequence, z);
+            }
+
+            @Override // org.telegram.ui.Components.MentionsContainerView.Delegate
+            public Paint.FontMetricsInt getFontMetrics() {
+                return ChatAttachAlert.this.commentTextView.getEditText().getPaint().getFontMetricsInt();
+            }
+        });
+        ViewGroup viewGroup = this.containerView;
+        viewGroup.addView(this.mentionContainer, viewGroup.indexOfChild(this.frameLayout2), LayoutHelper.createFrame(-1, -1, 83));
+        setupMentionContainer(this.mentionContainer);
+        updateCommentTextViewPosition();
+    }
+
+    protected void setupMentionContainer(MentionsContainerView mentionsContainerView) {
+        mentionsContainerView.getAdapter().setAllowStickers(false);
+        mentionsContainerView.getAdapter().setAllowBots(false);
+        mentionsContainerView.getAdapter().setAllowChats(false);
+        mentionsContainerView.getAdapter().setSearchInDailogs(true);
+        BaseFragment baseFragment = this.baseFragment;
+        if (baseFragment instanceof ChatActivity) {
+            ChatActivity chatActivity = (ChatActivity) baseFragment;
+            mentionsContainerView.getAdapter().setUserOrChat(chatActivity.getCurrentUser(), chatActivity.getCurrentChat());
+            mentionsContainerView.getAdapter().setChatInfo(chatActivity.getCurrentChatInfo());
+            mentionsContainerView.getAdapter().setNeedUsernames(chatActivity.getCurrentChat() != null);
+        } else {
+            mentionsContainerView.getAdapter().setChatInfo(null);
+            mentionsContainerView.getAdapter().setNeedUsernames(false);
+        }
+        mentionsContainerView.getAdapter().setNeedBotContext(false);
+    }
+
+    public void setCaptionAbove(boolean z) {
+        setCaptionAbove(z, true);
+    }
+
+    public void setCaptionAbove(boolean z, boolean z2) {
+        EditTextEmoji commentView = getCommentView();
+        this.captionAbove = z;
+        EditTextEmoji commentView2 = getCommentView();
+        final boolean z3 = this.frameLayout2.getTag() != null;
+        AttachAlertLayout attachAlertLayout = this.currentAttachLayout;
+        final boolean z4 = this.captionAbove && (attachAlertLayout == this.photoLayout || attachAlertLayout == this.photoPreviewLayout);
+        if (z2) {
+            this.topCommentContainer.setVisibility(z3 ? 0 : 8);
+            ViewPropertyAnimator duration = this.topCommentContainer.animate().alpha((z4 && z3) ? 1.0f : 0.0f).setDuration(320L);
+            CubicBezierInterpolator cubicBezierInterpolator = CubicBezierInterpolator.EASE_OUT_QUINT;
+            duration.setInterpolator(cubicBezierInterpolator).setUpdateListener(new ValueAnimator.AnimatorUpdateListener() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda41
+                @Override // android.animation.ValueAnimator.AnimatorUpdateListener
+                public final void onAnimationUpdate(ValueAnimator valueAnimator) {
+                    this.f$0.lambda$setCaptionAbove$55(valueAnimator);
+                }
+            }).withEndAction(new Runnable() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda42
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.lambda$setCaptionAbove$56(z4, z3);
+                }
+            }).start();
+            this.captionContainer.setVisibility(0);
+            FrameLayout frameLayout = this.moveCaptionButton;
+            if (frameLayout != null) {
+                frameLayout.setVisibility(0);
+            }
+            this.captionContainer.animate().translationY((z4 || !z3) ? this.captionContainer.getMeasuredHeight() : 0.0f).alpha((z4 || !z3) ? 0.0f : 1.0f).setDuration(320L).setInterpolator(cubicBezierInterpolator).setUpdateListener(new ValueAnimator.AnimatorUpdateListener() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda43
+                @Override // android.animation.ValueAnimator.AnimatorUpdateListener
+                public final void onAnimationUpdate(ValueAnimator valueAnimator) {
+                    this.f$0.lambda$setCaptionAbove$57(valueAnimator);
+                }
+            }).withEndAction(new Runnable() { // from class: org.telegram.ui.Components.ChatAttachAlert$$ExternalSyntheticLambda44
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.lambda$setCaptionAbove$58(z4, z3);
+                }
+            }).start();
+        } else {
+            this.topCommentContainer.setVisibility((z4 && z3) ? 0 : 8);
+            this.topCommentContainer.setAlpha((z4 && z3) ? 1.0f : 0.0f);
+            updatedTopCaptionHeight();
+            this.captionContainer.setAlpha((z4 || !z3) ? 0.0f : 1.0f);
+            this.captionContainer.setTranslationY((z4 || !z3) ? r13.getMeasuredHeight() : 0.0f);
+            this.captionContainer.setVisibility((z4 || !z3) ? 8 : 0);
+            this.moveCaptionButton.setAlpha((z4 || !z3) ? 0.0f : 1.0f);
+            this.moveCaptionButton.setVisibility((z4 || !z3) ? 8 : 0);
+        }
+        if (commentView != commentView2) {
+            commentView.hidePopup(true);
+            commentView2.setText(AnimatedEmojiSpan.cloneSpans(commentView.getText()));
+            commentView2.getEditText().setAllowTextEntitiesIntersection(commentView.getEditText().getAllowTextEntitiesIntersection());
+            if (commentView.getEditText().isFocused()) {
+                commentView2.getEditText().requestFocus();
+                commentView2.getEditText().setSelection(commentView.getEditText().getSelectionStart(), commentView.getEditText().getSelectionEnd());
+            }
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$setCaptionAbove$55(ValueAnimator valueAnimator) {
+        updatedTopCaptionHeight();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$setCaptionAbove$56(boolean z, boolean z2) {
+        if (!z || !z2) {
+            this.topCommentContainer.setVisibility(8);
+        }
+        updatedTopCaptionHeight();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$setCaptionAbove$57(ValueAnimator valueAnimator) {
+        FrameLayout frameLayout = this.moveCaptionButton;
+        if (frameLayout != null) {
+            frameLayout.setTranslationY((this.bottomPannelTranslation - this.commentTextView.getHeight()) + this.captionContainer.getTranslationY());
+            this.moveCaptionButton.setAlpha(this.captionContainer.getAlpha());
+        }
+        this.frameLayout2.invalidate();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$setCaptionAbove$58(boolean z, boolean z2) {
+        if (z || !z2) {
+            this.captionContainer.setVisibility(8);
+            FrameLayout frameLayout = this.moveCaptionButton;
+            if (frameLayout != null) {
+                frameLayout.setVisibility(8);
+            }
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public void updatedTopCaptionHeight() {
+        this.actionBarShadow.setTranslationY(this.currentPanTranslationY + (this.topCommentContainer.getMeasuredHeight() * this.topCommentContainer.getAlpha()));
+        updateSelectedPosition(0);
+        this.sizeNotifierFrameLayout.invalidate();
+        this.topCommentContainer.invalidate();
+        ChatAttachAlertPhotoLayout chatAttachAlertPhotoLayout = this.photoLayout;
+        if (chatAttachAlertPhotoLayout != null) {
+            chatAttachAlertPhotoLayout.checkCameraViewPosition();
+            RecyclerListView recyclerListView = this.photoLayout.gridView;
+            if (recyclerListView != null && recyclerListView.getFastScroll() != null) {
+                this.photoLayout.gridView.getFastScroll().topOffset = this.captionAbove ? (int) (this.topCommentContainer.getMeasuredHeight() * this.topCommentContainer.getAlpha()) : 0;
+                this.photoLayout.gridView.getFastScroll().invalidate();
+            }
+        }
+        updateCommentTextViewPosition();
+    }
+
+    private void toggleCaptionAbove() {
+        setCaptionAbove(!this.captionAbove);
+    }
+}

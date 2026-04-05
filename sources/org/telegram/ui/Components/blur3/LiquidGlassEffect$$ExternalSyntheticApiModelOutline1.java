@@ -1,0 +1,6 @@
+package org.telegram.ui.Components.blur3;
+
+/* JADX INFO: compiled from: R8$$SyntheticClass */
+/* JADX INFO: loaded from: classes6.dex */
+public abstract /* synthetic */ class LiquidGlassEffect$$ExternalSyntheticApiModelOutline1 {
+}

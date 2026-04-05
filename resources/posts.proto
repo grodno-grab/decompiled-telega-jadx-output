@@ -1,0 +1,14 @@
+syntax = "proto3";
+
+option java_package = "ru.dahl.messenger.wall.data.entity";
+option java_multiple_files = true;
+
+message Post {
+  int64 channel_id = 1;
+  int32 post_id = 2;
+  int32 date = 3;
+}
+
+message PostsList {
+  repeated Post post = 1;
+}

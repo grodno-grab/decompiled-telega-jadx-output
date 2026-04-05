@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/frame_layout"
+    android:layout_width="match_parent"
+    android:layout_height="216dp">
+    <ImageView
+        android:id="@+id/dahl_proxy_image"
+        android:background="#000"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginTop="4dp"
+        android:scaleType="centerCrop"
+        android:contentDescription="@string/ProxyDahl"/>
+</FrameLayout>

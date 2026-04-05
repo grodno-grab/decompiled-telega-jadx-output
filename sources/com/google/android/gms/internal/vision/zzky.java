@@ -1,0 +1,36 @@
+package com.google.android.gms.internal.vision;
+
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
+
+/* JADX INFO: compiled from: com.google.android.gms:play-services-vision-common@@19.1.3 */
+/* JADX INFO: loaded from: classes.dex */
+final class zzky {
+    private static final zzky zza = new zzky();
+    private final ConcurrentMap zzc = new ConcurrentHashMap();
+    private final zzlf zzb = new zzkb();
+
+    public static zzky zza() {
+        return zza;
+    }
+
+    public final zzlc zza(Class cls) {
+        zzjf.zza((Object) cls, "messageType");
+        zzlc zzlcVar = (zzlc) this.zzc.get(cls);
+        if (zzlcVar != null) {
+            return zzlcVar;
+        }
+        zzlc zzlcVarZza = this.zzb.zza(cls);
+        zzjf.zza((Object) cls, "messageType");
+        zzjf.zza((Object) zzlcVarZza, "schema");
+        zzlc zzlcVar2 = (zzlc) this.zzc.putIfAbsent(cls, zzlcVarZza);
+        return zzlcVar2 != null ? zzlcVar2 : zzlcVarZza;
+    }
+
+    public final zzlc zza(Object obj) {
+        return zza((Class) obj.getClass());
+    }
+
+    private zzky() {
+    }
+}

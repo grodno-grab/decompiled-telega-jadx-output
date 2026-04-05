@@ -1,0 +1,34 @@
+package com.google.android.gms.internal.mlkit_vision_label;
+
+import androidx.appcompat.app.WindowDecorActionBar$$ExternalSyntheticThrowCCEIfNotNull0;
+import com.google.firebase.encoders.FieldDescriptor;
+import com.google.firebase.encoders.ObjectEncoder;
+import ru.dahl.messenger.utils.Tracker;
+
+/* JADX INFO: compiled from: com.google.android.gms:play-services-mlkit-image-labeling@@16.0.8 */
+/* JADX INFO: loaded from: classes.dex */
+final class zzfp implements ObjectEncoder {
+    static final zzfp zza = new zzfp();
+    private static final FieldDescriptor zzb;
+    private static final FieldDescriptor zzc;
+
+    static {
+        FieldDescriptor.Builder builder = FieldDescriptor.builder(Tracker.InviteAnalyticsConstants.PARAM_TYPE);
+        zzci zzciVar = new zzci();
+        zzciVar.zza(1);
+        zzb = builder.withProperty(zzciVar.zzb()).build();
+        FieldDescriptor.Builder builder2 = FieldDescriptor.builder("dims");
+        zzci zzciVar2 = new zzci();
+        zzciVar2.zza(2);
+        zzc = builder2.withProperty(zzciVar2.zzb()).build();
+    }
+
+    private zzfp() {
+    }
+
+    @Override // com.google.firebase.encoders.ObjectEncoder
+    public final /* bridge */ /* synthetic */ void encode(Object obj, Object obj2) {
+        WindowDecorActionBar$$ExternalSyntheticThrowCCEIfNotNull0.m(obj);
+        throw null;
+    }
+}

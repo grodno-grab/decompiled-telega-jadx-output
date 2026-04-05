@@ -1,0 +1,23 @@
+package androidx.credentials.exceptions;
+
+import kotlin.jvm.internal.DefaultConstructorMarker;
+
+/* JADX INFO: compiled from: CreateCredentialUnsupportedException.kt */
+/* JADX INFO: loaded from: classes.dex */
+public final class CreateCredentialUnsupportedException extends CreateCredentialException {
+    public static final Companion Companion = new Companion(null);
+
+    /* JADX INFO: compiled from: CreateCredentialUnsupportedException.kt */
+    public static final class Companion {
+        public /* synthetic */ Companion(DefaultConstructorMarker defaultConstructorMarker) {
+            this();
+        }
+
+        private Companion() {
+        }
+    }
+
+    public CreateCredentialUnsupportedException(CharSequence charSequence) {
+        super("androidx.credentials.TYPE_CREATE_CREDENTIAL_UNSUPPORTED_EXCEPTION", charSequence);
+    }
+}

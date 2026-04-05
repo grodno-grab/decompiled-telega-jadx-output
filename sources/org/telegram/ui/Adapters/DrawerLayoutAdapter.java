@@ -1,0 +1,459 @@
+package org.telegram.ui.Adapters;
+
+import android.content.Context;
+import android.view.View;
+import android.view.ViewGroup;
+import androidx.annotation.Keep;
+import androidx.recyclerview.widget.RecyclerView;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.MediaDataController;
+import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.R;
+import org.telegram.messenger.UserConfig;
+import org.telegram.tgnet.TLRPC;
+import org.telegram.ui.ActionBar.DrawerLayoutContainer;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Cells.DividerCell;
+import org.telegram.ui.Cells.DrawerActionCell;
+import org.telegram.ui.Cells.DrawerAddCell;
+import org.telegram.ui.Cells.DrawerProfileCell;
+import org.telegram.ui.Cells.DrawerUserCell;
+import org.telegram.ui.Cells.EmptyCell;
+import org.telegram.ui.Components.RecyclerListView;
+import org.telegram.ui.Components.SideMenultItemAnimator;
+import ru.dahl.messenger.data.repository.ParentControlRepository;
+import ru.dahl.messenger.proxy.ProxyRepository;
+import ru.dahl.messenger.remoteconfig.FeatureManager;
+import ru.dahl.messenger.settings.DahlGeneralSettings;
+import ru.dahl.messenger.settings.model.NavDrawerSettings;
+
+/* JADX INFO: loaded from: classes3.dex */
+public class DrawerLayoutAdapter extends RecyclerListView.SelectionAdapter {
+    private boolean accountsShown;
+    private SideMenultItemAnimator itemAnimator;
+    private Context mContext;
+    private DrawerLayoutContainer mDrawerLayoutContainer;
+    private View.OnClickListener onPremiumDrawableClick;
+    public DrawerProfileCell profileCell;
+    private ArrayList items = new ArrayList(12);
+    private ArrayList accountNumbers = new ArrayList();
+
+    public DrawerLayoutAdapter(Context context, SideMenultItemAnimator sideMenultItemAnimator, DrawerLayoutContainer drawerLayoutContainer) {
+        this.mContext = context;
+        this.mDrawerLayoutContainer = drawerLayoutContainer;
+        this.itemAnimator = sideMenultItemAnimator;
+        this.accountsShown = UserConfig.getActivatedAccountsCount() > 1 && MessagesController.getGlobalMainSettings().getBoolean("accountsShown", true) && !ParentControlRepository.currentInstance().isChild();
+        Theme.createCommonDialogResources(context);
+        resetItems();
+    }
+
+    private int getAccountRowsCount() {
+        if (ParentControlRepository.currentInstance().isChild()) {
+            return Math.min(this.accountNumbers.size(), 1);
+        }
+        int size = this.accountNumbers.size();
+        return this.accountNumbers.size() < 4 ? size + 2 : size + 1;
+    }
+
+    @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+    public int getItemCount() {
+        int size = this.items.size() + 2;
+        return this.accountsShown ? size + getAccountRowsCount() : size;
+    }
+
+    public void setAccountsShown(boolean z, boolean z2) {
+        if (this.accountsShown == z || this.itemAnimator.isRunning()) {
+            return;
+        }
+        this.accountsShown = z;
+        DrawerProfileCell drawerProfileCell = this.profileCell;
+        if (drawerProfileCell != null) {
+            drawerProfileCell.setAccountsShown(z, z2);
+        }
+        MessagesController.getGlobalMainSettings().edit().putBoolean("accountsShown", this.accountsShown).commit();
+        if (z2) {
+            this.itemAnimator.setShouldClipChildren(false);
+            if (this.accountsShown) {
+                notifyItemRangeInserted(2, getAccountRowsCount());
+                return;
+            } else {
+                notifyItemRangeRemoved(2, getAccountRowsCount());
+                return;
+            }
+        }
+        notifyDataSetChanged();
+    }
+
+    public boolean isAccountsShown() {
+        return this.accountsShown;
+    }
+
+    public void setOnPremiumDrawableClick(View.OnClickListener onClickListener) {
+        this.onPremiumDrawableClick = onClickListener;
+    }
+
+    @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+    public void notifyDataSetChanged() {
+        resetItems();
+        super.notifyDataSetChanged();
+    }
+
+    @Override // org.telegram.ui.Components.RecyclerListView.SelectionAdapter
+    public boolean isEnabled(RecyclerView.ViewHolder viewHolder) {
+        int itemViewType = viewHolder.getItemViewType();
+        return itemViewType == 3 || itemViewType == 4 || itemViewType == 5 || itemViewType == 6;
+    }
+
+    @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+    public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup viewGroup, int i) {
+        View dividerCell;
+        if (i == 0) {
+            DrawerProfileCell drawerProfileCell = new DrawerProfileCell(this.mContext, this.mDrawerLayoutContainer) { // from class: org.telegram.ui.Adapters.DrawerLayoutAdapter.1
+                @Override // org.telegram.ui.Cells.DrawerProfileCell
+                protected void onPremiumClick() {
+                    View.OnClickListener onClickListener = DrawerLayoutAdapter.this.onPremiumDrawableClick;
+                    if (onClickListener != null) {
+                        onClickListener.onClick(this);
+                    }
+                }
+            };
+            this.profileCell = drawerProfileCell;
+            dividerCell = drawerProfileCell;
+        } else if (i == 2) {
+            dividerCell = new DividerCell(this.mContext);
+        } else if (i == 3) {
+            dividerCell = new DrawerActionCell(this.mContext);
+        } else if (i == 4) {
+            dividerCell = new DrawerUserCell(this.mContext);
+        } else if (i == 5) {
+            dividerCell = new DrawerAddCell(this.mContext);
+        } else {
+            dividerCell = new EmptyCell(this.mContext, AndroidUtilities.dp(8.0f));
+        }
+        dividerCell.setLayoutParams(new RecyclerView.LayoutParams(-1, -2));
+        return new RecyclerListView.Holder(dividerCell);
+    }
+
+    @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+    public void onBindViewHolder(RecyclerView.ViewHolder viewHolder, int i) {
+        int itemViewType = viewHolder.getItemViewType();
+        if (itemViewType == 0) {
+            ((DrawerProfileCell) viewHolder.itemView).setUser(MessagesController.getInstance(UserConfig.selectedAccount).getUser(Long.valueOf(UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId())), this.accountsShown);
+            return;
+        }
+        if (itemViewType != 3) {
+            if (itemViewType != 4) {
+                return;
+            }
+            ((DrawerUserCell) viewHolder.itemView).setAccount(((Integer) this.accountNumbers.get(i - 2)).intValue());
+        } else {
+            DrawerActionCell drawerActionCell = (DrawerActionCell) viewHolder.itemView;
+            int accountRowsCount = i - 2;
+            if (this.accountsShown) {
+                accountRowsCount -= getAccountRowsCount();
+            }
+            ((Item) this.items.get(accountRowsCount)).bind(drawerActionCell);
+            drawerActionCell.setPadding(0, 0, 0, 0);
+        }
+    }
+
+    @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+    public int getItemViewType(int i) {
+        if (i == 0) {
+            return 0;
+        }
+        if (i == 1) {
+            return 1;
+        }
+        int accountRowsCount = i - 2;
+        if (this.accountsShown) {
+            if (accountRowsCount < this.accountNumbers.size()) {
+                return 4;
+            }
+            if (this.accountNumbers.size() < 4) {
+                if (accountRowsCount == this.accountNumbers.size()) {
+                    return 5;
+                }
+                if (accountRowsCount == this.accountNumbers.size() + 1) {
+                    return 2;
+                }
+            } else if (accountRowsCount == this.accountNumbers.size()) {
+                return 2;
+            }
+            accountRowsCount -= getAccountRowsCount();
+        }
+        return (accountRowsCount < 0 || accountRowsCount >= this.items.size() || this.items.get(accountRowsCount) == null) ? 2 : 3;
+    }
+
+    public void swapElements(int i, int i2) {
+        int i3 = i - 2;
+        int i4 = i2 - 2;
+        if (i3 < 0 || i4 < 0 || i3 >= this.accountNumbers.size() || i4 >= this.accountNumbers.size()) {
+            return;
+        }
+        UserConfig userConfig = UserConfig.getInstance(((Integer) this.accountNumbers.get(i3)).intValue());
+        UserConfig userConfig2 = UserConfig.getInstance(((Integer) this.accountNumbers.get(i4)).intValue());
+        int i5 = userConfig.loginTime;
+        userConfig.loginTime = userConfig2.loginTime;
+        userConfig2.loginTime = i5;
+        userConfig.saveConfig(false);
+        userConfig2.saveConfig(false);
+        Collections.swap(this.accountNumbers, i3, i4);
+        notifyItemMoved(i, i2);
+    }
+
+    private void resetItems() {
+        int i;
+        int i2;
+        int i3;
+        int i4;
+        int i5;
+        int i6;
+        int i7;
+        int i8;
+        boolean z;
+        TLRPC.TL_attachMenuBots attachMenuBots;
+        this.accountNumbers.clear();
+        for (int i9 = 0; i9 < 4; i9++) {
+            if (UserConfig.getInstance(i9).isClientActivated()) {
+                this.accountNumbers.add(Integer.valueOf(i9));
+            }
+        }
+        Collections.sort(this.accountNumbers, new Comparator() { // from class: org.telegram.ui.Adapters.DrawerLayoutAdapter$$ExternalSyntheticLambda0
+            @Override // java.util.Comparator
+            public final int compare(Object obj, Object obj2) {
+                return DrawerLayoutAdapter.lambda$resetItems$0((Integer) obj, (Integer) obj2);
+            }
+        });
+        this.items.clear();
+        if (UserConfig.getInstance(UserConfig.selectedAccount).isClientActivated()) {
+            int eventType = Theme.getEventType();
+            if (eventType == 0) {
+                i = R.drawable.msg_groups_ny;
+                i2 = R.drawable.msg_contacts_ny;
+                i3 = R.drawable.msg_calls_ny;
+                i4 = R.drawable.msg_saved_ny;
+                i5 = R.drawable.msg_settings_ny;
+                i6 = R.drawable.msg_invite_ny;
+                i7 = R.drawable.msg_help_ny;
+            } else if (eventType == 1) {
+                i = R.drawable.msg_groups_14;
+                i2 = R.drawable.msg_contacts_14;
+                i3 = R.drawable.msg_calls_14;
+                i4 = R.drawable.msg_saved_14;
+                i5 = R.drawable.msg_settings_14;
+                i6 = R.drawable.msg_secret_ny;
+                i7 = R.drawable.msg_help;
+            } else if (eventType == 2) {
+                i = R.drawable.msg_groups_hw;
+                i2 = R.drawable.msg_contacts_hw;
+                i3 = R.drawable.msg_calls_hw;
+                i4 = R.drawable.msg_saved_hw;
+                i5 = R.drawable.msg_settings_hw;
+                i6 = R.drawable.msg_invite_hw;
+                i7 = R.drawable.msg_help_hw;
+            } else {
+                i = R.drawable.msg_groups;
+                i2 = R.drawable.msg_contacts;
+                i3 = R.drawable.msg_calls;
+                i4 = R.drawable.msg_saved;
+                i5 = R.drawable.msg_settings_old;
+                i6 = R.drawable.new_user_share_outline;
+                i7 = R.drawable.msg_help;
+            }
+            int i10 = R.drawable.settings_telega;
+            UserConfig userConfig = UserConfig.getInstance(UserConfig.selectedAccount);
+            NavDrawerSettings navigationDrawerItems = DahlGeneralSettings.getNavigationDrawerItems();
+            boolean zIsChild = ParentControlRepository.currentInstance().isChild();
+            if (navigationDrawerItems.getProxy()) {
+                i8 = i7;
+                this.items.add(new Item(98, LocaleController.getString(ProxyRepository.isProxyEnabled() ? R.string.TelegaDisableVPNFreeMode : R.string.TelegaEnableVPNFreeMode), R.drawable.ic_shield_keyhole));
+                this.items.add(null);
+            } else {
+                i8 = i7;
+            }
+            if (!zIsChild && navigationDrawerItems.getInviteFriends() && FeatureManager.currentInstance().isInviteInSideMenuEnabled()) {
+                this.items.add(new Item(7, LocaleController.getString(R.string.InviteToTelega), i6));
+                this.items.add(null);
+            }
+            if (!navigationDrawerItems.getProfile() || zIsChild) {
+                z = false;
+            } else {
+                this.items.add(new Item(16, LocaleController.getString(R.string.MyProfile), R.drawable.left_status_profile));
+                z = true;
+            }
+            if (navigationDrawerItems.getChangeStatus() && !zIsChild && userConfig != null && userConfig.isPremium()) {
+                if (userConfig.getEmojiStatus() != null) {
+                    this.items.add(new Item(15, LocaleController.getString(R.string.ChangeEmojiStatus), R.drawable.msg_status_edit));
+                } else {
+                    this.items.add(new Item(15, LocaleController.getString(R.string.SetEmojiStatus), R.drawable.msg_status_set));
+                }
+                z = true;
+            }
+            ApplicationLoader applicationLoader = ApplicationLoader.applicationLoaderInstance;
+            if (applicationLoader != null && applicationLoader.extendDrawer(this.items)) {
+                z = true;
+            }
+            if (navigationDrawerItems.getWallet() && !zIsChild && (attachMenuBots = MediaDataController.getInstance(UserConfig.selectedAccount).getAttachMenuBots()) != null && attachMenuBots.bots != null) {
+                boolean z2 = z;
+                for (int i11 = 0; i11 < attachMenuBots.bots.size(); i11++) {
+                    TLRPC.TL_attachMenuBot tL_attachMenuBot = (TLRPC.TL_attachMenuBot) attachMenuBots.bots.get(i11);
+                    if (tL_attachMenuBot.show_in_side_menu) {
+                        this.items.add(new Item(tL_attachMenuBot));
+                        z2 = true;
+                    }
+                }
+                z = z2;
+            }
+            if (z) {
+                this.items.add(null);
+            }
+            if (navigationDrawerItems.getNewGroup() && !zIsChild) {
+                this.items.add(new Item(2, LocaleController.getString(R.string.NewGroup), i));
+            }
+            if (navigationDrawerItems.getContacts() || zIsChild) {
+                this.items.add(new Item(6, LocaleController.getString(R.string.Contacts), i2));
+            }
+            if (navigationDrawerItems.getCalls() || zIsChild) {
+                this.items.add(new Item(10, LocaleController.getString(R.string.Calls), i3));
+            }
+            if (navigationDrawerItems.getSavedMessages() || zIsChild) {
+                this.items.add(new Item(11, LocaleController.getString(R.string.SavedMessages), i4));
+            }
+            if (navigationDrawerItems.getWall() && !zIsChild) {
+                this.items.add(new Item(95, LocaleController.getString(R.string.Wall), R.drawable.home_outline_24));
+            }
+            if (navigationDrawerItems.isParentalControlEnabled()) {
+                this.items.add(new Item(94, LocaleController.getString(R.string.ParentControl), R.drawable.heart_lock));
+            }
+            if (!zIsChild) {
+                this.items.add(new Item(99, LocaleController.getString(R.string.SettingsDahl), i10));
+            }
+            if (!zIsChild) {
+                this.items.add(new Item(8, LocaleController.getString(R.string.Settings), i5));
+            }
+            if (!zIsChild) {
+                this.items.add(null);
+            }
+            if (zIsChild || !navigationDrawerItems.getTelegramFeatures()) {
+                return;
+            }
+            this.items.add(new Item(13, LocaleController.getString(R.string.TelegramFeatures), i8));
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public static /* synthetic */ int lambda$resetItems$0(Integer num, Integer num2) {
+        long j = UserConfig.getInstance(num.intValue()).loginTime;
+        long j2 = UserConfig.getInstance(num2.intValue()).loginTime;
+        if (j > j2) {
+            return 1;
+        }
+        return j < j2 ? -1 : 0;
+    }
+
+    public boolean click(View view, int i) {
+        Item item;
+        View.OnClickListener onClickListener;
+        int accountRowsCount = i - 2;
+        if (this.accountsShown) {
+            accountRowsCount -= getAccountRowsCount();
+        }
+        if (accountRowsCount < 0 || accountRowsCount >= this.items.size() || (item = (Item) this.items.get(accountRowsCount)) == null || (onClickListener = item.listener) == null) {
+            return false;
+        }
+        onClickListener.onClick(view);
+        return true;
+    }
+
+    public int getId(int i) {
+        Item item;
+        int accountRowsCount = i - 2;
+        if (this.accountsShown) {
+            accountRowsCount -= getAccountRowsCount();
+        }
+        if (accountRowsCount < 0 || accountRowsCount >= this.items.size() || (item = (Item) this.items.get(accountRowsCount)) == null) {
+            return -1;
+        }
+        return item.id;
+    }
+
+    public int getFirstAccountPosition() {
+        return !this.accountsShown ? -1 : 2;
+    }
+
+    public int getLastAccountPosition() {
+        if (this.accountsShown) {
+            return this.accountNumbers.size() + 1;
+        }
+        return -1;
+    }
+
+    public TLRPC.TL_attachMenuBot getAttachMenuBot(int i) {
+        Item item;
+        int accountRowsCount = i - 2;
+        if (this.accountsShown) {
+            accountRowsCount -= getAccountRowsCount();
+        }
+        if (accountRowsCount < 0 || accountRowsCount >= this.items.size() || (item = (Item) this.items.get(accountRowsCount)) == null) {
+            return null;
+        }
+        return item.bot;
+    }
+
+    public boolean hasItem(int i) {
+        for (Item item : this.items) {
+            if (item != null && item.id == i) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static class Item {
+        TLRPC.TL_attachMenuBot bot;
+        public boolean error;
+        public int icon;
+        public int id;
+        View.OnClickListener listener;
+        public CharSequence text;
+
+        public Item(int i, CharSequence charSequence, int i2) {
+            this.icon = i2;
+            this.id = i;
+            this.text = charSequence;
+        }
+
+        public Item(TLRPC.TL_attachMenuBot tL_attachMenuBot) {
+            this.bot = tL_attachMenuBot;
+            this.id = (int) ((tL_attachMenuBot.bot_id >> 16) + 100);
+        }
+
+        public void bind(DrawerActionCell drawerActionCell) {
+            TLRPC.TL_attachMenuBot tL_attachMenuBot = this.bot;
+            if (tL_attachMenuBot != null) {
+                drawerActionCell.setBot(tL_attachMenuBot);
+            } else {
+                drawerActionCell.setTextAndIcon(this.id, this.text, this.icon);
+            }
+            drawerActionCell.setError(this.error);
+        }
+
+        @Keep
+        public Item onClick(View.OnClickListener onClickListener) {
+            this.listener = onClickListener;
+            return this;
+        }
+
+        @Keep
+        public Item withError() {
+            this.error = true;
+            return this;
+        }
+    }
+}

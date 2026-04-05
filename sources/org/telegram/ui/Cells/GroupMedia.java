@@ -1,0 +1,806 @@
+package org.telegram.ui.Cells;
+
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.text.TextUtils;
+import android.view.MotionEvent;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Iterator;
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.DownloadController;
+import org.telegram.messenger.FileLoader;
+import org.telegram.messenger.ImageLocation;
+import org.telegram.messenger.ImageReceiver;
+import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.MessageObject;
+import org.telegram.messenger.SendMessagesHelper;
+import org.telegram.messenger.SharedConfig;
+import org.telegram.messenger.Utilities;
+import org.telegram.tgnet.TLObject;
+import org.telegram.tgnet.TLRPC;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Cells.ChatMessageCell;
+import org.telegram.ui.Components.AnimatedFloat;
+import org.telegram.ui.Components.ButtonBounce;
+import org.telegram.ui.Components.CubicBezierInterpolator;
+import org.telegram.ui.Components.LoadingDrawable;
+import org.telegram.ui.Components.RadialProgress2;
+import org.telegram.ui.Components.Text;
+import org.telegram.ui.Components.spoilers.SpoilerEffect2;
+import org.telegram.ui.Stars.StarsIntroActivity;
+
+/* JADX INFO: loaded from: classes6.dex */
+public class GroupMedia {
+    private final AnimatedFloat animatedHidden;
+    public boolean attached;
+    private Bitmap blurBitmap;
+    private int blurBitmapHeight;
+    private int blurBitmapMessageId;
+    private Paint blurBitmapPaint;
+    private int blurBitmapState;
+    private int blurBitmapWidth;
+    private final ButtonBounce bounce;
+    private Text buttonText;
+    private long buttonTextPrice;
+    public final ChatMessageCell cell;
+    public int height;
+    public boolean hidden;
+    private GroupedMessages layout;
+    private LoadingDrawable loadingDrawable;
+    public int maxWidth;
+    private int overrideWidth;
+    private boolean pressButton;
+    private MediaHolder pressHolder;
+    private Text priceText;
+    private long priceTextPrice;
+    SpoilerEffect2 spoilerEffect;
+    public int width;
+    public int x;
+    public int y;
+    public final ArrayList holders = new ArrayList();
+    private Path clipPath = new Path();
+    private Path clipPath2 = new Path();
+    private RectF clipRect = new RectF();
+
+    public GroupMedia(ChatMessageCell chatMessageCell) {
+        this.cell = chatMessageCell;
+        this.spoilerEffect = SpoilerEffect2.getInstance(chatMessageCell);
+        this.animatedHidden = new AnimatedFloat(chatMessageCell, 0L, 350L, CubicBezierInterpolator.EASE_OUT_QUINT);
+        this.bounce = new ButtonBounce(chatMessageCell);
+    }
+
+    public void setOverrideWidth(int i) {
+        this.overrideWidth = i;
+    }
+
+    public void setMessageObject(MessageObject messageObject, boolean z, boolean z2) {
+        TLRPC.Message message;
+        if (messageObject == null || (message = messageObject.messageOwner) == null) {
+            return;
+        }
+        TLRPC.MessageMedia messageMedia = message.media;
+        if (messageMedia instanceof TLRPC.TL_messageMediaPaidMedia) {
+            TLRPC.TL_messageMediaPaidMedia tL_messageMediaPaidMedia = (TLRPC.TL_messageMediaPaidMedia) messageMedia;
+            if (this.layout == null) {
+                this.layout = new GroupedMessages();
+            }
+            this.layout.medias.clear();
+            this.layout.medias.addAll(tL_messageMediaPaidMedia.extended_media);
+            this.layout.calculate();
+            int i = this.overrideWidth;
+            if (i > 0) {
+                this.maxWidth = i;
+            } else {
+                if (AndroidUtilities.isTablet()) {
+                    this.maxWidth = AndroidUtilities.getMinTabletSide() - AndroidUtilities.dp(122.0f);
+                } else {
+                    this.maxWidth = Math.min(this.cell.getParentWidth(), AndroidUtilities.displaySize.y) - AndroidUtilities.dp((this.cell.checkNeedDrawShareButton(messageObject) ? 10 : 0) + 64);
+                }
+                if (this.cell.needDrawAvatar()) {
+                    this.maxWidth -= AndroidUtilities.dp(52.0f);
+                }
+            }
+            int i2 = 0;
+            while (true) {
+                if (i2 >= tL_messageMediaPaidMedia.extended_media.size()) {
+                    break;
+                }
+                TLRPC.MessageExtendedMedia messageExtendedMedia = tL_messageMediaPaidMedia.extended_media.get(i2);
+                MediaHolder mediaHolder = i2 >= this.holders.size() ? null : (MediaHolder) this.holders.get(i2);
+                if (mediaHolder == null) {
+                    MediaHolder mediaHolder2 = new MediaHolder(this.cell, messageObject, messageExtendedMedia, tL_messageMediaPaidMedia.extended_media.size() != 1, (int) ((r5.pw / 1000.0f) * this.maxWidth), (int) (this.layout.getPosition(messageExtendedMedia).ph * this.layout.maxSizeHeight));
+                    String str = messageExtendedMedia.attachPath;
+                    if (str != null) {
+                        mediaHolder2.attachPath = str;
+                    } else if (tL_messageMediaPaidMedia.extended_media.size() == 1) {
+                        TLRPC.Message message2 = messageObject.messageOwner;
+                        mediaHolder2.attachPath = message2 != null ? message2.attachPath : null;
+                    }
+                    if (!TextUtils.isEmpty(mediaHolder2.attachPath)) {
+                        DownloadController.getInstance(this.cell.currentAccount).addLoadingFileObserver(mediaHolder2.attachPath, messageObject, mediaHolder2);
+                        if (messageObject.isSending()) {
+                            mediaHolder2.radialProgress.setProgress(messageExtendedMedia.uploadProgress, false);
+                        }
+                    }
+                    if (this.cell.isCellAttachedToWindow()) {
+                        mediaHolder2.attach();
+                    }
+                    this.holders.add(mediaHolder2);
+                } else {
+                    mediaHolder.updateMedia(messageExtendedMedia, messageObject);
+                }
+                i2++;
+            }
+            int size = tL_messageMediaPaidMedia.extended_media.size();
+            while (size < this.holders.size()) {
+                MediaHolder mediaHolder3 = size >= this.holders.size() ? null : (MediaHolder) this.holders.get(size);
+                if (mediaHolder3 != null) {
+                    mediaHolder3.detach();
+                    this.holders.remove(size);
+                    size--;
+                }
+                size++;
+            }
+            updateHolders(messageObject);
+            GroupedMessages groupedMessages = this.layout;
+            this.width = (int) ((groupedMessages.width / 1000.0f) * this.maxWidth);
+            this.height = (int) (groupedMessages.height * groupedMessages.maxSizeHeight);
+            if (this.hidden) {
+                long j = tL_messageMediaPaidMedia.stars_amount;
+                this.buttonTextPrice = j;
+                Text text = new Text(StarsIntroActivity.replaceStarsWithPlain(LocaleController.formatPluralStringComma("UnlockPaidContent", (int) j), 0.7f), 14.0f, AndroidUtilities.bold());
+                this.buttonText = text;
+                if (text.getCurrentWidth() > this.width - AndroidUtilities.dp(30.0f)) {
+                    long j2 = tL_messageMediaPaidMedia.stars_amount;
+                    this.buttonTextPrice = j2;
+                    this.buttonText = new Text(StarsIntroActivity.replaceStarsWithPlain(LocaleController.formatPluralStringComma("UnlockPaidContentShort", (int) j2), 0.7f), 14.0f, AndroidUtilities.bold());
+                }
+            }
+            if (this.priceText == null || this.priceTextPrice != tL_messageMediaPaidMedia.stars_amount) {
+                long j3 = tL_messageMediaPaidMedia.stars_amount;
+                this.priceTextPrice = j3;
+                this.priceText = new Text(StarsIntroActivity.replaceStars(LocaleController.formatPluralStringComma("PaidMediaPrice", (int) j3), 0.9f), 12.0f, AndroidUtilities.bold());
+            }
+        }
+    }
+
+    /* JADX WARN: Removed duplicated region for block: B:21:0x003a  */
+    /*
+        Code decompiled incorrectly, please refer to instructions dump.
+        To view partially-correct add '--show-bad-code' argument
+    */
+    public void updateHolders(org.telegram.messenger.MessageObject r22) {
+        /*
+            Method dump skipped, instruction units count: 578
+            To view this dump add '--comments-level debug' option
+        */
+        throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.Cells.GroupMedia.updateHolders(org.telegram.messenger.MessageObject):void");
+    }
+
+    public boolean onTouchEvent(MotionEvent motionEvent) {
+        float x = motionEvent.getX();
+        float y = motionEvent.getY();
+        if (motionEvent.getAction() == 0) {
+            MediaHolder holderAt = getHolderAt(x, y);
+            this.pressHolder = holderAt;
+            this.pressButton = (holderAt == null || holderAt.radialProgress.getIcon() == 4 || !this.pressHolder.radialProgress.getProgressRect().contains(x, y)) ? false : true;
+        } else if (motionEvent.getAction() == 1 || motionEvent.getAction() == 3) {
+            MediaHolder holderAt2 = getHolderAt(x, y);
+            boolean z = (holderAt2 == null || holderAt2.radialProgress.getIcon() == 4 || !holderAt2.radialProgress.getProgressRect().contains(x, y)) ? false : true;
+            MediaHolder mediaHolder = this.pressHolder;
+            if (mediaHolder != null && mediaHolder == holderAt2 && this.cell.getDelegate() != null && motionEvent.getAction() == 1) {
+                MessageObject messageObject = this.cell.getMessageObject();
+                if (this.pressButton && z && holderAt2.radialProgress.getIcon() == 3 && messageObject != null) {
+                    if (messageObject.isSending()) {
+                        SendMessagesHelper.getInstance(messageObject.currentAccount).cancelSendingMessage(messageObject);
+                    }
+                } else {
+                    ChatMessageCell.ChatMessageCellDelegate delegate = this.cell.getDelegate();
+                    ChatMessageCell chatMessageCell = this.cell;
+                    MediaHolder mediaHolder2 = this.pressHolder;
+                    delegate.didPressGroupImage(chatMessageCell, mediaHolder2.imageReceiver, mediaHolder2.media, motionEvent.getX(), motionEvent.getY());
+                }
+            }
+            this.pressButton = false;
+            this.pressHolder = null;
+        }
+        this.bounce.setPressed(this.pressHolder != null);
+        return this.pressHolder != null;
+    }
+
+    public MediaHolder getHolderAt(float f, float f2) {
+        for (int i = 0; i < this.holders.size(); i++) {
+            if (((MediaHolder) this.holders.get(i)).imageReceiver.isInsideImage(f, f2)) {
+                return (MediaHolder) this.holders.get(i);
+            }
+        }
+        return null;
+    }
+
+    public ImageReceiver getPhotoImage(int i) {
+        GroupedMessages groupedMessages = this.layout;
+        if (groupedMessages != null && i >= 0 && i < groupedMessages.medias.size()) {
+            TLRPC.MessageExtendedMedia messageExtendedMedia = (TLRPC.MessageExtendedMedia) this.layout.medias.get(i);
+            for (int i2 = 0; i2 < this.holders.size(); i2++) {
+                if (((MediaHolder) this.holders.get(i2)).media == messageExtendedMedia) {
+                    return ((MediaHolder) this.holders.get(i2)).imageReceiver;
+                }
+            }
+        }
+        return null;
+    }
+
+    public boolean allVisible() {
+        Iterator it = this.holders.iterator();
+        while (it.hasNext()) {
+            if (!((MediaHolder) it.next()).imageReceiver.getVisible()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public void draw(Canvas canvas) {
+        if (this.layout == null) {
+            return;
+        }
+        float f = this.animatedHidden.set(this.hidden);
+        drawImages(canvas, true);
+        if (this.buttonText != null && f > 0.0f) {
+            float scale = this.bounce.getScale(0.05f);
+            float fDp = AndroidUtilities.dp(28.0f) + this.buttonText.getCurrentWidth();
+            float fDp2 = AndroidUtilities.dp(32.0f);
+            RectF rectF = this.clipRect;
+            float f2 = this.x;
+            float f3 = this.width;
+            float f4 = this.y;
+            float f5 = this.height;
+            rectF.set(((f3 - fDp) / 2.0f) + f2, ((f5 - fDp2) / 2.0f) + f4, f2 + ((f3 + fDp) / 2.0f), f4 + ((f5 + fDp2) / 2.0f));
+            this.clipPath.rewind();
+            float f6 = fDp2 / 2.0f;
+            this.clipPath.addRoundRect(this.clipRect, f6, f6, Path.Direction.CW);
+            canvas.save();
+            canvas.scale(scale, scale, this.x + (this.width / 2.0f), this.y + (this.height / 2.0f));
+            canvas.save();
+            canvas.clipPath(this.clipPath);
+            drawBlurred(canvas, f);
+            canvas.drawColor(Theme.multAlpha(1342177280, f));
+            this.buttonText.draw(canvas, ((this.x + (this.width / 2.0f)) - (fDp / 2.0f)) + AndroidUtilities.dp(14.0f), (this.height / 2.0f) + this.y, -1, f);
+            canvas.restore();
+            if (isLoading()) {
+                LoadingDrawable loadingDrawable = this.loadingDrawable;
+                if (loadingDrawable == null) {
+                    LoadingDrawable loadingDrawable2 = new LoadingDrawable();
+                    this.loadingDrawable = loadingDrawable2;
+                    loadingDrawable2.setCallback(this.cell);
+                    this.loadingDrawable.setColors(Theme.multAlpha(-1, 0.1f), Theme.multAlpha(-1, 0.3f), Theme.multAlpha(-1, 0.35f), Theme.multAlpha(-1, 0.8f));
+                    this.loadingDrawable.setAppearByGradient(true);
+                    this.loadingDrawable.strokePaint.setStrokeWidth(AndroidUtilities.dpf2(1.25f));
+                } else if (loadingDrawable.isDisappeared() || this.loadingDrawable.isDisappearing()) {
+                    this.loadingDrawable.reset();
+                    this.loadingDrawable.resetDisappear();
+                }
+            } else {
+                LoadingDrawable loadingDrawable3 = this.loadingDrawable;
+                if (loadingDrawable3 != null && !loadingDrawable3.isDisappearing() && !this.loadingDrawable.isDisappeared()) {
+                    this.loadingDrawable.disappear();
+                }
+            }
+            LoadingDrawable loadingDrawable4 = this.loadingDrawable;
+            if (loadingDrawable4 != null) {
+                loadingDrawable4.setBounds(this.clipRect);
+                this.loadingDrawable.setRadiiDp(f6);
+                this.loadingDrawable.setAlpha((int) (255.0f * f));
+                this.loadingDrawable.draw(canvas);
+            }
+            canvas.restore();
+        }
+        if (this.priceText == null || f >= 1.0f || !allVisible()) {
+            return;
+        }
+        float timeAlpha = (1.0f - f) * this.cell.getTimeAlpha();
+        float fDp3 = AndroidUtilities.dp(11.32f) + this.priceText.getCurrentWidth();
+        float fDp4 = AndroidUtilities.dp(17.0f);
+        float fDp5 = AndroidUtilities.dp(5.0f);
+        RectF rectF2 = this.clipRect;
+        float f7 = this.x + this.width;
+        float f8 = this.y + fDp5;
+        rectF2.set((f7 - fDp3) - fDp5, f8, f7 - fDp5, f8 + fDp4);
+        this.clipPath.rewind();
+        float f9 = fDp4 / 2.0f;
+        this.clipPath.addRoundRect(this.clipRect, f9, f9, Path.Direction.CW);
+        canvas.save();
+        canvas.clipPath(this.clipPath);
+        canvas.drawColor(Theme.multAlpha(TLObject.FLAG_30, timeAlpha));
+        this.priceText.draw(canvas, (((this.x + this.width) - fDp3) - fDp5) + AndroidUtilities.dp(5.66f), this.y + fDp5 + f9, -1, timeAlpha);
+        canvas.restore();
+    }
+
+    public boolean isLoading() {
+        return this.cell.getDelegate() != null && this.cell.getDelegate().isProgressLoading(this.cell, 5);
+    }
+
+    public void drawBlurRect(Canvas canvas, RectF rectF, float f, float f2) {
+        canvas.save();
+        this.clipPath.rewind();
+        this.clipPath.addRoundRect(rectF, f, f, Path.Direction.CW);
+        canvas.clipPath(this.clipPath);
+        canvas.drawColor(TLObject.FLAG_30);
+        canvas.restore();
+    }
+
+    public void checkBlurBitmap() {
+        int id = this.cell.getMessageObject() != null ? this.cell.getMessageObject().getId() : 0;
+        int i = this.width;
+        int i2 = this.height;
+        int iMax = (int) Math.max(1.0f, i > i2 ? 100.0f : (i / i2) * 100.0f);
+        int i3 = this.height;
+        int i4 = this.width;
+        int iMax2 = (int) Math.max(1.0f, i3 <= i4 ? 100.0f * (i3 / i4) : 100.0f);
+        int i5 = 0;
+        for (int i6 = 0; i6 < this.holders.size(); i6++) {
+            MediaHolder mediaHolder = (MediaHolder) this.holders.get(i6);
+            if (mediaHolder.imageReceiver.hasImageSet() && mediaHolder.imageReceiver.getBitmap() != null) {
+                i5 |= 1 << i6;
+            }
+        }
+        Bitmap bitmap = this.blurBitmap;
+        if (bitmap != null && this.blurBitmapMessageId == id && this.blurBitmapState == i5 && this.blurBitmapWidth == iMax && this.blurBitmapHeight == iMax2) {
+            return;
+        }
+        this.blurBitmapState = i5;
+        this.blurBitmapMessageId = id;
+        this.blurBitmapWidth = iMax;
+        this.blurBitmapHeight = iMax2;
+        if (bitmap != null) {
+            bitmap.recycle();
+        }
+        this.blurBitmap = Bitmap.createBitmap(iMax, iMax2, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(this.blurBitmap);
+        float f = iMax / this.width;
+        canvas.scale(f, f);
+        for (int i7 = 0; i7 < this.holders.size(); i7++) {
+            MediaHolder mediaHolder2 = (MediaHolder) this.holders.get(i7);
+            mediaHolder2.imageReceiver.setImageCoords(mediaHolder2.l, mediaHolder2.t, mediaHolder2.r - r4, mediaHolder2.b - r6);
+            mediaHolder2.imageReceiver.draw(canvas);
+        }
+        Utilities.stackBlurBitmap(this.blurBitmap, 12);
+        if (this.blurBitmapPaint == null) {
+            this.blurBitmapPaint = new Paint(3);
+            ColorMatrix colorMatrix = new ColorMatrix();
+            colorMatrix.setSaturation(1.5f);
+            this.blurBitmapPaint.setColorFilter(new ColorMatrixColorFilter(colorMatrix));
+        }
+    }
+
+    public void drawBlurred(Canvas canvas, float f) {
+        if (this.layout == null) {
+            return;
+        }
+        checkBlurBitmap();
+        if (this.blurBitmap != null) {
+            canvas.save();
+            canvas.translate(this.x, this.y);
+            canvas.scale(this.width / this.blurBitmap.getWidth(), this.width / this.blurBitmap.getWidth());
+            this.blurBitmapPaint.setAlpha((int) (f * 255.0f));
+            canvas.drawBitmap(this.blurBitmap, 0.0f, 0.0f, this.blurBitmapPaint);
+            canvas.restore();
+        }
+    }
+
+    /* JADX WARN: Removed duplicated region for block: B:41:0x0256  */
+    /* JADX WARN: Type inference fix 'apply assigned field type' failed
+    java.lang.UnsupportedOperationException: ArgType.getObject(), call class: class jadx.core.dex.instructions.args.ArgType$PrimitiveArg
+    	at jadx.core.dex.instructions.args.ArgType.getObject(ArgType.java:593)
+    	at jadx.core.dex.attributes.nodes.ClassTypeVarsAttr.getTypeVarsMapFor(ClassTypeVarsAttr.java:35)
+    	at jadx.core.dex.nodes.utils.TypeUtils.replaceClassGenerics(TypeUtils.java:177)
+    	at jadx.core.dex.visitors.typeinference.FixTypesVisitor.insertExplicitUseCast(FixTypesVisitor.java:397)
+    	at jadx.core.dex.visitors.typeinference.FixTypesVisitor.tryFieldTypeWithNewCasts(FixTypesVisitor.java:359)
+    	at jadx.core.dex.visitors.typeinference.FixTypesVisitor.applyFieldType(FixTypesVisitor.java:309)
+    	at jadx.core.dex.visitors.typeinference.FixTypesVisitor.visit(FixTypesVisitor.java:94)
+     */
+    /*
+        Code decompiled incorrectly, please refer to instructions dump.
+        To view partially-correct add '--show-bad-code' argument
+    */
+    public void drawImages(android.graphics.Canvas r18, boolean r19) {
+        /*
+            Method dump skipped, instruction units count: 686
+            To view this dump add '--comments-level debug' option
+        */
+        throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.Cells.GroupMedia.drawImages(android.graphics.Canvas, boolean):void");
+    }
+
+    public static class MediaHolder implements DownloadController.FileDownloadProgressListener {
+        private final int TAG;
+        public boolean album;
+        public String attachPath;
+        public boolean attached;
+        public boolean autoplay;
+        public int b;
+        public final ChatMessageCell cell;
+        private int duration;
+        private Text durationText;
+        private int durationValue;
+        public String filename;
+        private final int h;
+        public boolean hidden;
+        public int icon;
+        public final ImageReceiver imageReceiver;
+        public int l;
+        public TLRPC.MessageExtendedMedia media;
+        public int r;
+        public final RadialProgress2 radialProgress;
+        public int t;
+        public boolean video;
+        private final int w;
+        public final float[] radii = new float[8];
+        public final RectF clipRect = new RectF();
+        public final Path clipPath = new Path();
+
+        @Override // org.telegram.messenger.DownloadController.FileDownloadProgressListener
+        public void onFailedDownload(String str, boolean z) {
+        }
+
+        @Override // org.telegram.messenger.DownloadController.FileDownloadProgressListener
+        public void onSuccessDownload(String str) {
+        }
+
+        public void setIcon(int i) {
+            if (i != this.icon) {
+                RadialProgress2 radialProgress2 = this.radialProgress;
+                this.icon = i;
+                radialProgress2.setIcon(i, true, true);
+            }
+        }
+
+        public void setTime(int i) {
+            int iMax;
+            if (this.video || this.durationValue == (iMax = Math.max(0, this.duration - i))) {
+                return;
+            }
+            this.durationValue = iMax;
+            this.durationText = new Text(AndroidUtilities.formatLongDuration(iMax), 12.0f);
+        }
+
+        public MediaHolder(ChatMessageCell chatMessageCell, MessageObject messageObject, TLRPC.MessageExtendedMedia messageExtendedMedia, boolean z, int i, int i2) {
+            this.icon = 4;
+            this.duration = 0;
+            this.durationValue = 0;
+            this.cell = chatMessageCell;
+            this.album = z;
+            this.video = false;
+            if (messageExtendedMedia instanceof TLRPC.TL_messageExtendedMedia) {
+                TLRPC.MessageMedia messageMedia = ((TLRPC.TL_messageExtendedMedia) messageExtendedMedia).media;
+                this.video = (messageMedia instanceof TLRPC.TL_messageMediaDocument) && MessageObject.isVideoDocument(messageMedia.document);
+                this.duration = (int) Math.max(1L, Math.round(MessageObject.getDocumentDuration(messageMedia.document)));
+            } else if (messageExtendedMedia instanceof TLRPC.TL_messageExtendedMediaPreview) {
+                TLRPC.TL_messageExtendedMediaPreview tL_messageExtendedMediaPreview = (TLRPC.TL_messageExtendedMediaPreview) messageExtendedMedia;
+                this.video = (4 & tL_messageExtendedMediaPreview.flags) != 0;
+                this.duration = tL_messageExtendedMediaPreview.video_duration;
+            }
+            if (this.video) {
+                int i3 = this.duration;
+                this.durationValue = i3;
+                this.durationText = new Text(AndroidUtilities.formatLongDuration(i3), 12.0f);
+            }
+            ImageReceiver imageReceiver = new ImageReceiver(chatMessageCell);
+            this.imageReceiver = imageReceiver;
+            imageReceiver.setColorFilter(null);
+            this.w = i;
+            this.h = i2;
+            this.TAG = DownloadController.getInstance(chatMessageCell.currentAccount).generateObserverTag();
+            updateMedia(messageExtendedMedia, messageObject);
+            RadialProgress2 radialProgress2 = new RadialProgress2(chatMessageCell, chatMessageCell.getResourcesProvider());
+            this.radialProgress = radialProgress2;
+            int defaultIcon = getDefaultIcon();
+            this.icon = defaultIcon;
+            radialProgress2.setIcon(defaultIcon, false, false);
+        }
+
+        public void updateMedia(TLRPC.MessageExtendedMedia messageExtendedMedia, MessageObject messageObject) {
+            TLRPC.Document document;
+            if (this.media == messageExtendedMedia) {
+                return;
+            }
+            this.media = messageExtendedMedia;
+            this.autoplay = false;
+            String str = this.w + "_" + this.h;
+            if (messageExtendedMedia instanceof TLRPC.TL_messageExtendedMediaPreview) {
+                this.hidden = true;
+                this.filename = null;
+                this.imageReceiver.setImage(ImageLocation.getForObject(((TLRPC.TL_messageExtendedMediaPreview) messageExtendedMedia).thumb, messageObject.messageOwner), str + "_b2", null, null, messageObject, 0);
+                ColorMatrix colorMatrix = new ColorMatrix();
+                colorMatrix.setSaturation(1.4f);
+                AndroidUtilities.adjustBrightnessColorMatrix(colorMatrix, -0.1f);
+                this.imageReceiver.setColorFilter(new ColorMatrixColorFilter(colorMatrix));
+                return;
+            }
+            if (messageExtendedMedia instanceof TLRPC.TL_messageExtendedMedia) {
+                boolean z = messageObject.isRepostPreview;
+                this.hidden = z;
+                if (z) {
+                    str = str + "_b3";
+                }
+                String str2 = str;
+                this.imageReceiver.setColorFilter(null);
+                TLRPC.MessageMedia messageMedia = ((TLRPC.TL_messageExtendedMedia) messageExtendedMedia).media;
+                this.filename = MessageObject.getFileName(messageMedia);
+                if (messageMedia instanceof TLRPC.TL_messageMediaPhoto) {
+                    TLRPC.TL_messageMediaPhoto tL_messageMediaPhoto = (TLRPC.TL_messageMediaPhoto) messageMedia;
+                    TLRPC.PhotoSize closestPhotoSizeWithSize = FileLoader.getClosestPhotoSizeWithSize(tL_messageMediaPhoto.photo.sizes, AndroidUtilities.getPhotoSize(), true, null, true);
+                    this.imageReceiver.setImage(ImageLocation.getForPhoto(closestPhotoSizeWithSize, tL_messageMediaPhoto.photo), str2, ImageLocation.getForPhoto(FileLoader.getClosestPhotoSizeWithSize(tL_messageMediaPhoto.photo.sizes, Math.min(this.w, this.h) / 100, false, closestPhotoSizeWithSize, false), tL_messageMediaPhoto.photo), str2, 0L, null, messageObject, 0);
+                    return;
+                }
+                if (messageMedia instanceof TLRPC.TL_messageMediaDocument) {
+                    TLRPC.TL_messageMediaDocument tL_messageMediaDocument = (TLRPC.TL_messageMediaDocument) messageMedia;
+                    this.autoplay = !this.hidden && !this.album && this.video && SharedConfig.isAutoplayVideo();
+                    if (!this.album && this.video && (document = tL_messageMediaDocument.document) != null) {
+                        TLRPC.PhotoSize closestPhotoSizeWithSize2 = FileLoader.getClosestPhotoSizeWithSize(document.thumbs, AndroidUtilities.getPhotoSize(), true, null, true);
+                        TLRPC.PhotoSize closestPhotoSizeWithSize3 = FileLoader.getClosestPhotoSizeWithSize(tL_messageMediaDocument.document.thumbs, Math.min(this.w, this.h), false, closestPhotoSizeWithSize2, false);
+                        ImageLocation forDocument = ImageLocation.getForDocument(tL_messageMediaDocument.document);
+                        ImageLocation forDocument2 = ImageLocation.getForDocument(closestPhotoSizeWithSize2, tL_messageMediaDocument.document);
+                        ImageLocation forDocument3 = ImageLocation.getForDocument(closestPhotoSizeWithSize3, tL_messageMediaDocument.document);
+                        ImageReceiver imageReceiver = this.imageReceiver;
+                        ImageLocation imageLocation = this.autoplay ? forDocument : null;
+                        StringBuilder sb = new StringBuilder();
+                        sb.append(str2);
+                        sb.append(this.autoplay ? "_g" : "");
+                        imageReceiver.setImage(imageLocation, sb.toString(), forDocument2, str2, forDocument3, str2, null, 0L, null, messageObject, 0);
+                        return;
+                    }
+                    TLRPC.Document document2 = tL_messageMediaDocument.document;
+                    if (document2 != null) {
+                        TLRPC.PhotoSize closestPhotoSizeWithSize4 = FileLoader.getClosestPhotoSizeWithSize(document2.thumbs, AndroidUtilities.getPhotoSize(), true, null, true);
+                        this.imageReceiver.setImage(ImageLocation.getForDocument(closestPhotoSizeWithSize4, tL_messageMediaDocument.document), str2, ImageLocation.getForDocument(FileLoader.getClosestPhotoSizeWithSize(tL_messageMediaDocument.document.thumbs, Math.min(this.w, this.h), false, closestPhotoSizeWithSize4, false), tL_messageMediaDocument.document), str2, 0L, null, messageObject, 0);
+                    }
+                }
+            }
+        }
+
+        public void attach() {
+            if (this.attached) {
+                return;
+            }
+            this.attached = true;
+            this.imageReceiver.onAttachedToWindow();
+        }
+
+        public void detach() {
+            if (this.attached) {
+                this.attached = false;
+                this.imageReceiver.onDetachedFromWindow();
+            }
+        }
+
+        @Override // org.telegram.messenger.DownloadController.FileDownloadProgressListener
+        public void onProgressDownload(String str, long j, long j2) {
+            float fMin = j2 == 0 ? 0.0f : Math.min(1.0f, j / j2);
+            RadialProgress2 radialProgress2 = this.radialProgress;
+            this.media.downloadProgress = fMin;
+            radialProgress2.setProgress(fMin, true);
+            setIcon(fMin < 1.0f ? 3 : getDefaultIcon());
+            this.cell.invalidate();
+        }
+
+        @Override // org.telegram.messenger.DownloadController.FileDownloadProgressListener
+        public void onProgressUpload(String str, long j, long j2, boolean z) {
+            int defaultIcon;
+            float fMin = j2 == 0 ? 0.0f : Math.min(1.0f, j / j2);
+            RadialProgress2 radialProgress2 = this.radialProgress;
+            this.media.uploadProgress = fMin;
+            radialProgress2.setProgress(fMin, true);
+            if (fMin < 1.0f) {
+                defaultIcon = 3;
+            } else {
+                defaultIcon = this.album ? 6 : getDefaultIcon();
+            }
+            setIcon(defaultIcon);
+            this.cell.invalidate();
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public int getDefaultIcon() {
+            return (!this.video || this.autoplay) ? 4 : 0;
+        }
+
+        @Override // org.telegram.messenger.DownloadController.FileDownloadProgressListener
+        public int getObserverTag() {
+            return this.TAG;
+        }
+    }
+
+    public void onAttachedToWindow() {
+        if (this.attached) {
+            return;
+        }
+        this.attached = true;
+        SpoilerEffect2 spoilerEffect2 = this.spoilerEffect;
+        if (spoilerEffect2 != null) {
+            spoilerEffect2.detach(this.cell);
+        }
+        for (int i = 0; i < this.holders.size(); i++) {
+            ((MediaHolder) this.holders.get(i)).attach();
+        }
+    }
+
+    public void onDetachedFromWindow() {
+        if (this.attached) {
+            this.attached = false;
+            SpoilerEffect2 spoilerEffect2 = this.spoilerEffect;
+            if (spoilerEffect2 != null) {
+                spoilerEffect2.attach(this.cell);
+            }
+            for (int i = 0; i < this.holders.size(); i++) {
+                ((MediaHolder) this.holders.get(i)).detach();
+            }
+        }
+    }
+
+    public static class GroupedMessages {
+        public boolean hasSibling;
+        float height;
+        int maxX;
+        int maxY;
+        int width;
+        public ArrayList medias = new ArrayList();
+        public ArrayList posArray = new ArrayList();
+        public HashMap positions = new HashMap();
+        public int maxSizeWidth = 800;
+        public float maxSizeHeight = 814.0f;
+        public final TransitionParams transitionParams = new TransitionParams();
+
+        public static class TransitionParams {
+            public float captionEnterProgress = 1.0f;
+        }
+
+        public MessageObject.GroupedMessagePosition getPosition(TLRPC.MessageExtendedMedia messageExtendedMedia) {
+            if (messageExtendedMedia == null) {
+                return null;
+            }
+            return (MessageObject.GroupedMessagePosition) this.positions.get(messageExtendedMedia);
+        }
+
+        private static class MessageGroupedLayoutAttempt {
+            public float[] heights;
+            public int[] lineCounts;
+
+            public MessageGroupedLayoutAttempt(int i, int i2, float f, float f2) {
+                this.lineCounts = new int[]{i, i2};
+                this.heights = new float[]{f, f2};
+            }
+
+            public MessageGroupedLayoutAttempt(int i, int i2, int i3, float f, float f2, float f3) {
+                this.lineCounts = new int[]{i, i2, i3};
+                this.heights = new float[]{f, f2, f3};
+            }
+
+            public MessageGroupedLayoutAttempt(int i, int i2, int i3, int i4, float f, float f2, float f3, float f4) {
+                this.lineCounts = new int[]{i, i2, i3, i4};
+                this.heights = new float[]{f, f2, f3, f4};
+            }
+        }
+
+        private float multiHeight(float[] fArr, int i, int i2) {
+            float f = 0.0f;
+            while (i < i2) {
+                f += fArr[i];
+                i++;
+            }
+            return this.maxSizeWidth / f;
+        }
+
+        /* JADX WARN: Removed duplicated region for block: B:30:0x0094  */
+        /* JADX WARN: Removed duplicated region for block: B:32:0x0097  */
+        /* JADX WARN: Removed duplicated region for block: B:33:0x0099  */
+        /* JADX WARN: Removed duplicated region for block: B:37:0x00a0  */
+        /* JADX WARN: Removed duplicated region for block: B:79:0x01f7  */
+        /*
+            Code decompiled incorrectly, please refer to instructions dump.
+            To view partially-correct add '--show-bad-code' argument
+        */
+        public void calculate() {
+            /*
+                Method dump skipped, instruction units count: 2096
+                To view this dump add '--comments-level debug' option
+            */
+            throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.Cells.GroupMedia.GroupedMessages.calculate():void");
+        }
+
+        public int getWidth() {
+            int[] iArr = new int[10];
+            Arrays.fill(iArr, 0);
+            int size = this.posArray.size();
+            for (int i = 0; i < size; i++) {
+                MessageObject.GroupedMessagePosition groupedMessagePosition = (MessageObject.GroupedMessagePosition) this.posArray.get(i);
+                int i2 = groupedMessagePosition.pw;
+                for (int i3 = groupedMessagePosition.minY; i3 <= groupedMessagePosition.maxY; i3++) {
+                    iArr[i3] = iArr[i3] + i2;
+                }
+            }
+            int i4 = iArr[0];
+            for (int i5 = 1; i5 < 10; i5++) {
+                int i6 = iArr[i5];
+                if (i4 < i6) {
+                    i4 = i6;
+                }
+            }
+            return i4;
+        }
+
+        public float getHeight() {
+            float[] fArr = new float[10];
+            Arrays.fill(fArr, 0.0f);
+            int size = this.posArray.size();
+            for (int i = 0; i < size; i++) {
+                MessageObject.GroupedMessagePosition groupedMessagePosition = (MessageObject.GroupedMessagePosition) this.posArray.get(i);
+                float f = groupedMessagePosition.ph;
+                for (int i2 = groupedMessagePosition.minX; i2 <= groupedMessagePosition.maxX; i2++) {
+                    fArr[i2] = fArr[i2] + f;
+                }
+            }
+            float f2 = fArr[0];
+            for (int i3 = 1; i3 < 10; i3++) {
+                float f3 = fArr[i3];
+                if (f2 < f3) {
+                    f2 = f3;
+                }
+            }
+            return f2;
+        }
+
+        private float getLeft(MessageObject.GroupedMessagePosition groupedMessagePosition, int i, int i2, int i3) {
+            int i4 = (i2 - i) + 1;
+            float[] fArr = new float[i4];
+            float f = 0.0f;
+            Arrays.fill(fArr, 0.0f);
+            int size = this.posArray.size();
+            for (int i5 = 0; i5 < size; i5++) {
+                MessageObject.GroupedMessagePosition groupedMessagePosition2 = (MessageObject.GroupedMessagePosition) this.posArray.get(i5);
+                if (groupedMessagePosition2 != groupedMessagePosition && groupedMessagePosition2.maxX < i3) {
+                    int iMin = Math.min((int) groupedMessagePosition2.maxY, i2) - i;
+                    for (int iMax = Math.max(groupedMessagePosition2.minY - i, 0); iMax <= iMin; iMax++) {
+                        fArr[iMax] = fArr[iMax] + groupedMessagePosition2.pw;
+                    }
+                }
+            }
+            for (int i6 = 0; i6 < i4; i6++) {
+                float f2 = fArr[i6];
+                if (f < f2) {
+                    f = f2;
+                }
+            }
+            return f;
+        }
+
+        private float getTop(MessageObject.GroupedMessagePosition groupedMessagePosition, int i) {
+            int i2 = this.maxX + 1;
+            float[] fArr = new float[i2];
+            float f = 0.0f;
+            Arrays.fill(fArr, 0.0f);
+            int size = this.posArray.size();
+            for (int i3 = 0; i3 < size; i3++) {
+                MessageObject.GroupedMessagePosition groupedMessagePosition2 = (MessageObject.GroupedMessagePosition) this.posArray.get(i3);
+                if (groupedMessagePosition2 != groupedMessagePosition && groupedMessagePosition2.maxY < i) {
+                    for (int i4 = groupedMessagePosition2.minX; i4 <= groupedMessagePosition2.maxX; i4++) {
+                        fArr[i4] = fArr[i4] + groupedMessagePosition2.ph;
+                    }
+                }
+            }
+            for (int i5 = 0; i5 < i2; i5++) {
+                float f2 = fArr[i5];
+                if (f < f2) {
+                    f = f2;
+                }
+            }
+            return f;
+        }
+    }
+}

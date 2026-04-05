@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:gravity="center"
+    android:layout_gravity="center"
+    android:orientation="vertical"
+    android:id="@+id/content"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <ImageView
+        android:id="@+id/icon"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:src="@drawable/block_outline_28"
+        android:scaleType="center"
+        android:contentDescription="@string/ChatHidden"/>
+    <TextView
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:id="@+id/title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/ContentIsUnavailable"/>
+    <TextView
+        android:textSize="14sp"
+        android:gravity="center_horizontal"
+        android:id="@+id/info"
+        android:paddingLeft="32dp"
+        android:paddingRight="32dp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/ContentUnavailableInfo"
+        android:paddingHorizontal="32dp"/>
+</LinearLayout>

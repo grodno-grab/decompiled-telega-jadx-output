@@ -1,0 +1,12 @@
+package j$.time.temporal;
+
+/* JADX INFO: loaded from: classes7.dex */
+public abstract class k {
+    public static final p a;
+
+    static {
+        j jVar = j.JULIAN_DAY;
+        a = j.MODIFIED_JULIAN_DAY;
+        j jVar2 = j.JULIAN_DAY;
+    }
+}

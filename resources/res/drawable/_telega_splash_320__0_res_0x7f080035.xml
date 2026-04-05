@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:name="splash"
+    android:height="320dp"
+    android:width="320dp"
+    android:viewportWidth="320"
+    android:viewportHeight="320">
+    <group
+        android:name="scaleme"
+        android:pivotX="160"
+        android:pivotY="160"
+        android:scaleX="1"
+        android:scaleY="1">
+        <group android:name="bg">
+            <path
+                android:name="circle"
+                android:fillColor="@drawable/_telega_splash_320__1_res_0x7f080036"
+                android:pathData="M 160 110 C 146.744 110 134.018 115.271 124.645 124.645 C 115.271 134.018 110 146.744 110 160 C 110 173.256 115.271 185.982 124.645 195.355 C 134.018 204.729 146.744 210 160 210 C 173.256 210 185.982 204.729 195.355 195.355 C 204.729 185.982 210 173.256 210 160 C 210 146.744 204.729 134.018 195.355 124.645 C 185.982 115.271 173.256 110 160 110 Z"
+                android:strokeWidth="1"
+                android:fillAlpha="0"/>
+        </group>
+        <group
+            android:name="fg"
+            android:pivotX="160"
+            android:pivotY="160"
+            android:scaleX="0.6"
+            android:scaleY="0.6">
+            <group android:name="plane">
+                <path
+                    android:name="plane_tail"
+                    android:fillColor="#ffffff"
+                    android:pathData="M221.54,238.65C220.95,241.76 219.04,244.29 215.19,245.15C210.78,246.12 208.18,242.98 206.55,241.4C187.68,223.06 133.5,170.63 131.21,168.34C130.33,167.47 129.19,165.97 129.19,163.1C129.19,160.66 130.92,158.71 132.13,157.91C145.85,148.81 153.4,143.59 157.43,140.86C160.68,138.67 163.85,139.19 166.96,142.24C170.22,145.44 227.68,201.15 227.68,201.15"
+                    android:fillAlpha="0"/>
+                <path
+                    android:name="plane_body"
+                    android:fillColor="#ffffff"
+                    android:pathData="M245.22,93.1C244.96,94.82 242.16,112.07 239.02,131.38C237.68,130.08 216.78,109.78 214.22,107.33C211.62,104.84 210.12,105.69 209.51,106.1L206.27,108.31C204.55,109.48 203.94,112.18 206.21,114.44C207.74,115.95 235.53,142.93 236.92,144.29C233.3,166.6 229.86,187.74 229.86,187.74L172.98,132.59C172.98,132.59 171.05,130.28 167.45,129.96C163.77,129.64 161.46,131.23 161.46,131.23L115.17,158.65C115.17,158.65 104.91,165.13 89.87,166.04C74.82,166.95 58.42,167.85 58.42,167.85C58.42,167.85 54.23,168.17 53.51,165.28C52.78,162.34 54.5,161.78 55.52,161.35L234.07,85.93C234.07,85.93 237.99,84.21 241.58,86.61C245.16,89.02 245.6,90.63 245.22,93.1Z"
+                    android:fillAlpha="0"/>
+            </group>
+        </group>
+    </group>
+</vector>

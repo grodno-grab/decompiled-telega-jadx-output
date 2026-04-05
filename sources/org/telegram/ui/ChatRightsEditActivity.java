@@ -1,0 +1,2551 @@
+package org.telegram.ui;
+
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
+import android.app.DatePickerDialog;
+import android.app.TimePickerDialog;
+import android.content.Context;
+import android.content.DialogInterface;
+import android.graphics.Paint;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
+import android.graphics.drawable.Drawable;
+import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.DatePicker;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.TimePicker;
+import androidx.recyclerview.widget.DefaultItemAnimator;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+import java.util.ArrayList;
+import java.util.Calendar;
+import org.telegram.messenger.AccountInstance;
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.BotWebViewVibrationEffect;
+import org.telegram.messenger.ChatObject;
+import org.telegram.messenger.FileLog;
+import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.MessagesStorage;
+import org.telegram.messenger.NotificationCenter;
+import org.telegram.messenger.R;
+import org.telegram.messenger.UserObject;
+import org.telegram.tgnet.ConnectionsManager;
+import org.telegram.tgnet.RequestDelegate;
+import org.telegram.tgnet.TLObject;
+import org.telegram.tgnet.TLRPC;
+import org.telegram.tgnet.tl.TL_account$Password;
+import org.telegram.tgnet.tl.TL_account$getPassword;
+import org.telegram.ui.ActionBar.ActionBar;
+import org.telegram.ui.ActionBar.ActionBarMenu;
+import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.BottomSheet;
+import org.telegram.ui.ActionBar.INavigationLayout;
+import org.telegram.ui.ActionBar.SimpleTextView;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.ActionBar.ThemeDescription;
+import org.telegram.ui.Cells.CheckBoxCell;
+import org.telegram.ui.Cells.DialogRadioCell;
+import org.telegram.ui.Cells.HeaderCell;
+import org.telegram.ui.Cells.PollEditTextCell;
+import org.telegram.ui.Cells.ShadowSectionCell;
+import org.telegram.ui.Cells.TextCheckCell2;
+import org.telegram.ui.Cells.TextDetailCell;
+import org.telegram.ui.Cells.TextInfoPrivacyCell;
+import org.telegram.ui.Cells.TextSettingsCell;
+import org.telegram.ui.Cells.UserCell2;
+import org.telegram.ui.Components.AlertsCreator;
+import org.telegram.ui.Components.AnimatedTextView;
+import org.telegram.ui.Components.BulletinFactory;
+import org.telegram.ui.Components.CircularProgressDrawable;
+import org.telegram.ui.Components.CrossfadeDrawable;
+import org.telegram.ui.Components.CubicBezierInterpolator;
+import org.telegram.ui.Components.LayoutHelper;
+import org.telegram.ui.Components.Premium.LimitReachedBottomSheet;
+import org.telegram.ui.Components.RecyclerListView;
+import org.telegram.ui.TwoStepVerificationActivity;
+
+/* JADX INFO: loaded from: classes3.dex */
+public class ChatRightsEditActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate {
+    private int addAdminsRow;
+    private FrameLayout addBotButton;
+    private FrameLayout addBotButtonContainer;
+    private int addBotButtonRow;
+    private AnimatedTextView addBotButtonText;
+    private int addUsersRow;
+    private TLRPC.TL_chatAdminRights adminRights;
+    private int anonymousRow;
+    private boolean asAdmin;
+    private ValueAnimator asAdminAnimator;
+    private float asAdminT;
+    private int banUsersRow;
+    private TLRPC.TL_chatBannedRights bannedRights;
+    public boolean banning;
+    private String botHash;
+    private boolean canEdit;
+    private int cantEditInfoRow;
+    private int changeInfoRow;
+    private int channelDeleteMessagesRow;
+    private int channelDeleteStoriesRow;
+    private int channelEditMessagesRow;
+    private int channelEditStoriesRow;
+    private boolean channelMessagesExpanded;
+    private int channelMessagesRow;
+    private int channelPostMessagesRow;
+    private int channelPostStoriesRow;
+    private boolean channelStoriesExpanded;
+    private int channelStoriesRow;
+    private long chatId;
+    private String currentBannedRights;
+    private TLRPC.Chat currentChat;
+    private String currentRank;
+    private int currentType;
+    private TLRPC.User currentUser;
+    private TLRPC.TL_chatBannedRights defaultBannedRights;
+    private ChatRightsEditActivityDelegate delegate;
+    private int deleteMessagesRow;
+    private CrossfadeDrawable doneDrawable;
+    private ValueAnimator doneDrawableAnimator;
+    private int editMesagesRow;
+    private int embedLinksRow;
+    private boolean initialAsAdmin;
+    private boolean initialIsSet;
+    private String initialRank;
+    private boolean isAddingNew;
+    private boolean isChannel;
+    private boolean isForum;
+    private LinearLayoutManager linearLayoutManager;
+    private RecyclerListView listView;
+    private ListAdapter listViewAdapter;
+    private int manageDirectRow;
+    private int manageRow;
+    private int manageTopicsRow;
+    private TLRPC.TL_chatAdminRights myAdminRights;
+    private int permissionsEndRow;
+    private int permissionsStartRow;
+    private int pinMessagesRow;
+    private int postMessagesRow;
+    private PollEditTextCell rankEditTextCell;
+    private int rankHeaderRow;
+    private int rankInfoRow;
+    private int rankRow;
+    private int removeAdminRow;
+    private int removeAdminShadowRow;
+    private int rightsShadowRow;
+    private int rowCount;
+    private int sendFilesRow;
+    private boolean sendMediaExpanded;
+    private int sendMediaRow;
+    private int sendMessagesRow;
+    private int sendMusicRow;
+    private int sendPhotosRow;
+    private int sendPollsRow;
+    private int sendRoundRow;
+    private int sendStickersRow;
+    private int sendVideosRow;
+    private int sendVoiceRow;
+    private int startVoiceChatRow;
+    private int transferOwnerRow;
+    private int transferOwnerShadowRow;
+    private int untilDateRow;
+    private int untilSectionRow;
+    private boolean loading = false;
+    private boolean closingKeyboardAfterFinish = false;
+
+    public interface ChatRightsEditActivityDelegate {
+        void didChangeOwner(TLRPC.User user);
+
+        void didSetRights(int i, TLRPC.TL_chatAdminRights tL_chatAdminRights, TLRPC.TL_chatBannedRights tL_chatBannedRights, String str);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public static /* synthetic */ void lambda$createView$1(DialogInterface dialogInterface, int i) {
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public static /* synthetic */ void lambda$createView$3(DialogInterface dialogInterface, int i) {
+    }
+
+    public ChatRightsEditActivity(long j, long j2, TLRPC.TL_chatAdminRights tL_chatAdminRights, TLRPC.TL_chatBannedRights tL_chatBannedRights, TLRPC.TL_chatBannedRights tL_chatBannedRights2, String str, int i, boolean z, boolean z2, String str2) {
+        boolean z3;
+        boolean z4;
+        TLRPC.UserFull userFull;
+        TLRPC.Chat chat;
+        TLRPC.TL_chatAdminRights tL_chatAdminRights2 = tL_chatAdminRights;
+        this.asAdminT = 0.0f;
+        this.asAdmin = false;
+        this.initialAsAdmin = false;
+        this.currentBannedRights = "";
+        this.isAddingNew = z2;
+        this.chatId = j2;
+        this.currentUser = MessagesController.getInstance(this.currentAccount).getUser(Long.valueOf(j));
+        this.currentType = i;
+        this.canEdit = z;
+        boolean z5 = true;
+        boolean z6 = !z;
+        this.channelStoriesExpanded = z6;
+        this.channelMessagesExpanded = z6;
+        this.botHash = str2;
+        TLRPC.Chat chat2 = MessagesController.getInstance(this.currentAccount).getChat(Long.valueOf(this.chatId));
+        this.currentChat = chat2;
+        String str3 = str != null ? str : "";
+        this.currentRank = str3;
+        this.initialRank = str3;
+        if (chat2 != null) {
+            this.isChannel = ChatObject.isChannel(chat2) && !this.currentChat.megagroup;
+            this.isForum = ChatObject.isForum(this.currentChat);
+            this.myAdminRights = this.currentChat.admin_rights;
+        }
+        if (this.myAdminRights == null) {
+            this.myAdminRights = emptyAdminRights(this.currentType != 2 || ((chat = this.currentChat) != null && chat.creator));
+        }
+        if (i == 0 || i == 2) {
+            if (i == 2 && (userFull = getMessagesController().getUserFull(j)) != null) {
+                TLRPC.TL_chatAdminRights tL_chatAdminRights3 = this.isChannel ? userFull.bot_broadcast_admin_rights : userFull.bot_group_admin_rights;
+                if (tL_chatAdminRights3 != null) {
+                    if (tL_chatAdminRights2 == null) {
+                        tL_chatAdminRights2 = tL_chatAdminRights3;
+                    } else {
+                        tL_chatAdminRights2.ban_users = tL_chatAdminRights2.ban_users || tL_chatAdminRights3.ban_users;
+                        tL_chatAdminRights2.add_admins = tL_chatAdminRights2.add_admins || tL_chatAdminRights3.add_admins;
+                        tL_chatAdminRights2.post_messages = tL_chatAdminRights2.post_messages || tL_chatAdminRights3.post_messages;
+                        tL_chatAdminRights2.pin_messages = tL_chatAdminRights2.pin_messages || tL_chatAdminRights3.pin_messages;
+                        tL_chatAdminRights2.delete_messages = tL_chatAdminRights2.delete_messages || tL_chatAdminRights3.delete_messages;
+                        tL_chatAdminRights2.change_info = tL_chatAdminRights2.change_info || tL_chatAdminRights3.change_info;
+                        tL_chatAdminRights2.anonymous = tL_chatAdminRights2.anonymous || tL_chatAdminRights3.anonymous;
+                        tL_chatAdminRights2.edit_messages = tL_chatAdminRights2.edit_messages || tL_chatAdminRights3.edit_messages;
+                        tL_chatAdminRights2.manage_call = tL_chatAdminRights2.manage_call || tL_chatAdminRights3.manage_call;
+                        tL_chatAdminRights2.manage_topics = tL_chatAdminRights2.manage_topics || tL_chatAdminRights3.manage_topics;
+                        tL_chatAdminRights2.post_stories = tL_chatAdminRights2.post_stories || tL_chatAdminRights3.post_stories;
+                        tL_chatAdminRights2.edit_stories = tL_chatAdminRights2.edit_stories || tL_chatAdminRights3.edit_stories;
+                        tL_chatAdminRights2.delete_stories = tL_chatAdminRights2.delete_stories || tL_chatAdminRights3.delete_stories;
+                        tL_chatAdminRights2.manage_direct_messages = tL_chatAdminRights2.manage_direct_messages || tL_chatAdminRights3.manage_direct_messages;
+                        tL_chatAdminRights2.other = tL_chatAdminRights2.other || tL_chatAdminRights3.other;
+                    }
+                }
+            }
+            if (tL_chatAdminRights2 == null) {
+                this.initialAsAdmin = false;
+                if (i == 2) {
+                    this.adminRights = emptyAdminRights(false);
+                    boolean z7 = this.isChannel;
+                    this.asAdmin = z7;
+                    this.asAdminT = z7 ? 1.0f : 0.0f;
+                    this.initialIsSet = false;
+                } else {
+                    TLRPC.TL_chatAdminRights tL_chatAdminRights4 = new TLRPC.TL_chatAdminRights();
+                    this.adminRights = tL_chatAdminRights4;
+                    TLRPC.TL_chatAdminRights tL_chatAdminRights5 = this.myAdminRights;
+                    tL_chatAdminRights4.change_info = tL_chatAdminRights5.change_info;
+                    tL_chatAdminRights4.post_messages = tL_chatAdminRights5.post_messages;
+                    tL_chatAdminRights4.edit_messages = tL_chatAdminRights5.edit_messages;
+                    tL_chatAdminRights4.delete_messages = tL_chatAdminRights5.delete_messages;
+                    tL_chatAdminRights4.manage_call = tL_chatAdminRights5.manage_call;
+                    tL_chatAdminRights4.ban_users = tL_chatAdminRights5.ban_users;
+                    tL_chatAdminRights4.invite_users = tL_chatAdminRights5.invite_users;
+                    tL_chatAdminRights4.pin_messages = tL_chatAdminRights5.pin_messages;
+                    tL_chatAdminRights4.manage_topics = tL_chatAdminRights5.manage_topics;
+                    tL_chatAdminRights4.post_stories = tL_chatAdminRights5.post_stories;
+                    tL_chatAdminRights4.edit_stories = tL_chatAdminRights5.edit_stories;
+                    tL_chatAdminRights4.delete_stories = tL_chatAdminRights5.delete_stories;
+                    tL_chatAdminRights4.manage_direct_messages = tL_chatAdminRights5.manage_direct_messages;
+                    tL_chatAdminRights4.other = tL_chatAdminRights5.other;
+                    this.initialIsSet = false;
+                }
+            } else {
+                this.initialAsAdmin = true;
+                TLRPC.TL_chatAdminRights tL_chatAdminRights6 = new TLRPC.TL_chatAdminRights();
+                this.adminRights = tL_chatAdminRights6;
+                boolean z8 = tL_chatAdminRights2.change_info;
+                tL_chatAdminRights6.change_info = z8;
+                boolean z9 = tL_chatAdminRights2.post_messages;
+                tL_chatAdminRights6.post_messages = z9;
+                boolean z10 = tL_chatAdminRights2.edit_messages;
+                tL_chatAdminRights6.edit_messages = z10;
+                boolean z11 = tL_chatAdminRights2.delete_messages;
+                tL_chatAdminRights6.delete_messages = z11;
+                boolean z12 = tL_chatAdminRights2.manage_call;
+                tL_chatAdminRights6.manage_call = z12;
+                boolean z13 = tL_chatAdminRights2.ban_users;
+                tL_chatAdminRights6.ban_users = z13;
+                boolean z14 = tL_chatAdminRights2.invite_users;
+                tL_chatAdminRights6.invite_users = z14;
+                boolean z15 = tL_chatAdminRights2.pin_messages;
+                tL_chatAdminRights6.pin_messages = z15;
+                boolean z16 = tL_chatAdminRights2.manage_topics;
+                tL_chatAdminRights6.manage_topics = z16;
+                tL_chatAdminRights6.post_stories = tL_chatAdminRights2.post_stories;
+                tL_chatAdminRights6.edit_stories = tL_chatAdminRights2.edit_stories;
+                tL_chatAdminRights6.delete_stories = tL_chatAdminRights2.delete_stories;
+                boolean z17 = tL_chatAdminRights2.manage_direct_messages;
+                tL_chatAdminRights6.manage_direct_messages = z17;
+                boolean z18 = tL_chatAdminRights2.add_admins;
+                tL_chatAdminRights6.add_admins = z18;
+                boolean z19 = tL_chatAdminRights2.anonymous;
+                tL_chatAdminRights6.anonymous = z19;
+                boolean z20 = tL_chatAdminRights2.other;
+                tL_chatAdminRights6.other = z20;
+                boolean z21 = z8 || z9 || z17 || z10 || z11 || z13 || z14 || z15 || z18 || z12 || z19 || z16 || z20;
+                this.initialIsSet = z21;
+                if (i == 2) {
+                    boolean z22 = this.isChannel || z21;
+                    this.asAdmin = z22;
+                    this.asAdminT = z22 ? 1.0f : 0.0f;
+                    this.initialIsSet = false;
+                }
+            }
+            TLRPC.Chat chat3 = this.currentChat;
+            if (chat3 != null) {
+                this.defaultBannedRights = chat3.default_banned_rights;
+            }
+            if (this.defaultBannedRights == null) {
+                TLRPC.TL_chatBannedRights tL_chatBannedRights3 = new TLRPC.TL_chatBannedRights();
+                this.defaultBannedRights = tL_chatBannedRights3;
+                tL_chatBannedRights3.send_roundvideos = false;
+                tL_chatBannedRights3.send_voices = false;
+                tL_chatBannedRights3.send_docs = false;
+                tL_chatBannedRights3.send_audios = false;
+                tL_chatBannedRights3.send_photos = false;
+                tL_chatBannedRights3.send_videos = false;
+                tL_chatBannedRights3.send_plain = false;
+                tL_chatBannedRights3.manage_topics = false;
+                tL_chatBannedRights3.pin_messages = false;
+                tL_chatBannedRights3.change_info = false;
+                tL_chatBannedRights3.invite_users = false;
+                tL_chatBannedRights3.send_polls = false;
+                tL_chatBannedRights3.send_inline = false;
+                tL_chatBannedRights3.send_games = false;
+                tL_chatBannedRights3.send_gifs = false;
+                tL_chatBannedRights3.send_stickers = false;
+                tL_chatBannedRights3.embed_links = false;
+                tL_chatBannedRights3.send_messages = false;
+                tL_chatBannedRights3.send_media = false;
+                tL_chatBannedRights3.view_messages = false;
+            }
+            TLRPC.TL_chatBannedRights tL_chatBannedRights4 = this.defaultBannedRights;
+            if (tL_chatBannedRights4.change_info || this.isChannel) {
+                z3 = true;
+            } else {
+                z3 = true;
+                this.adminRights.change_info = true;
+            }
+            if (!tL_chatBannedRights4.pin_messages) {
+                this.adminRights.pin_messages = z3;
+            }
+            z4 = false;
+        } else {
+            if (i == 1) {
+                this.defaultBannedRights = tL_chatBannedRights;
+                if (tL_chatBannedRights == null) {
+                    TLRPC.TL_chatBannedRights tL_chatBannedRights5 = new TLRPC.TL_chatBannedRights();
+                    this.defaultBannedRights = tL_chatBannedRights5;
+                    tL_chatBannedRights5.send_roundvideos = false;
+                    tL_chatBannedRights5.send_voices = false;
+                    tL_chatBannedRights5.send_docs = false;
+                    tL_chatBannedRights5.send_audios = false;
+                    tL_chatBannedRights5.send_photos = false;
+                    tL_chatBannedRights5.send_videos = false;
+                    tL_chatBannedRights5.send_plain = false;
+                    tL_chatBannedRights5.manage_topics = false;
+                    tL_chatBannedRights5.pin_messages = false;
+                    tL_chatBannedRights5.change_info = false;
+                    tL_chatBannedRights5.invite_users = false;
+                    tL_chatBannedRights5.send_polls = false;
+                    tL_chatBannedRights5.send_inline = false;
+                    tL_chatBannedRights5.send_games = false;
+                    tL_chatBannedRights5.send_gifs = false;
+                    tL_chatBannedRights5.send_stickers = false;
+                    tL_chatBannedRights5.embed_links = false;
+                    tL_chatBannedRights5.send_messages = false;
+                    tL_chatBannedRights5.send_media = false;
+                    tL_chatBannedRights5.view_messages = false;
+                }
+                TLRPC.TL_chatBannedRights tL_chatBannedRights6 = new TLRPC.TL_chatBannedRights();
+                this.bannedRights = tL_chatBannedRights6;
+                if (tL_chatBannedRights2 == null) {
+                    tL_chatBannedRights6.manage_topics = false;
+                    tL_chatBannedRights6.pin_messages = false;
+                    tL_chatBannedRights6.change_info = false;
+                    tL_chatBannedRights6.invite_users = false;
+                    tL_chatBannedRights6.send_polls = false;
+                    tL_chatBannedRights6.send_inline = false;
+                    tL_chatBannedRights6.send_games = false;
+                    tL_chatBannedRights6.send_gifs = false;
+                    tL_chatBannedRights6.send_stickers = false;
+                    tL_chatBannedRights6.embed_links = false;
+                    tL_chatBannedRights6.send_messages = false;
+                    tL_chatBannedRights6.send_media = false;
+                    tL_chatBannedRights6.view_messages = false;
+                } else {
+                    tL_chatBannedRights6.view_messages = tL_chatBannedRights2.view_messages;
+                    tL_chatBannedRights6.send_messages = tL_chatBannedRights2.send_messages;
+                    tL_chatBannedRights6.send_media = tL_chatBannedRights2.send_media;
+                    tL_chatBannedRights6.send_stickers = tL_chatBannedRights2.send_stickers;
+                    tL_chatBannedRights6.send_gifs = tL_chatBannedRights2.send_gifs;
+                    tL_chatBannedRights6.send_games = tL_chatBannedRights2.send_games;
+                    tL_chatBannedRights6.send_inline = tL_chatBannedRights2.send_inline;
+                    tL_chatBannedRights6.embed_links = tL_chatBannedRights2.embed_links;
+                    tL_chatBannedRights6.send_polls = tL_chatBannedRights2.send_polls;
+                    tL_chatBannedRights6.invite_users = tL_chatBannedRights2.invite_users;
+                    tL_chatBannedRights6.change_info = tL_chatBannedRights2.change_info;
+                    tL_chatBannedRights6.pin_messages = tL_chatBannedRights2.pin_messages;
+                    tL_chatBannedRights6.until_date = tL_chatBannedRights2.until_date;
+                    tL_chatBannedRights6.manage_topics = tL_chatBannedRights2.manage_topics;
+                    tL_chatBannedRights6.send_photos = tL_chatBannedRights2.send_photos;
+                    tL_chatBannedRights6.send_videos = tL_chatBannedRights2.send_videos;
+                    tL_chatBannedRights6.send_roundvideos = tL_chatBannedRights2.send_roundvideos;
+                    tL_chatBannedRights6.send_audios = tL_chatBannedRights2.send_audios;
+                    tL_chatBannedRights6.send_voices = tL_chatBannedRights2.send_voices;
+                    tL_chatBannedRights6.send_docs = tL_chatBannedRights2.send_docs;
+                    tL_chatBannedRights6.send_plain = tL_chatBannedRights2.send_plain;
+                }
+                TLRPC.TL_chatBannedRights tL_chatBannedRights7 = this.defaultBannedRights;
+                if (tL_chatBannedRights7.view_messages) {
+                    tL_chatBannedRights6.view_messages = true;
+                }
+                if (tL_chatBannedRights7.send_messages) {
+                    tL_chatBannedRights6.send_messages = true;
+                }
+                if (tL_chatBannedRights7.send_media) {
+                    tL_chatBannedRights6.send_media = true;
+                }
+                if (tL_chatBannedRights7.send_stickers) {
+                    tL_chatBannedRights6.send_stickers = true;
+                }
+                if (tL_chatBannedRights7.send_gifs) {
+                    tL_chatBannedRights6.send_gifs = true;
+                }
+                if (tL_chatBannedRights7.send_games) {
+                    tL_chatBannedRights6.send_games = true;
+                }
+                if (tL_chatBannedRights7.send_inline) {
+                    tL_chatBannedRights6.send_inline = true;
+                }
+                if (tL_chatBannedRights7.embed_links) {
+                    tL_chatBannedRights6.embed_links = true;
+                }
+                if (tL_chatBannedRights7.send_polls) {
+                    tL_chatBannedRights6.send_polls = true;
+                }
+                if (tL_chatBannedRights7.invite_users) {
+                    tL_chatBannedRights6.invite_users = true;
+                }
+                if (tL_chatBannedRights7.change_info) {
+                    tL_chatBannedRights6.change_info = true;
+                }
+                if (tL_chatBannedRights7.pin_messages) {
+                    tL_chatBannedRights6.pin_messages = true;
+                }
+                if (tL_chatBannedRights7.manage_topics) {
+                    tL_chatBannedRights6.manage_topics = true;
+                }
+                if (tL_chatBannedRights7.send_photos) {
+                    tL_chatBannedRights6.send_photos = true;
+                }
+                if (tL_chatBannedRights7.send_videos) {
+                    tL_chatBannedRights6.send_videos = true;
+                }
+                if (tL_chatBannedRights7.send_audios) {
+                    tL_chatBannedRights6.send_audios = true;
+                }
+                if (tL_chatBannedRights7.send_docs) {
+                    tL_chatBannedRights6.send_docs = true;
+                }
+                if (tL_chatBannedRights7.send_voices) {
+                    tL_chatBannedRights6.send_voices = true;
+                }
+                if (tL_chatBannedRights7.send_roundvideos) {
+                    tL_chatBannedRights6.send_roundvideos = true;
+                }
+                if (tL_chatBannedRights7.send_plain) {
+                    tL_chatBannedRights6.send_plain = true;
+                }
+                this.currentBannedRights = ChatObject.getBannedRightsString(tL_chatBannedRights6);
+                if (tL_chatBannedRights2 != null && tL_chatBannedRights2.view_messages) {
+                    z5 = false;
+                }
+                this.initialIsSet = z5;
+            }
+            z4 = false;
+        }
+        updateRows(z4);
+    }
+
+    public static TLRPC.TL_chatAdminRights rightsOR(TLRPC.TL_chatAdminRights tL_chatAdminRights, TLRPC.TL_chatAdminRights tL_chatAdminRights2) {
+        TLRPC.TL_chatAdminRights tL_chatAdminRights3 = new TLRPC.TL_chatAdminRights();
+        boolean z = true;
+        tL_chatAdminRights3.change_info = tL_chatAdminRights.change_info || tL_chatAdminRights2.change_info;
+        tL_chatAdminRights3.post_messages = tL_chatAdminRights.post_messages || tL_chatAdminRights2.post_messages;
+        tL_chatAdminRights3.edit_messages = tL_chatAdminRights.edit_messages || tL_chatAdminRights2.edit_messages;
+        tL_chatAdminRights3.delete_messages = tL_chatAdminRights.delete_messages || tL_chatAdminRights2.delete_messages;
+        tL_chatAdminRights3.ban_users = tL_chatAdminRights.ban_users || tL_chatAdminRights2.ban_users;
+        tL_chatAdminRights3.invite_users = tL_chatAdminRights.invite_users || tL_chatAdminRights2.invite_users;
+        tL_chatAdminRights3.pin_messages = tL_chatAdminRights.pin_messages || tL_chatAdminRights2.pin_messages;
+        tL_chatAdminRights3.add_admins = tL_chatAdminRights.add_admins || tL_chatAdminRights2.add_admins;
+        tL_chatAdminRights3.manage_call = tL_chatAdminRights.manage_call || tL_chatAdminRights2.manage_call;
+        tL_chatAdminRights3.manage_topics = tL_chatAdminRights.manage_topics || tL_chatAdminRights2.manage_topics;
+        tL_chatAdminRights3.post_stories = tL_chatAdminRights.post_stories || tL_chatAdminRights2.post_stories;
+        tL_chatAdminRights3.edit_stories = tL_chatAdminRights.edit_stories || tL_chatAdminRights2.edit_stories;
+        tL_chatAdminRights3.delete_stories = tL_chatAdminRights.delete_stories || tL_chatAdminRights2.delete_stories;
+        if (!tL_chatAdminRights.manage_direct_messages && !tL_chatAdminRights2.manage_direct_messages) {
+            z = false;
+        }
+        tL_chatAdminRights3.manage_direct_messages = z;
+        return tL_chatAdminRights3;
+    }
+
+    public static TLRPC.TL_chatAdminRights emptyAdminRights(boolean z) {
+        TLRPC.TL_chatAdminRights tL_chatAdminRights = new TLRPC.TL_chatAdminRights();
+        tL_chatAdminRights.manage_direct_messages = z;
+        tL_chatAdminRights.delete_stories = z;
+        tL_chatAdminRights.edit_stories = z;
+        tL_chatAdminRights.post_stories = z;
+        tL_chatAdminRights.manage_topics = z;
+        tL_chatAdminRights.manage_call = z;
+        tL_chatAdminRights.add_admins = z;
+        tL_chatAdminRights.pin_messages = z;
+        tL_chatAdminRights.invite_users = z;
+        tL_chatAdminRights.ban_users = z;
+        tL_chatAdminRights.delete_messages = z;
+        tL_chatAdminRights.edit_messages = z;
+        tL_chatAdminRights.post_messages = z;
+        tL_chatAdminRights.change_info = z;
+        return tL_chatAdminRights;
+    }
+
+    @Override // org.telegram.ui.ActionBar.BaseFragment
+    public View createView(final Context context) {
+        this.actionBar.setBackButtonImage(R.drawable.ic_ab_back);
+        this.actionBar.setAllowOverlayTitle(true);
+        int i = this.currentType;
+        if (i == 0) {
+            this.actionBar.setTitle(LocaleController.getString(R.string.EditAdmin));
+        } else if (i == 2) {
+            this.actionBar.setTitle(LocaleController.getString(R.string.AddBot));
+        } else {
+            this.actionBar.setTitle(LocaleController.getString(R.string.UserRestrictions));
+        }
+        this.actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() { // from class: org.telegram.ui.ChatRightsEditActivity.1
+            @Override // org.telegram.ui.ActionBar.ActionBar.ActionBarMenuOnItemClick
+            public void onItemClick(int i2) {
+                if (i2 == -1) {
+                    if (ChatRightsEditActivity.this.checkDiscard()) {
+                        ChatRightsEditActivity.this.lambda$onBackPressed$342();
+                    }
+                } else if (i2 == 1) {
+                    ChatRightsEditActivity.this.onDonePressed();
+                }
+            }
+        });
+        boolean z = false;
+        if (this.canEdit || (!this.isChannel && this.currentChat.creator && UserObject.isUserSelf(this.currentUser))) {
+            ActionBarMenu actionBarMenuCreateMenu = this.actionBar.createMenu();
+            Drawable drawableMutate = context.getResources().getDrawable(R.drawable.ic_ab_done).mutate();
+            int i2 = Theme.key_actionBarDefaultIcon;
+            drawableMutate.setColorFilter(new PorterDuffColorFilter(Theme.getColor(i2), PorterDuff.Mode.MULTIPLY));
+            this.doneDrawable = new CrossfadeDrawable(drawableMutate, new CircularProgressDrawable(Theme.getColor(i2)));
+            actionBarMenuCreateMenu.addItemWithWidth(1, 0, AndroidUtilities.dp(56.0f), LocaleController.getString(R.string.Done));
+            actionBarMenuCreateMenu.getItem(1).setIcon(this.doneDrawable);
+        }
+        FrameLayout frameLayout = new FrameLayout(context) { // from class: org.telegram.ui.ChatRightsEditActivity.2
+            private int previousHeight = -1;
+
+            @Override // android.widget.FrameLayout, android.view.ViewGroup, android.view.View
+            protected void onLayout(boolean z2, int i3, int i4, int i5, int i6) {
+                super.onLayout(z2, i3, i4, i5, i6);
+                int i7 = i6 - i4;
+                int i8 = this.previousHeight;
+                if (i8 != -1 && Math.abs(i8 - i7) > AndroidUtilities.dp(20.0f)) {
+                    ChatRightsEditActivity.this.listView.smoothScrollToPosition(r1.rowCount - 1);
+                }
+                this.previousHeight = i7;
+            }
+        };
+        this.fragmentView = frameLayout;
+        frameLayout.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
+        View view = this.fragmentView;
+        FrameLayout frameLayout2 = (FrameLayout) view;
+        view.setFocusableInTouchMode(true);
+        RecyclerListView recyclerListView = new RecyclerListView(context) { // from class: org.telegram.ui.ChatRightsEditActivity.3
+            @Override // org.telegram.ui.Components.RecyclerListView, androidx.recyclerview.widget.RecyclerView, android.view.View
+            public boolean onTouchEvent(MotionEvent motionEvent) {
+                if (ChatRightsEditActivity.this.loading) {
+                    return false;
+                }
+                return super.onTouchEvent(motionEvent);
+            }
+
+            @Override // org.telegram.ui.Components.RecyclerListView, androidx.recyclerview.widget.RecyclerView, android.view.ViewGroup
+            public boolean onInterceptTouchEvent(MotionEvent motionEvent) {
+                if (ChatRightsEditActivity.this.loading) {
+                    return false;
+                }
+                return super.onInterceptTouchEvent(motionEvent);
+            }
+        };
+        this.listView = recyclerListView;
+        recyclerListView.setClipChildren(this.currentType != 2);
+        LinearLayoutManager linearLayoutManager = new LinearLayoutManager(this, context, i, z) { // from class: org.telegram.ui.ChatRightsEditActivity.4
+            @Override // androidx.recyclerview.widget.LinearLayoutManager
+            protected int getExtraLayoutSpace(RecyclerView.State state) {
+                return 5000;
+            }
+        };
+        this.linearLayoutManager = linearLayoutManager;
+        linearLayoutManager.setInitialPrefetchItemCount(100);
+        this.listView.setLayoutManager(this.linearLayoutManager);
+        RecyclerListView recyclerListView2 = this.listView;
+        ListAdapter listAdapter = new ListAdapter(context);
+        this.listViewAdapter = listAdapter;
+        recyclerListView2.setAdapter(listAdapter);
+        DefaultItemAnimator defaultItemAnimator = new DefaultItemAnimator();
+        if (this.currentType == 2) {
+            this.listView.setResetSelectorOnChanged(false);
+        }
+        defaultItemAnimator.setSupportsChangeAnimations(false);
+        defaultItemAnimator.setDelayAnimations(false);
+        defaultItemAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+        defaultItemAnimator.setDurations(350L);
+        this.listView.setItemAnimator(defaultItemAnimator);
+        this.listView.setVerticalScrollbarPosition(LocaleController.isRTL ? 1 : 2);
+        frameLayout2.addView(this.listView, LayoutHelper.createFrame(-1, -1.0f));
+        this.listView.setOnScrollListener(new RecyclerView.OnScrollListener() { // from class: org.telegram.ui.ChatRightsEditActivity.5
+            @Override // androidx.recyclerview.widget.RecyclerView.OnScrollListener
+            public void onScrollStateChanged(RecyclerView recyclerView, int i3) {
+                if (i3 == 1) {
+                    AndroidUtilities.hideKeyboard(ChatRightsEditActivity.this.getParentActivity().getCurrentFocus());
+                }
+            }
+        });
+        this.listView.setOnItemClickListener(new RecyclerListView.OnItemClickListener() { // from class: org.telegram.ui.ChatRightsEditActivity$$ExternalSyntheticLambda1
+            @Override // org.telegram.ui.Components.RecyclerListView.OnItemClickListener
+            public final void onItemClick(View view2, int i3) {
+                this.f$0.lambda$createView$6(context, view2, i3);
+            }
+        });
+        return this.fragmentView;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$createView$6(Context context, View view, int i) {
+        TLRPC.TL_chatBannedRights tL_chatBannedRights;
+        TLRPC.TL_chatBannedRights tL_chatBannedRights2;
+        boolean z;
+        boolean z2;
+        View viewFindViewByPosition;
+        String string;
+        if (this.canEdit || (this.currentChat.creator && this.currentType == 0 && i == this.anonymousRow)) {
+            boolean z3 = false;
+            if (i == this.sendMediaRow) {
+                if (!(view instanceof TextCheckCell2) || ((TextCheckCell2) view).isEnabled()) {
+                    this.sendMediaExpanded = !this.sendMediaExpanded;
+                    updateRows(false);
+                    if (this.sendMediaExpanded) {
+                        this.listViewAdapter.notifyItemRangeInserted(this.sendMediaRow + 1, 9);
+                        return;
+                    } else {
+                        this.listViewAdapter.notifyItemRangeRemoved(this.sendMediaRow + 1, 9);
+                        return;
+                    }
+                }
+                return;
+            }
+            int i2 = this.channelMessagesRow;
+            if (i == i2) {
+                if (!(view instanceof TextCheckCell2) || ((TextCheckCell2) view).isEnabled()) {
+                    this.channelMessagesExpanded = !this.channelMessagesExpanded;
+                    updateRows(false);
+                    this.listViewAdapter.notifyItemChanged(this.channelMessagesRow);
+                    if (this.channelMessagesExpanded) {
+                        this.listViewAdapter.notifyItemRangeInserted(this.channelMessagesRow + 1, 3);
+                        return;
+                    } else {
+                        this.listViewAdapter.notifyItemRangeRemoved(this.channelMessagesRow + 1, 3);
+                        return;
+                    }
+                }
+                return;
+            }
+            int i3 = this.channelStoriesRow;
+            if (i == i3) {
+                if (!(view instanceof TextCheckCell2) || ((TextCheckCell2) view).isEnabled()) {
+                    this.channelStoriesExpanded = !this.channelStoriesExpanded;
+                    updateRows(false);
+                    this.listViewAdapter.notifyItemChanged(this.channelStoriesRow);
+                    if (this.channelStoriesExpanded) {
+                        this.listViewAdapter.notifyItemRangeInserted(this.channelStoriesRow + 1, 3);
+                        return;
+                    } else {
+                        this.listViewAdapter.notifyItemRangeRemoved(this.channelStoriesRow + 1, 3);
+                        return;
+                    }
+                }
+                return;
+            }
+            if (i == 0) {
+                Bundle bundle = new Bundle();
+                bundle.putLong("user_id", this.currentUser.id);
+                presentFragment(new ProfileActivity(bundle));
+                return;
+            }
+            if (i == this.removeAdminRow) {
+                int i4 = this.currentType;
+                if (i4 == 0) {
+                    MessagesController.getInstance(this.currentAccount).setUserAdminRole(this.chatId, this.currentUser, new TLRPC.TL_chatAdminRights(), this.currentRank, this.isChannel, getFragmentForAlert(0), this.isAddingNew, false, null, null);
+                    ChatRightsEditActivityDelegate chatRightsEditActivityDelegate = this.delegate;
+                    if (chatRightsEditActivityDelegate != null) {
+                        chatRightsEditActivityDelegate.didSetRights(0, this.adminRights, this.bannedRights, this.currentRank);
+                    }
+                    lambda$onBackPressed$342();
+                    return;
+                }
+                if (i4 == 1) {
+                    this.banning = true;
+                    TLRPC.TL_chatBannedRights tL_chatBannedRights3 = new TLRPC.TL_chatBannedRights();
+                    this.bannedRights = tL_chatBannedRights3;
+                    tL_chatBannedRights3.view_messages = true;
+                    tL_chatBannedRights3.send_media = true;
+                    tL_chatBannedRights3.send_messages = true;
+                    tL_chatBannedRights3.send_stickers = true;
+                    tL_chatBannedRights3.send_gifs = true;
+                    tL_chatBannedRights3.send_games = true;
+                    tL_chatBannedRights3.send_inline = true;
+                    tL_chatBannedRights3.embed_links = true;
+                    tL_chatBannedRights3.pin_messages = true;
+                    tL_chatBannedRights3.send_polls = true;
+                    tL_chatBannedRights3.invite_users = true;
+                    tL_chatBannedRights3.change_info = true;
+                    tL_chatBannedRights3.manage_topics = true;
+                    tL_chatBannedRights3.until_date = 0;
+                    onDonePressed();
+                    return;
+                }
+                return;
+            }
+            if (i == this.transferOwnerRow) {
+                lambda$initTransfer$8(null, null);
+                return;
+            }
+            if (i == this.untilDateRow) {
+                if (getParentActivity() == null) {
+                    return;
+                }
+                final BottomSheet.Builder builder = new BottomSheet.Builder(context);
+                builder.setApplyTopPadding(false);
+                LinearLayout linearLayout = new LinearLayout(context);
+                linearLayout.setOrientation(1);
+                HeaderCell headerCell = new HeaderCell(context, Theme.key_dialogTextBlue2, 23, 15, false);
+                headerCell.setHeight(47);
+                headerCell.setText(LocaleController.getString(R.string.UserRestrictionsDuration));
+                linearLayout.addView(headerCell);
+                LinearLayout linearLayout2 = new LinearLayout(context);
+                linearLayout2.setOrientation(1);
+                linearLayout.addView(linearLayout2, LayoutHelper.createLinear(-1, -2));
+                BottomSheet.BottomSheetCell[] bottomSheetCellArr = new BottomSheet.BottomSheetCell[5];
+                int i5 = 0;
+                for (int i6 = 5; i5 < i6; i6 = 5) {
+                    BottomSheet.BottomSheetCell bottomSheetCell = new BottomSheet.BottomSheetCell(context, 0);
+                    bottomSheetCellArr[i5] = bottomSheetCell;
+                    bottomSheetCell.setPadding(AndroidUtilities.dp(7.0f), 0, AndroidUtilities.dp(7.0f), 0);
+                    bottomSheetCellArr[i5].setTag(Integer.valueOf(i5));
+                    bottomSheetCellArr[i5].setBackgroundDrawable(Theme.getSelectorDrawable(false));
+                    if (i5 == 0) {
+                        string = LocaleController.getString(R.string.UserRestrictionsUntilForever);
+                    } else if (i5 == 1) {
+                        string = LocaleController.formatPluralString("Days", 1, new Object[0]);
+                    } else if (i5 == 2) {
+                        string = LocaleController.formatPluralString("Weeks", 1, new Object[0]);
+                    } else if (i5 == 3) {
+                        string = LocaleController.formatPluralString("Months", 1, new Object[0]);
+                    } else {
+                        string = LocaleController.getString(R.string.UserRestrictionsCustom);
+                    }
+                    bottomSheetCellArr[i5].setTextAndIcon(string, 0);
+                    linearLayout2.addView(bottomSheetCellArr[i5], LayoutHelper.createLinear(-1, -2));
+                    bottomSheetCellArr[i5].setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.ChatRightsEditActivity$$ExternalSyntheticLambda4
+                        @Override // android.view.View.OnClickListener
+                        public final void onClick(View view2) {
+                            this.f$0.lambda$createView$5(builder, view2);
+                        }
+                    });
+                    i5++;
+                }
+                builder.setCustomView(linearLayout);
+                showDialog(builder.create());
+                return;
+            }
+            if (view instanceof CheckBoxCell) {
+                CheckBoxCell checkBoxCell = (CheckBoxCell) view;
+                int i7 = this.channelPostMessagesRow;
+                if (i == i7 || i == this.channelEditMessagesRow || i == this.channelDeleteMessagesRow) {
+                    if (i == i7) {
+                        TLRPC.TL_chatAdminRights tL_chatAdminRights = this.adminRights;
+                        z = !tL_chatAdminRights.post_messages;
+                        tL_chatAdminRights.post_messages = z;
+                    } else if (i == this.channelEditMessagesRow) {
+                        TLRPC.TL_chatAdminRights tL_chatAdminRights2 = this.adminRights;
+                        z = !tL_chatAdminRights2.edit_messages;
+                        tL_chatAdminRights2.edit_messages = z;
+                    } else {
+                        TLRPC.TL_chatAdminRights tL_chatAdminRights3 = this.adminRights;
+                        z = !tL_chatAdminRights3.delete_messages;
+                        tL_chatAdminRights3.delete_messages = z;
+                    }
+                    this.listViewAdapter.notifyItemChanged(i2);
+                    checkBoxCell.setChecked(z, true);
+                    return;
+                }
+                int i8 = this.channelPostStoriesRow;
+                if (i == i8 || i == this.channelEditStoriesRow || i == this.channelDeleteStoriesRow) {
+                    if (i == i8) {
+                        TLRPC.TL_chatAdminRights tL_chatAdminRights4 = this.adminRights;
+                        z2 = !tL_chatAdminRights4.post_stories;
+                        tL_chatAdminRights4.post_stories = z2;
+                    } else if (i == this.channelEditStoriesRow) {
+                        TLRPC.TL_chatAdminRights tL_chatAdminRights5 = this.adminRights;
+                        z2 = !tL_chatAdminRights5.edit_stories;
+                        tL_chatAdminRights5.edit_stories = z2;
+                    } else {
+                        TLRPC.TL_chatAdminRights tL_chatAdminRights6 = this.adminRights;
+                        z2 = !tL_chatAdminRights6.delete_stories;
+                        tL_chatAdminRights6.delete_stories = z2;
+                    }
+                    this.listViewAdapter.notifyItemChanged(i3);
+                    checkBoxCell.setChecked(z2, true);
+                    return;
+                }
+                if (this.currentType != 1 || this.bannedRights == null) {
+                    return;
+                }
+                checkBoxCell.isChecked();
+                if (checkBoxCell.hasIcon()) {
+                    if (this.currentType != 2) {
+                        new AlertDialog.Builder(getParentActivity()).setTitle(LocaleController.getString(R.string.UserRestrictionsCantModify)).setMessage(LocaleController.getString(R.string.UserRestrictionsCantModifyDisabled)).setPositiveButton(LocaleController.getString(R.string.OK), null).create().show();
+                        return;
+                    }
+                    return;
+                }
+                if (i == this.sendPhotosRow) {
+                    TLRPC.TL_chatBannedRights tL_chatBannedRights4 = this.bannedRights;
+                    z3 = !tL_chatBannedRights4.send_photos;
+                    tL_chatBannedRights4.send_photos = z3;
+                } else if (i == this.sendVideosRow) {
+                    TLRPC.TL_chatBannedRights tL_chatBannedRights5 = this.bannedRights;
+                    z3 = !tL_chatBannedRights5.send_videos;
+                    tL_chatBannedRights5.send_videos = z3;
+                } else if (i == this.sendMusicRow) {
+                    TLRPC.TL_chatBannedRights tL_chatBannedRights6 = this.bannedRights;
+                    z3 = !tL_chatBannedRights6.send_audios;
+                    tL_chatBannedRights6.send_audios = z3;
+                } else if (i == this.sendFilesRow) {
+                    TLRPC.TL_chatBannedRights tL_chatBannedRights7 = this.bannedRights;
+                    z3 = !tL_chatBannedRights7.send_docs;
+                    tL_chatBannedRights7.send_docs = z3;
+                } else if (i == this.sendRoundRow) {
+                    TLRPC.TL_chatBannedRights tL_chatBannedRights8 = this.bannedRights;
+                    z3 = !tL_chatBannedRights8.send_roundvideos;
+                    tL_chatBannedRights8.send_roundvideos = z3;
+                } else if (i == this.sendVoiceRow) {
+                    TLRPC.TL_chatBannedRights tL_chatBannedRights9 = this.bannedRights;
+                    z3 = !tL_chatBannedRights9.send_voices;
+                    tL_chatBannedRights9.send_voices = z3;
+                } else if (i == this.sendStickersRow) {
+                    TLRPC.TL_chatBannedRights tL_chatBannedRights10 = this.bannedRights;
+                    z3 = !tL_chatBannedRights10.send_stickers;
+                    tL_chatBannedRights10.send_inline = z3;
+                    tL_chatBannedRights10.send_gifs = z3;
+                    tL_chatBannedRights10.send_games = z3;
+                    tL_chatBannedRights10.send_stickers = z3;
+                } else if (i == this.embedLinksRow) {
+                    if ((this.bannedRights.send_plain || this.defaultBannedRights.send_plain) && (viewFindViewByPosition = this.linearLayoutManager.findViewByPosition(this.sendMessagesRow)) != null) {
+                        AndroidUtilities.shakeViewSpring(viewFindViewByPosition);
+                        BotWebViewVibrationEffect.APP_ERROR.vibrate();
+                        return;
+                    } else {
+                        TLRPC.TL_chatBannedRights tL_chatBannedRights11 = this.bannedRights;
+                        z3 = !tL_chatBannedRights11.embed_links;
+                        tL_chatBannedRights11.embed_links = z3;
+                    }
+                } else if (i == this.sendPollsRow) {
+                    TLRPC.TL_chatBannedRights tL_chatBannedRights12 = this.bannedRights;
+                    z3 = !tL_chatBannedRights12.send_polls;
+                    tL_chatBannedRights12.send_polls = z3;
+                }
+                this.listViewAdapter.notifyItemChanged(this.sendMediaRow);
+                checkBoxCell.setChecked(!z3, true);
+                return;
+            }
+            if (view instanceof TextCheckCell2) {
+                TextCheckCell2 textCheckCell2 = (TextCheckCell2) view;
+                if (textCheckCell2.hasIcon()) {
+                    if (this.currentType != 2) {
+                        new AlertDialog.Builder(getParentActivity()).setTitle(LocaleController.getString(R.string.UserRestrictionsCantModify)).setMessage(LocaleController.getString(R.string.UserRestrictionsCantModifyDisabled)).setPositiveButton(LocaleController.getString(R.string.OK), null).create().show();
+                        return;
+                    }
+                    return;
+                }
+                if (!textCheckCell2.isEnabled()) {
+                    int i9 = this.currentType;
+                    if (i9 == 2 || i9 == 0) {
+                        if ((i != this.changeInfoRow || (tL_chatBannedRights2 = this.defaultBannedRights) == null || tL_chatBannedRights2.change_info) && (i != this.pinMessagesRow || (tL_chatBannedRights = this.defaultBannedRights) == null || tL_chatBannedRights.pin_messages)) {
+                            return;
+                        }
+                        new AlertDialog.Builder(getParentActivity()).setTitle(LocaleController.getString(R.string.UserRestrictionsCantModify)).setMessage(LocaleController.getString(R.string.UserRestrictionsCantModifyEnabled)).setPositiveButton(LocaleController.getString(R.string.OK), null).create().show();
+                        return;
+                    }
+                    return;
+                }
+                if (this.currentType != 2) {
+                    textCheckCell2.setChecked(!textCheckCell2.isChecked());
+                }
+                boolean zIsChecked = textCheckCell2.isChecked();
+                if (i == this.manageRow) {
+                    zIsChecked = !this.asAdmin;
+                    this.asAdmin = zIsChecked;
+                    updateAsAdmin(true);
+                } else if (i == this.changeInfoRow) {
+                    int i10 = this.currentType;
+                    if (i10 == 0 || i10 == 2) {
+                        TLRPC.TL_chatAdminRights tL_chatAdminRights7 = this.adminRights;
+                        zIsChecked = !tL_chatAdminRights7.change_info;
+                        tL_chatAdminRights7.change_info = zIsChecked;
+                    } else {
+                        TLRPC.TL_chatBannedRights tL_chatBannedRights13 = this.bannedRights;
+                        zIsChecked = !tL_chatBannedRights13.change_info;
+                        tL_chatBannedRights13.change_info = zIsChecked;
+                    }
+                } else if (i == this.postMessagesRow) {
+                    TLRPC.TL_chatAdminRights tL_chatAdminRights8 = this.adminRights;
+                    zIsChecked = !tL_chatAdminRights8.post_messages;
+                    tL_chatAdminRights8.post_messages = zIsChecked;
+                } else if (i == this.manageDirectRow) {
+                    TLRPC.TL_chatAdminRights tL_chatAdminRights9 = this.adminRights;
+                    zIsChecked = !tL_chatAdminRights9.manage_direct_messages;
+                    tL_chatAdminRights9.manage_direct_messages = zIsChecked;
+                } else if (i == this.editMesagesRow) {
+                    TLRPC.TL_chatAdminRights tL_chatAdminRights10 = this.adminRights;
+                    zIsChecked = !tL_chatAdminRights10.edit_messages;
+                    tL_chatAdminRights10.edit_messages = zIsChecked;
+                } else if (i == this.deleteMessagesRow) {
+                    TLRPC.TL_chatAdminRights tL_chatAdminRights11 = this.adminRights;
+                    zIsChecked = !tL_chatAdminRights11.delete_messages;
+                    tL_chatAdminRights11.delete_messages = zIsChecked;
+                } else if (i == this.addAdminsRow) {
+                    TLRPC.TL_chatAdminRights tL_chatAdminRights12 = this.adminRights;
+                    zIsChecked = !tL_chatAdminRights12.add_admins;
+                    tL_chatAdminRights12.add_admins = zIsChecked;
+                } else if (i == this.anonymousRow) {
+                    TLRPC.TL_chatAdminRights tL_chatAdminRights13 = this.adminRights;
+                    zIsChecked = !tL_chatAdminRights13.anonymous;
+                    tL_chatAdminRights13.anonymous = zIsChecked;
+                } else if (i == this.banUsersRow) {
+                    TLRPC.TL_chatAdminRights tL_chatAdminRights14 = this.adminRights;
+                    zIsChecked = !tL_chatAdminRights14.ban_users;
+                    tL_chatAdminRights14.ban_users = zIsChecked;
+                } else if (i == this.startVoiceChatRow) {
+                    TLRPC.TL_chatAdminRights tL_chatAdminRights15 = this.adminRights;
+                    zIsChecked = !tL_chatAdminRights15.manage_call;
+                    tL_chatAdminRights15.manage_call = zIsChecked;
+                } else if (i == this.manageTopicsRow) {
+                    int i11 = this.currentType;
+                    if (i11 == 0 || i11 == 2) {
+                        TLRPC.TL_chatAdminRights tL_chatAdminRights16 = this.adminRights;
+                        zIsChecked = !tL_chatAdminRights16.manage_topics;
+                        tL_chatAdminRights16.manage_topics = zIsChecked;
+                    } else {
+                        TLRPC.TL_chatBannedRights tL_chatBannedRights14 = this.bannedRights;
+                        zIsChecked = !tL_chatBannedRights14.manage_topics;
+                        tL_chatBannedRights14.manage_topics = zIsChecked;
+                    }
+                } else if (i == this.addUsersRow) {
+                    int i12 = this.currentType;
+                    if (i12 == 0 || i12 == 2) {
+                        TLRPC.TL_chatAdminRights tL_chatAdminRights17 = this.adminRights;
+                        zIsChecked = !tL_chatAdminRights17.invite_users;
+                        tL_chatAdminRights17.invite_users = zIsChecked;
+                    } else {
+                        TLRPC.TL_chatBannedRights tL_chatBannedRights15 = this.bannedRights;
+                        zIsChecked = !tL_chatBannedRights15.invite_users;
+                        tL_chatBannedRights15.invite_users = zIsChecked;
+                    }
+                } else if (i == this.pinMessagesRow) {
+                    int i13 = this.currentType;
+                    if (i13 == 0 || i13 == 2) {
+                        TLRPC.TL_chatAdminRights tL_chatAdminRights18 = this.adminRights;
+                        zIsChecked = !tL_chatAdminRights18.pin_messages;
+                        tL_chatAdminRights18.pin_messages = zIsChecked;
+                    } else {
+                        TLRPC.TL_chatBannedRights tL_chatBannedRights16 = this.bannedRights;
+                        zIsChecked = !tL_chatBannedRights16.pin_messages;
+                        tL_chatBannedRights16.pin_messages = zIsChecked;
+                    }
+                } else if (this.currentType == 1 && this.bannedRights != null) {
+                    boolean zIsChecked2 = textCheckCell2.isChecked();
+                    if (i == this.sendMessagesRow) {
+                        TLRPC.TL_chatBannedRights tL_chatBannedRights17 = this.bannedRights;
+                        zIsChecked = !tL_chatBannedRights17.send_plain;
+                        tL_chatBannedRights17.send_plain = zIsChecked;
+                    }
+                    if (zIsChecked2) {
+                        TLRPC.TL_chatBannedRights tL_chatBannedRights18 = this.bannedRights;
+                        if ((!tL_chatBannedRights18.send_plain || !tL_chatBannedRights18.embed_links || !tL_chatBannedRights18.send_inline || !tL_chatBannedRights18.send_photos || !tL_chatBannedRights18.send_videos || !tL_chatBannedRights18.send_audios || !tL_chatBannedRights18.send_docs || !tL_chatBannedRights18.send_voices || !tL_chatBannedRights18.send_roundvideos || !tL_chatBannedRights18.send_polls) && tL_chatBannedRights18.view_messages) {
+                            tL_chatBannedRights18.view_messages = false;
+                        }
+                    }
+                    int i14 = this.embedLinksRow;
+                    if (i14 >= 0) {
+                        this.listViewAdapter.notifyItemChanged(i14);
+                    }
+                    int i15 = this.sendMediaRow;
+                    if (i15 >= 0) {
+                        this.listViewAdapter.notifyItemChanged(i15);
+                    }
+                }
+                if (this.currentType == 2) {
+                    if (this.asAdmin && zIsChecked) {
+                        z3 = true;
+                    }
+                    textCheckCell2.setChecked(z3);
+                }
+                updateRows(true);
+            }
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$createView$5(BottomSheet.Builder builder, View view) {
+        int iIntValue = ((Integer) view.getTag()).intValue();
+        if (iIntValue == 0) {
+            this.bannedRights.until_date = 0;
+            this.listViewAdapter.notifyItemChanged(this.untilDateRow);
+        } else if (iIntValue == 1) {
+            this.bannedRights.until_date = ConnectionsManager.getInstance(this.currentAccount).getCurrentTime() + 86400;
+            this.listViewAdapter.notifyItemChanged(this.untilDateRow);
+        } else if (iIntValue == 2) {
+            this.bannedRights.until_date = ConnectionsManager.getInstance(this.currentAccount).getCurrentTime() + 604800;
+            this.listViewAdapter.notifyItemChanged(this.untilDateRow);
+        } else if (iIntValue == 3) {
+            this.bannedRights.until_date = ConnectionsManager.getInstance(this.currentAccount).getCurrentTime() + 2592000;
+            this.listViewAdapter.notifyItemChanged(this.untilDateRow);
+        } else if (iIntValue == 4) {
+            Calendar calendar = Calendar.getInstance();
+            try {
+                DatePickerDialog datePickerDialog = new DatePickerDialog(getParentActivity(), new DatePickerDialog.OnDateSetListener() { // from class: org.telegram.ui.ChatRightsEditActivity$$ExternalSyntheticLambda11
+                    @Override // android.app.DatePickerDialog.OnDateSetListener
+                    public final void onDateSet(DatePicker datePicker, int i, int i2, int i3) {
+                        this.f$0.lambda$createView$2(datePicker, i, i2, i3);
+                    }
+                }, calendar.get(1), calendar.get(2), calendar.get(5));
+                final DatePicker datePicker = datePickerDialog.getDatePicker();
+                Calendar calendar2 = Calendar.getInstance();
+                calendar2.setTimeInMillis(System.currentTimeMillis());
+                calendar2.set(11, calendar2.getMinimum(11));
+                calendar2.set(12, calendar2.getMinimum(12));
+                calendar2.set(13, calendar2.getMinimum(13));
+                calendar2.set(14, calendar2.getMinimum(14));
+                datePicker.setMinDate(calendar2.getTimeInMillis());
+                calendar2.setTimeInMillis(System.currentTimeMillis() + 31536000000L);
+                calendar2.set(11, calendar2.getMaximum(11));
+                calendar2.set(12, calendar2.getMaximum(12));
+                calendar2.set(13, calendar2.getMaximum(13));
+                calendar2.set(14, calendar2.getMaximum(14));
+                datePicker.setMaxDate(calendar2.getTimeInMillis());
+                datePickerDialog.setButton(-1, LocaleController.getString(R.string.Set), datePickerDialog);
+                datePickerDialog.setButton(-2, LocaleController.getString(R.string.Cancel), new DialogInterface.OnClickListener() { // from class: org.telegram.ui.ChatRightsEditActivity$$ExternalSyntheticLambda12
+                    @Override // android.content.DialogInterface.OnClickListener
+                    public final void onClick(DialogInterface dialogInterface, int i) {
+                        ChatRightsEditActivity.lambda$createView$3(dialogInterface, i);
+                    }
+                });
+                datePickerDialog.setOnShowListener(new DialogInterface.OnShowListener() { // from class: org.telegram.ui.ChatRightsEditActivity$$ExternalSyntheticLambda13
+                    @Override // android.content.DialogInterface.OnShowListener
+                    public final void onShow(DialogInterface dialogInterface) {
+                        ChatRightsEditActivity.lambda$createView$4(datePicker, dialogInterface);
+                    }
+                });
+                showDialog(datePickerDialog);
+            } catch (Exception e) {
+                FileLog.e(e);
+            }
+        }
+        builder.getDismissRunnable().run();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$createView$2(DatePicker datePicker, int i, int i2, int i3) {
+        Calendar calendar = Calendar.getInstance();
+        calendar.clear();
+        calendar.set(i, i2, i3);
+        final int time = (int) (calendar.getTime().getTime() / 1000);
+        try {
+            TimePickerDialog timePickerDialog = new TimePickerDialog(getParentActivity(), new TimePickerDialog.OnTimeSetListener() { // from class: org.telegram.ui.ChatRightsEditActivity$$ExternalSyntheticLambda19
+                @Override // android.app.TimePickerDialog.OnTimeSetListener
+                public final void onTimeSet(TimePicker timePicker, int i4, int i5) {
+                    this.f$0.lambda$createView$0(time, timePicker, i4, i5);
+                }
+            }, 0, 0, true);
+            timePickerDialog.setButton(-1, LocaleController.getString(R.string.Set), timePickerDialog);
+            timePickerDialog.setButton(-2, LocaleController.getString(R.string.Cancel), new DialogInterface.OnClickListener() { // from class: org.telegram.ui.ChatRightsEditActivity$$ExternalSyntheticLambda20
+                @Override // android.content.DialogInterface.OnClickListener
+                public final void onClick(DialogInterface dialogInterface, int i4) {
+                    ChatRightsEditActivity.lambda$createView$1(dialogInterface, i4);
+                }
+            });
+            showDialog(timePickerDialog);
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$createView$0(int i, TimePicker timePicker, int i2, int i3) {
+        this.bannedRights.until_date = i + (i2 * 3600) + (i3 * 60);
+        this.listViewAdapter.notifyItemChanged(this.untilDateRow);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public static /* synthetic */ void lambda$createView$4(DatePicker datePicker, DialogInterface dialogInterface) {
+        int childCount = datePicker.getChildCount();
+        for (int i = 0; i < childCount; i++) {
+            View childAt = datePicker.getChildAt(i);
+            ViewGroup.LayoutParams layoutParams = childAt.getLayoutParams();
+            layoutParams.width = -1;
+            childAt.setLayoutParams(layoutParams);
+        }
+    }
+
+    @Override // org.telegram.ui.ActionBar.BaseFragment
+    public void onResume() {
+        super.onResume();
+        ListAdapter listAdapter = this.listViewAdapter;
+        if (listAdapter != null) {
+            listAdapter.notifyDataSetChanged();
+        }
+        AndroidUtilities.requestAdjustResize(getParentActivity(), this.classGuid);
+    }
+
+    private boolean isDefaultAdminRights() {
+        TLRPC.TL_chatAdminRights tL_chatAdminRights = this.adminRights;
+        boolean z = tL_chatAdminRights.change_info;
+        return (z && tL_chatAdminRights.delete_messages && tL_chatAdminRights.ban_users && tL_chatAdminRights.invite_users && tL_chatAdminRights.pin_messages && ((!this.isForum || tL_chatAdminRights.manage_topics) && tL_chatAdminRights.manage_call && !tL_chatAdminRights.add_admins && !tL_chatAdminRights.anonymous)) || !(z || tL_chatAdminRights.delete_messages || tL_chatAdminRights.ban_users || tL_chatAdminRights.invite_users || tL_chatAdminRights.pin_messages || ((this.isForum && tL_chatAdminRights.manage_topics) || tL_chatAdminRights.manage_call || tL_chatAdminRights.add_admins || tL_chatAdminRights.anonymous));
+    }
+
+    private boolean hasAllAdminRights() {
+        if (this.isChannel) {
+            TLRPC.TL_chatAdminRights tL_chatAdminRights = this.adminRights;
+            return tL_chatAdminRights.change_info && tL_chatAdminRights.post_messages && tL_chatAdminRights.edit_messages && tL_chatAdminRights.delete_messages && tL_chatAdminRights.invite_users && tL_chatAdminRights.add_admins && tL_chatAdminRights.manage_call && tL_chatAdminRights.post_stories && tL_chatAdminRights.edit_stories && tL_chatAdminRights.delete_stories && tL_chatAdminRights.manage_direct_messages;
+        }
+        TLRPC.TL_chatAdminRights tL_chatAdminRights2 = this.adminRights;
+        if (tL_chatAdminRights2.change_info && tL_chatAdminRights2.delete_messages && tL_chatAdminRights2.ban_users && tL_chatAdminRights2.invite_users && tL_chatAdminRights2.pin_messages && tL_chatAdminRights2.add_admins && tL_chatAdminRights2.manage_call) {
+            return !this.isForum || tL_chatAdminRights2.manage_topics;
+        }
+        return false;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    /* JADX INFO: renamed from: initTransfer, reason: merged with bridge method [inline-methods] */
+    public void lambda$initTransfer$8(final TLRPC.InputCheckPasswordSRP inputCheckPasswordSRP, final TwoStepVerificationActivity twoStepVerificationActivity) {
+        if (getParentActivity() == null) {
+            return;
+        }
+        if (inputCheckPasswordSRP != null && !ChatObject.isChannel(this.currentChat)) {
+            MessagesController.getInstance(this.currentAccount).convertToMegaGroup(getParentActivity(), this.chatId, this, new MessagesStorage.LongCallback() { // from class: org.telegram.ui.ChatRightsEditActivity$$ExternalSyntheticLambda14
+                @Override // org.telegram.messenger.MessagesStorage.LongCallback
+                public final void run(long j) {
+                    this.f$0.lambda$initTransfer$7(inputCheckPasswordSRP, twoStepVerificationActivity, j);
+                }
+            });
+            return;
+        }
+        final TLRPC.TL_channels_editCreator tL_channels_editCreator = new TLRPC.TL_channels_editCreator();
+        if (ChatObject.isChannel(this.currentChat)) {
+            TLRPC.TL_inputChannel tL_inputChannel = new TLRPC.TL_inputChannel();
+            tL_channels_editCreator.channel = tL_inputChannel;
+            TLRPC.Chat chat = this.currentChat;
+            tL_inputChannel.channel_id = chat.id;
+            tL_inputChannel.access_hash = chat.access_hash;
+        } else {
+            tL_channels_editCreator.channel = new TLRPC.TL_inputChannelEmpty();
+        }
+        tL_channels_editCreator.password = inputCheckPasswordSRP != null ? inputCheckPasswordSRP : new TLRPC.TL_inputCheckPasswordEmpty();
+        tL_channels_editCreator.user_id = getMessagesController().getInputUser(this.currentUser);
+        getConnectionsManager().sendRequest(tL_channels_editCreator, new RequestDelegate() { // from class: org.telegram.ui.ChatRightsEditActivity$$ExternalSyntheticLambda15
+            @Override // org.telegram.tgnet.RequestDelegate
+            public final void run(TLObject tLObject, TLRPC.TL_error tL_error) {
+                this.f$0.lambda$initTransfer$14(inputCheckPasswordSRP, twoStepVerificationActivity, tL_channels_editCreator, tLObject, tL_error);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$initTransfer$7(TLRPC.InputCheckPasswordSRP inputCheckPasswordSRP, TwoStepVerificationActivity twoStepVerificationActivity, long j) {
+        if (j != 0) {
+            this.chatId = j;
+            this.currentChat = MessagesController.getInstance(this.currentAccount).getChat(Long.valueOf(j));
+            lambda$initTransfer$8(inputCheckPasswordSRP, twoStepVerificationActivity);
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$initTransfer$14(final TLRPC.InputCheckPasswordSRP inputCheckPasswordSRP, final TwoStepVerificationActivity twoStepVerificationActivity, final TLRPC.TL_channels_editCreator tL_channels_editCreator, TLObject tLObject, final TLRPC.TL_error tL_error) {
+        AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.ChatRightsEditActivity$$ExternalSyntheticLambda21
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$initTransfer$13(tL_error, inputCheckPasswordSRP, twoStepVerificationActivity, tL_channels_editCreator);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$initTransfer$13(TLRPC.TL_error tL_error, TLRPC.InputCheckPasswordSRP inputCheckPasswordSRP, final TwoStepVerificationActivity twoStepVerificationActivity, TLRPC.TL_channels_editCreator tL_channels_editCreator) {
+        int i;
+        if (tL_error == null) {
+            if (inputCheckPasswordSRP != null) {
+                this.delegate.didChangeOwner(this.currentUser);
+                removeSelfFromStack();
+                twoStepVerificationActivity.needHideProgress();
+                twoStepVerificationActivity.lambda$onBackPressed$342();
+                return;
+            }
+            return;
+        }
+        if (getParentActivity() == null) {
+            return;
+        }
+        if ("PASSWORD_HASH_INVALID".equals(tL_error.text)) {
+            if (inputCheckPasswordSRP == null) {
+                AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+                if (this.isChannel) {
+                    builder.setTitle(LocaleController.getString(R.string.EditAdminChannelTransfer));
+                } else {
+                    builder.setTitle(LocaleController.getString(R.string.EditAdminGroupTransfer));
+                }
+                builder.setMessage(AndroidUtilities.replaceTags(LocaleController.formatString("EditAdminTransferReadyAlertText", R.string.EditAdminTransferReadyAlertText, this.currentChat.title, UserObject.getFirstName(this.currentUser))));
+                builder.setPositiveButton(LocaleController.getString(R.string.EditAdminTransferChangeOwner), new AlertDialog.OnButtonClickListener() { // from class: org.telegram.ui.ChatRightsEditActivity$$ExternalSyntheticLambda22
+                    @Override // org.telegram.ui.ActionBar.AlertDialog.OnButtonClickListener
+                    public final void onClick(AlertDialog alertDialog, int i2) {
+                        this.f$0.lambda$initTransfer$9(alertDialog, i2);
+                    }
+                });
+                builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+                showDialog(builder.create());
+                return;
+            }
+            return;
+        }
+        if ("PASSWORD_MISSING".equals(tL_error.text) || tL_error.text.startsWith("PASSWORD_TOO_FRESH_") || tL_error.text.startsWith("SESSION_TOO_FRESH_")) {
+            if (twoStepVerificationActivity != null) {
+                twoStepVerificationActivity.needHideProgress();
+            }
+            AlertDialog.Builder builder2 = new AlertDialog.Builder(getParentActivity());
+            builder2.setTitle(LocaleController.getString(R.string.EditAdminTransferAlertTitle));
+            LinearLayout linearLayout = new LinearLayout(getParentActivity());
+            linearLayout.setPadding(AndroidUtilities.dp(24.0f), AndroidUtilities.dp(2.0f), AndroidUtilities.dp(24.0f), 0);
+            linearLayout.setOrientation(1);
+            builder2.setView(linearLayout);
+            TextView textView = new TextView(getParentActivity());
+            int i2 = Theme.key_dialogTextBlack;
+            textView.setTextColor(Theme.getColor(i2));
+            textView.setTextSize(1, 16.0f);
+            textView.setGravity((LocaleController.isRTL ? 5 : 3) | 48);
+            if (this.isChannel) {
+                textView.setText(AndroidUtilities.replaceTags(LocaleController.formatString("EditChannelAdminTransferAlertText", R.string.EditChannelAdminTransferAlertText, UserObject.getFirstName(this.currentUser))));
+            } else {
+                textView.setText(AndroidUtilities.replaceTags(LocaleController.formatString("EditAdminTransferAlertText", R.string.EditAdminTransferAlertText, UserObject.getFirstName(this.currentUser))));
+            }
+            linearLayout.addView(textView, LayoutHelper.createLinear(-1, -2));
+            LinearLayout linearLayout2 = new LinearLayout(getParentActivity());
+            linearLayout2.setOrientation(0);
+            linearLayout.addView(linearLayout2, LayoutHelper.createLinear(-1, -2, 0.0f, 11.0f, 0.0f, 0.0f));
+            ImageView imageView = new ImageView(getParentActivity());
+            int i3 = R.drawable.list_circle;
+            imageView.setImageResource(i3);
+            imageView.setPadding(LocaleController.isRTL ? AndroidUtilities.dp(11.0f) : 0, AndroidUtilities.dp(9.0f), LocaleController.isRTL ? 0 : AndroidUtilities.dp(11.0f), 0);
+            int color = Theme.getColor(i2);
+            PorterDuff.Mode mode = PorterDuff.Mode.MULTIPLY;
+            imageView.setColorFilter(new PorterDuffColorFilter(color, mode));
+            TextView textView2 = new TextView(getParentActivity());
+            textView2.setTextColor(Theme.getColor(i2));
+            textView2.setTextSize(1, 16.0f);
+            textView2.setGravity((LocaleController.isRTL ? 5 : 3) | 48);
+            textView2.setText(AndroidUtilities.replaceTags(LocaleController.getString(R.string.EditAdminTransferAlertText1)));
+            if (LocaleController.isRTL) {
+                linearLayout2.addView(textView2, LayoutHelper.createLinear(-1, -2));
+                linearLayout2.addView(imageView, LayoutHelper.createLinear(-2, -2, 5));
+            } else {
+                linearLayout2.addView(imageView, LayoutHelper.createLinear(-2, -2));
+                linearLayout2.addView(textView2, LayoutHelper.createLinear(-1, -2));
+            }
+            LinearLayout linearLayout3 = new LinearLayout(getParentActivity());
+            linearLayout3.setOrientation(0);
+            linearLayout.addView(linearLayout3, LayoutHelper.createLinear(-1, -2, 0.0f, 11.0f, 0.0f, 0.0f));
+            ImageView imageView2 = new ImageView(getParentActivity());
+            imageView2.setImageResource(i3);
+            imageView2.setPadding(LocaleController.isRTL ? AndroidUtilities.dp(11.0f) : 0, AndroidUtilities.dp(9.0f), LocaleController.isRTL ? 0 : AndroidUtilities.dp(11.0f), 0);
+            imageView2.setColorFilter(new PorterDuffColorFilter(Theme.getColor(i2), mode));
+            TextView textView3 = new TextView(getParentActivity());
+            textView3.setTextColor(Theme.getColor(i2));
+            textView3.setTextSize(1, 16.0f);
+            textView3.setGravity((LocaleController.isRTL ? 5 : 3) | 48);
+            textView3.setText(AndroidUtilities.replaceTags(LocaleController.getString(R.string.EditAdminTransferAlertText2)));
+            if (LocaleController.isRTL) {
+                linearLayout3.addView(textView3, LayoutHelper.createLinear(-1, -2));
+                i = 5;
+                linearLayout3.addView(imageView2, LayoutHelper.createLinear(-2, -2, 5));
+            } else {
+                i = 5;
+                linearLayout3.addView(imageView2, LayoutHelper.createLinear(-2, -2));
+                linearLayout3.addView(textView3, LayoutHelper.createLinear(-1, -2));
+            }
+            if ("PASSWORD_MISSING".equals(tL_error.text)) {
+                builder2.setPositiveButton(LocaleController.getString(R.string.EditAdminTransferSetPassword), new AlertDialog.OnButtonClickListener() { // from class: org.telegram.ui.ChatRightsEditActivity$$ExternalSyntheticLambda24
+                    @Override // org.telegram.ui.ActionBar.AlertDialog.OnButtonClickListener
+                    public final void onClick(AlertDialog alertDialog, int i4) {
+                        this.f$0.lambda$initTransfer$10(alertDialog, i4);
+                    }
+                });
+                builder2.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+            } else {
+                TextView textView4 = new TextView(getParentActivity());
+                textView4.setTextColor(Theme.getColor(i2));
+                textView4.setTextSize(1, 16.0f);
+                textView4.setGravity((LocaleController.isRTL ? i : 3) | 48);
+                textView4.setText(LocaleController.getString(R.string.EditAdminTransferAlertText3));
+                linearLayout.addView(textView4, LayoutHelper.createLinear(-1, -2, 0.0f, 11.0f, 0.0f, 0.0f));
+                builder2.setNegativeButton(LocaleController.getString(R.string.OK), null);
+            }
+            showDialog(builder2.create());
+            return;
+        }
+        if ("SRP_ID_INVALID".equals(tL_error.text)) {
+            ConnectionsManager.getInstance(this.currentAccount).sendRequest(new TL_account$getPassword(), new RequestDelegate() { // from class: org.telegram.ui.ChatRightsEditActivity$$ExternalSyntheticLambda23
+                @Override // org.telegram.tgnet.RequestDelegate
+                public final void run(TLObject tLObject, TLRPC.TL_error tL_error2) {
+                    this.f$0.lambda$initTransfer$12(twoStepVerificationActivity, tLObject, tL_error2);
+                }
+            }, 8);
+            return;
+        }
+        if (tL_error.text.equals("CHANNELS_TOO_MUCH")) {
+            if (getParentActivity() != null && !AccountInstance.getInstance(this.currentAccount).getUserConfig().isPremium()) {
+                showDialog(new LimitReachedBottomSheet(this, getParentActivity(), 5, this.currentAccount, null));
+                return;
+            } else {
+                presentFragment(new TooManyCommunitiesActivity(1));
+                return;
+            }
+        }
+        if (twoStepVerificationActivity != null) {
+            twoStepVerificationActivity.needHideProgress();
+            twoStepVerificationActivity.lambda$onBackPressed$342();
+        }
+        AlertsCreator.showAddUserAlert(tL_error.text, this, this.isChannel, tL_channels_editCreator);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$initTransfer$9(AlertDialog alertDialog, int i) {
+        final TwoStepVerificationActivity twoStepVerificationActivity = new TwoStepVerificationActivity();
+        twoStepVerificationActivity.setDelegate(0, new TwoStepVerificationActivity.TwoStepVerificationActivityDelegate() { // from class: org.telegram.ui.ChatRightsEditActivity$$ExternalSyntheticLambda26
+            @Override // org.telegram.ui.TwoStepVerificationActivity.TwoStepVerificationActivityDelegate
+            public final void didEnterPassword(TLRPC.InputCheckPasswordSRP inputCheckPasswordSRP) {
+                this.f$0.lambda$initTransfer$8(twoStepVerificationActivity, inputCheckPasswordSRP);
+            }
+        });
+        presentFragment(twoStepVerificationActivity);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$initTransfer$10(AlertDialog alertDialog, int i) {
+        presentFragment(new TwoStepVerificationSetupActivity(6, null));
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$initTransfer$12(final TwoStepVerificationActivity twoStepVerificationActivity, final TLObject tLObject, final TLRPC.TL_error tL_error) {
+        AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.ChatRightsEditActivity$$ExternalSyntheticLambda25
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$initTransfer$11(tL_error, tLObject, twoStepVerificationActivity);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$initTransfer$11(TLRPC.TL_error tL_error, TLObject tLObject, TwoStepVerificationActivity twoStepVerificationActivity) {
+        if (tL_error == null) {
+            TL_account$Password tL_account$Password = (TL_account$Password) tLObject;
+            twoStepVerificationActivity.setCurrentPasswordInfo(null, tL_account$Password);
+            TwoStepVerificationActivity.initPasswordNewAlgo(tL_account$Password);
+            lambda$initTransfer$8(twoStepVerificationActivity.getNewSrpPassword(), twoStepVerificationActivity);
+        }
+    }
+
+    @Override // org.telegram.ui.ActionBar.BaseFragment
+    public boolean onFragmentCreate() {
+        getNotificationCenter().addObserver(this, NotificationCenter.dialogDeleted);
+        return super.onFragmentCreate();
+    }
+
+    @Override // org.telegram.ui.ActionBar.BaseFragment
+    public void onFragmentDestroy() {
+        getNotificationCenter().removeObserver(this, NotificationCenter.dialogDeleted);
+        super.onFragmentDestroy();
+    }
+
+    @Override // org.telegram.messenger.NotificationCenter.NotificationCenterDelegate
+    public void didReceivedNotification(int i, int i2, Object... objArr) {
+        if (i == NotificationCenter.dialogDeleted) {
+            if ((-this.chatId) == ((Long) objArr[0]).longValue()) {
+                INavigationLayout iNavigationLayout = this.parentLayout;
+                if (iNavigationLayout != null && iNavigationLayout.getLastFragment() == this) {
+                    lambda$onBackPressed$342();
+                } else {
+                    removeSelfFromStack();
+                }
+            }
+        }
+    }
+
+    private void updateRows(boolean z) {
+        int i;
+        int i2;
+        int iMin = Math.min(this.transferOwnerShadowRow, this.transferOwnerRow);
+        this.manageRow = -1;
+        this.changeInfoRow = -1;
+        this.postMessagesRow = -1;
+        this.manageDirectRow = -1;
+        this.editMesagesRow = -1;
+        this.deleteMessagesRow = -1;
+        this.addAdminsRow = -1;
+        this.anonymousRow = -1;
+        this.banUsersRow = -1;
+        this.addUsersRow = -1;
+        this.pinMessagesRow = -1;
+        this.rightsShadowRow = -1;
+        this.removeAdminRow = -1;
+        this.removeAdminShadowRow = -1;
+        this.cantEditInfoRow = -1;
+        this.transferOwnerShadowRow = -1;
+        this.transferOwnerRow = -1;
+        this.rankHeaderRow = -1;
+        this.rankRow = -1;
+        this.rankInfoRow = -1;
+        this.sendMessagesRow = -1;
+        this.sendMediaRow = -1;
+        this.channelMessagesRow = -1;
+        this.channelPostMessagesRow = -1;
+        this.channelEditMessagesRow = -1;
+        this.channelDeleteMessagesRow = -1;
+        this.channelStoriesRow = -1;
+        this.channelPostStoriesRow = -1;
+        this.channelEditStoriesRow = -1;
+        this.channelDeleteStoriesRow = -1;
+        this.sendPhotosRow = -1;
+        this.sendVideosRow = -1;
+        this.sendMusicRow = -1;
+        this.sendFilesRow = -1;
+        this.sendVoiceRow = -1;
+        this.sendRoundRow = -1;
+        this.sendStickersRow = -1;
+        this.sendPollsRow = -1;
+        this.embedLinksRow = -1;
+        this.startVoiceChatRow = -1;
+        this.untilSectionRow = -1;
+        this.untilDateRow = -1;
+        this.addBotButtonRow = -1;
+        this.manageTopicsRow = -1;
+        this.rowCount = 3;
+        this.permissionsStartRow = 3;
+        int i3 = this.currentType;
+        if (i3 == 0 || i3 == 2) {
+            if (this.isChannel) {
+                this.changeInfoRow = 3;
+                this.rowCount = 5;
+                this.channelMessagesRow = 4;
+                if (this.channelMessagesExpanded) {
+                    this.channelPostMessagesRow = 5;
+                    this.channelEditMessagesRow = 6;
+                    this.rowCount = 8;
+                    this.channelDeleteMessagesRow = 7;
+                }
+                int i4 = this.rowCount;
+                int i5 = i4 + 1;
+                this.rowCount = i5;
+                this.channelStoriesRow = i4;
+                if (this.channelStoriesExpanded) {
+                    this.channelPostStoriesRow = i5;
+                    this.channelEditStoriesRow = i4 + 2;
+                    this.rowCount = i4 + 4;
+                    this.channelDeleteStoriesRow = i4 + 3;
+                }
+                int i6 = this.rowCount;
+                this.manageDirectRow = i6;
+                this.addUsersRow = i6 + 1;
+                this.startVoiceChatRow = i6 + 2;
+                this.addAdminsRow = i6 + 3;
+                this.rowCount = i6 + 5;
+                this.banUsersRow = i6 + 4;
+            } else {
+                if (i3 == 2) {
+                    this.rowCount = 4;
+                    this.manageRow = 3;
+                }
+                int i7 = this.rowCount;
+                this.changeInfoRow = i7;
+                this.deleteMessagesRow = i7 + 1;
+                this.banUsersRow = i7 + 2;
+                this.addUsersRow = i7 + 3;
+                this.rowCount = i7 + 5;
+                this.pinMessagesRow = i7 + 4;
+                if (ChatObject.isChannel(this.currentChat)) {
+                    int i8 = this.rowCount;
+                    int i9 = i8 + 1;
+                    this.rowCount = i9;
+                    this.channelStoriesRow = i8;
+                    if (this.channelStoriesExpanded) {
+                        this.channelPostStoriesRow = i9;
+                        this.channelEditStoriesRow = i8 + 2;
+                        this.rowCount = i8 + 4;
+                        this.channelDeleteStoriesRow = i8 + 3;
+                    }
+                }
+                int i10 = this.rowCount;
+                this.startVoiceChatRow = i10;
+                this.addAdminsRow = i10 + 1;
+                int i11 = i10 + 3;
+                this.rowCount = i11;
+                this.anonymousRow = i10 + 2;
+                if (this.isForum) {
+                    this.rowCount = i10 + 4;
+                    this.manageTopicsRow = i11;
+                }
+            }
+        } else if (i3 == 1) {
+            this.sendMessagesRow = 3;
+            this.rowCount = 5;
+            this.sendMediaRow = 4;
+            if (this.sendMediaExpanded) {
+                this.sendPhotosRow = 5;
+                this.sendVideosRow = 6;
+                this.sendFilesRow = 7;
+                this.sendMusicRow = 8;
+                this.sendVoiceRow = 9;
+                this.sendRoundRow = 10;
+                this.sendStickersRow = 11;
+                this.sendPollsRow = 12;
+                this.rowCount = 14;
+                this.embedLinksRow = 13;
+            }
+            int i12 = this.rowCount;
+            this.addUsersRow = i12;
+            this.pinMessagesRow = i12 + 1;
+            int i13 = i12 + 3;
+            this.rowCount = i13;
+            this.changeInfoRow = i12 + 2;
+            if (this.isForum) {
+                this.rowCount = i12 + 4;
+                this.manageTopicsRow = i13;
+            }
+            int i14 = this.rowCount;
+            this.untilSectionRow = i14;
+            this.rowCount = i14 + 2;
+            this.untilDateRow = i14 + 1;
+        }
+        int i15 = this.rowCount;
+        this.permissionsEndRow = i15;
+        if (this.canEdit) {
+            if (!this.isChannel && ((i2 = this.currentType) == 0 || (i2 == 2 && this.asAdmin))) {
+                this.rightsShadowRow = i15;
+                this.rankHeaderRow = i15 + 1;
+                this.rankRow = i15 + 2;
+                this.rowCount = i15 + 4;
+                this.rankInfoRow = i15 + 3;
+            }
+            TLRPC.Chat chat = this.currentChat;
+            if (chat != null && chat.creator && this.currentType == 0 && hasAllAdminRights() && !this.currentUser.bot) {
+                int i16 = this.rightsShadowRow;
+                if (i16 == -1) {
+                    int i17 = this.rowCount;
+                    this.rowCount = i17 + 1;
+                    this.transferOwnerShadowRow = i17;
+                }
+                int i18 = this.rowCount;
+                int i19 = i18 + 1;
+                this.rowCount = i19;
+                this.transferOwnerRow = i18;
+                if (i16 != -1) {
+                    this.rowCount = i18 + 2;
+                    this.transferOwnerShadowRow = i19;
+                }
+            }
+            if (this.initialIsSet) {
+                if (this.rightsShadowRow == -1) {
+                    int i20 = this.rowCount;
+                    this.rowCount = i20 + 1;
+                    this.rightsShadowRow = i20;
+                }
+                int i21 = this.rowCount;
+                this.removeAdminRow = i21;
+                this.rowCount = i21 + 2;
+                this.removeAdminShadowRow = i21 + 1;
+            }
+        } else if (this.currentType == 0) {
+            if (!this.isChannel && (!this.currentRank.isEmpty() || (this.currentChat.creator && UserObject.isUserSelf(this.currentUser)))) {
+                int i22 = this.rowCount;
+                this.rightsShadowRow = i22;
+                this.rankHeaderRow = i22 + 1;
+                this.rowCount = i22 + 3;
+                this.rankRow = i22 + 2;
+                if (this.currentChat.creator && UserObject.isUserSelf(this.currentUser)) {
+                    int i23 = this.rowCount;
+                    this.rowCount = i23 + 1;
+                    this.rankInfoRow = i23;
+                } else {
+                    int i24 = this.rowCount;
+                    this.rowCount = i24 + 1;
+                    this.cantEditInfoRow = i24;
+                }
+            } else {
+                int i25 = this.rowCount;
+                this.rowCount = i25 + 1;
+                this.cantEditInfoRow = i25;
+            }
+        } else {
+            this.rowCount = i15 + 1;
+            this.rightsShadowRow = i15;
+        }
+        if (this.currentType == 2) {
+            int i26 = this.rowCount;
+            this.rowCount = i26 + 1;
+            this.addBotButtonRow = i26;
+        }
+        if (z) {
+            if (iMin == -1 && (i = this.transferOwnerShadowRow) != -1) {
+                this.listViewAdapter.notifyItemRangeInserted(Math.min(i, this.transferOwnerRow), 2);
+            } else {
+                if (iMin == -1 || this.transferOwnerShadowRow != -1) {
+                    return;
+                }
+                this.listViewAdapter.notifyItemRangeRemoved(iMin, 2);
+            }
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    /* JADX WARN: Code restructure failed: missing block: B:21:0x003d, code lost:
+    
+        if (isDefaultAdminRights() == false) goto L22;
+     */
+    /*
+        Code decompiled incorrectly, please refer to instructions dump.
+        To view partially-correct add '--show-bad-code' argument
+    */
+    public void onDonePressed() {
+        /*
+            Method dump skipped, instruction units count: 531
+            To view this dump add '--comments-level debug' option
+        */
+        throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.ChatRightsEditActivity.onDonePressed():void");
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onDonePressed$15(long j) {
+        if (j != 0) {
+            this.chatId = j;
+            this.currentChat = MessagesController.getInstance(this.currentAccount).getChat(Long.valueOf(j));
+            onDonePressed();
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onDonePressed$16() {
+        ChatRightsEditActivityDelegate chatRightsEditActivityDelegate = this.delegate;
+        if (chatRightsEditActivityDelegate != null) {
+            TLRPC.TL_chatAdminRights tL_chatAdminRights = this.adminRights;
+            chatRightsEditActivityDelegate.didSetRights((tL_chatAdminRights.change_info || tL_chatAdminRights.post_messages || tL_chatAdminRights.manage_direct_messages || tL_chatAdminRights.edit_messages || tL_chatAdminRights.delete_messages || tL_chatAdminRights.ban_users || tL_chatAdminRights.invite_users || (this.isForum && tL_chatAdminRights.manage_topics) || tL_chatAdminRights.pin_messages || tL_chatAdminRights.add_admins || tL_chatAdminRights.anonymous || tL_chatAdminRights.manage_call || ((this.isChannel && (tL_chatAdminRights.post_stories || tL_chatAdminRights.edit_stories || tL_chatAdminRights.delete_stories)) || tL_chatAdminRights.other)) ? 1 : 0, tL_chatAdminRights, this.bannedRights, this.currentRank);
+            lambda$onBackPressed$342();
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ boolean lambda$onDonePressed$17(TLRPC.TL_error tL_error) {
+        setLoading(false);
+        if (tL_error == null || !"USER_PRIVACY_RESTRICTED".equals(tL_error.text)) {
+            return true;
+        }
+        LimitReachedBottomSheet limitReachedBottomSheet = new LimitReachedBottomSheet(this, getParentActivity(), 11, this.currentAccount, getResourceProvider());
+        ArrayList arrayList = new ArrayList();
+        arrayList.add(this.currentUser);
+        limitReachedBottomSheet.setRestrictedUsers(this.currentChat, arrayList, null, null, null);
+        limitReachedBottomSheet.show();
+        return false;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onDonePressed$21(AlertDialog alertDialog, int i) {
+        setLoading(true);
+        Runnable runnable = new Runnable() { // from class: org.telegram.ui.ChatRightsEditActivity$$ExternalSyntheticLambda16
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$onDonePressed$18();
+            }
+        };
+        if (this.asAdmin || this.initialAsAdmin) {
+            getMessagesController().setUserAdminRole(this.currentChat.id, this.currentUser, this.asAdmin ? this.adminRights : emptyAdminRights(false), this.currentRank, false, this, this.isAddingNew, this.asAdmin, this.botHash, runnable, new MessagesController.ErrorDelegate() { // from class: org.telegram.ui.ChatRightsEditActivity$$ExternalSyntheticLambda18
+                @Override // org.telegram.messenger.MessagesController.ErrorDelegate
+                public final boolean run(TLRPC.TL_error tL_error) {
+                    return this.f$0.lambda$onDonePressed$19(tL_error);
+                }
+            });
+        } else {
+            getMessagesController().addUserToChat(this.currentChat.id, this.currentUser, 0, this.botHash, this, true, runnable, new MessagesController.ErrorDelegate() { // from class: org.telegram.ui.ChatRightsEditActivity$$ExternalSyntheticLambda17
+                @Override // org.telegram.messenger.MessagesController.ErrorDelegate
+                public final boolean run(TLRPC.TL_error tL_error) {
+                    return this.f$0.lambda$onDonePressed$20(tL_error);
+                }
+            });
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onDonePressed$18() {
+        ChatRightsEditActivityDelegate chatRightsEditActivityDelegate = this.delegate;
+        if (chatRightsEditActivityDelegate != null) {
+            chatRightsEditActivityDelegate.didSetRights(0, this.asAdmin ? this.adminRights : null, null, this.currentRank);
+        }
+        this.closingKeyboardAfterFinish = true;
+        Bundle bundle = new Bundle();
+        bundle.putBoolean("scrollToTopOnResume", true);
+        bundle.putLong("chat_id", this.currentChat.id);
+        if (!getMessagesController().checkCanOpenChat(bundle, this)) {
+            setLoading(false);
+            return;
+        }
+        ChatActivity chatActivity = new ChatActivity(bundle);
+        presentFragment(chatActivity, true);
+        if (BulletinFactory.canShowBulletin(chatActivity)) {
+            boolean z = this.isAddingNew;
+            if (z && this.asAdmin) {
+                BulletinFactory.createAddedAsAdminBulletin(chatActivity, this.currentUser.first_name).show();
+            } else {
+                if (z || this.initialAsAdmin || !this.asAdmin) {
+                    return;
+                }
+                BulletinFactory.createPromoteToAdminBulletin(chatActivity, this.currentUser.first_name).show();
+            }
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ boolean lambda$onDonePressed$19(TLRPC.TL_error tL_error) {
+        setLoading(false);
+        return true;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ boolean lambda$onDonePressed$20(TLRPC.TL_error tL_error) {
+        setLoading(false);
+        return true;
+    }
+
+    public void setLoading(boolean z) {
+        ValueAnimator valueAnimator = this.doneDrawableAnimator;
+        if (valueAnimator != null) {
+            valueAnimator.cancel();
+        }
+        this.loading = z;
+        this.actionBar.getBackButton().setEnabled(!this.loading);
+        CrossfadeDrawable crossfadeDrawable = this.doneDrawable;
+        if (crossfadeDrawable != null) {
+            ValueAnimator valueAnimatorOfFloat = ValueAnimator.ofFloat(crossfadeDrawable.getProgress(), this.loading ? 1.0f : 0.0f);
+            this.doneDrawableAnimator = valueAnimatorOfFloat;
+            valueAnimatorOfFloat.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() { // from class: org.telegram.ui.ChatRightsEditActivity$$ExternalSyntheticLambda9
+                @Override // android.animation.ValueAnimator.AnimatorUpdateListener
+                public final void onAnimationUpdate(ValueAnimator valueAnimator2) {
+                    this.f$0.lambda$setLoading$22(valueAnimator2);
+                }
+            });
+            this.doneDrawableAnimator.addListener(new AnimatorListenerAdapter() { // from class: org.telegram.ui.ChatRightsEditActivity.6
+                @Override // android.animation.AnimatorListenerAdapter, android.animation.Animator.AnimatorListener
+                public void onAnimationCancel(Animator animator) {
+                    ChatRightsEditActivity chatRightsEditActivity = ChatRightsEditActivity.this;
+                    chatRightsEditActivity.doneDrawable.setProgress(chatRightsEditActivity.loading ? 1.0f : 0.0f);
+                    ChatRightsEditActivity.this.doneDrawable.invalidateSelf();
+                }
+            });
+            this.doneDrawableAnimator.setDuration((long) (Math.abs(this.doneDrawable.getProgress() - (this.loading ? 1.0f : 0.0f)) * 150.0f));
+            this.doneDrawableAnimator.start();
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$setLoading$22(ValueAnimator valueAnimator) {
+        this.doneDrawable.setProgress(((Float) valueAnimator.getAnimatedValue()).floatValue());
+        this.doneDrawable.invalidateSelf();
+    }
+
+    public void setDelegate(ChatRightsEditActivityDelegate chatRightsEditActivityDelegate) {
+        this.delegate = chatRightsEditActivityDelegate;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public boolean checkDiscard() {
+        boolean zEquals;
+        int i = this.currentType;
+        if (i == 2) {
+            return true;
+        }
+        if (i == 1) {
+            zEquals = this.currentBannedRights.equals(ChatObject.getBannedRightsString(this.bannedRights));
+        } else {
+            zEquals = this.initialRank.equals(this.currentRank);
+        }
+        if (zEquals) {
+            return true;
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle(LocaleController.getString(R.string.UserRestrictionsApplyChanges));
+        builder.setMessage(AndroidUtilities.replaceTags(LocaleController.formatString("UserRestrictionsApplyChangesText", R.string.UserRestrictionsApplyChangesText, MessagesController.getInstance(this.currentAccount).getChat(Long.valueOf(this.chatId)).title)));
+        builder.setPositiveButton(LocaleController.getString(R.string.ApplyTheme), new AlertDialog.OnButtonClickListener() { // from class: org.telegram.ui.ChatRightsEditActivity$$ExternalSyntheticLambda2
+            @Override // org.telegram.ui.ActionBar.AlertDialog.OnButtonClickListener
+            public final void onClick(AlertDialog alertDialog, int i2) {
+                this.f$0.lambda$checkDiscard$23(alertDialog, i2);
+            }
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.PassportDiscard), new AlertDialog.OnButtonClickListener() { // from class: org.telegram.ui.ChatRightsEditActivity$$ExternalSyntheticLambda3
+            @Override // org.telegram.ui.ActionBar.AlertDialog.OnButtonClickListener
+            public final void onClick(AlertDialog alertDialog, int i2) {
+                this.f$0.lambda$checkDiscard$24(alertDialog, i2);
+            }
+        });
+        showDialog(builder.create());
+        return false;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$checkDiscard$23(AlertDialog alertDialog, int i) {
+        onDonePressed();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$checkDiscard$24(AlertDialog alertDialog, int i) {
+        lambda$onBackPressed$342();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public void setTextLeft(View view) {
+        if (view instanceof HeaderCell) {
+            HeaderCell headerCell = (HeaderCell) view;
+            String str = this.currentRank;
+            int iCodePointCount = 16 - (str != null ? str.codePointCount(0, str.length()) : 0);
+            if (iCodePointCount <= 4.8f) {
+                headerCell.setText2(String.format("%d", Integer.valueOf(iCodePointCount)));
+                SimpleTextView textView2 = headerCell.getTextView2();
+                int i = iCodePointCount < 0 ? Theme.key_text_RedRegular : Theme.key_windowBackgroundWhiteGrayText3;
+                textView2.setTextColor(Theme.getColor(i));
+                textView2.setTag(Integer.valueOf(i));
+                return;
+            }
+            headerCell.setText2("");
+        }
+    }
+
+    @Override // org.telegram.ui.ActionBar.BaseFragment
+    public boolean onBackPressed() {
+        return checkDiscard();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    class ListAdapter extends RecyclerListView.SelectionAdapter {
+        private boolean ignoreTextChange;
+        private Context mContext;
+        private final int VIEW_TYPE_USER_CELL = 0;
+        private final int VIEW_TYPE_INFO_CELL = 1;
+        private final int VIEW_TYPE_TRANSFER_CELL = 2;
+        private final int VIEW_TYPE_HEADER_CELL = 3;
+        private final int VIEW_TYPE_SWITCH_CELL = 4;
+        private final int VIEW_TYPE_SHADOW_CELL = 5;
+        private final int VIEW_TYPE_UNTIL_DATE_CELL = 6;
+        private final int VIEW_TYPE_RANK_CELL = 7;
+        private final int VIEW_TYPE_ADD_BOT_CELL = 8;
+        private final int VIEW_TYPE_EXPANDABLE_SWITCH = 9;
+        private final int VIEW_TYPE_INNER_CHECK = 10;
+
+        public ListAdapter(Context context) {
+            if (ChatRightsEditActivity.this.currentType == 2) {
+                setHasStableIds(true);
+            }
+            this.mContext = context;
+        }
+
+        @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+        public long getItemId(int i) {
+            ChatRightsEditActivity chatRightsEditActivity = ChatRightsEditActivity.this;
+            if (chatRightsEditActivity.currentType == 2) {
+                if (i == chatRightsEditActivity.manageRow) {
+                    return 1L;
+                }
+                if (i == chatRightsEditActivity.changeInfoRow) {
+                    return 2L;
+                }
+                if (i == chatRightsEditActivity.postMessagesRow) {
+                    return 3L;
+                }
+                if (i == chatRightsEditActivity.editMesagesRow) {
+                    return 4L;
+                }
+                if (i == chatRightsEditActivity.deleteMessagesRow) {
+                    return 5L;
+                }
+                if (i == chatRightsEditActivity.addAdminsRow) {
+                    return 6L;
+                }
+                if (i == chatRightsEditActivity.anonymousRow) {
+                    return 7L;
+                }
+                if (i == chatRightsEditActivity.banUsersRow) {
+                    return 8L;
+                }
+                if (i == chatRightsEditActivity.addUsersRow) {
+                    return 9L;
+                }
+                if (i == chatRightsEditActivity.pinMessagesRow) {
+                    return 10L;
+                }
+                if (i == chatRightsEditActivity.rightsShadowRow) {
+                    return 11L;
+                }
+                if (i == chatRightsEditActivity.removeAdminRow) {
+                    return 12L;
+                }
+                if (i == chatRightsEditActivity.removeAdminShadowRow) {
+                    return 13L;
+                }
+                if (i == chatRightsEditActivity.cantEditInfoRow) {
+                    return 14L;
+                }
+                if (i == chatRightsEditActivity.transferOwnerShadowRow) {
+                    return 15L;
+                }
+                if (i == chatRightsEditActivity.transferOwnerRow) {
+                    return 16L;
+                }
+                if (i == chatRightsEditActivity.rankHeaderRow) {
+                    return 17L;
+                }
+                if (i == chatRightsEditActivity.rankRow) {
+                    return 18L;
+                }
+                if (i == chatRightsEditActivity.rankInfoRow) {
+                    return 19L;
+                }
+                if (i == chatRightsEditActivity.sendMessagesRow) {
+                    return 20L;
+                }
+                if (i == chatRightsEditActivity.sendPhotosRow) {
+                    return 21L;
+                }
+                if (i == chatRightsEditActivity.sendStickersRow) {
+                    return 22L;
+                }
+                if (i == chatRightsEditActivity.sendPollsRow) {
+                    return 23L;
+                }
+                if (i == chatRightsEditActivity.embedLinksRow) {
+                    return 24L;
+                }
+                if (i == chatRightsEditActivity.startVoiceChatRow) {
+                    return 25L;
+                }
+                if (i == chatRightsEditActivity.untilSectionRow) {
+                    return 26L;
+                }
+                if (i == chatRightsEditActivity.untilDateRow) {
+                    return 27L;
+                }
+                if (i == chatRightsEditActivity.addBotButtonRow) {
+                    return 28L;
+                }
+                if (i == chatRightsEditActivity.manageTopicsRow) {
+                    return 29L;
+                }
+                if (i == chatRightsEditActivity.sendVideosRow) {
+                    return 30L;
+                }
+                if (i == chatRightsEditActivity.sendFilesRow) {
+                    return 31L;
+                }
+                if (i == chatRightsEditActivity.sendMusicRow) {
+                    return 32L;
+                }
+                if (i == chatRightsEditActivity.sendVoiceRow) {
+                    return 33L;
+                }
+                if (i == chatRightsEditActivity.sendRoundRow) {
+                    return 34L;
+                }
+                if (i == chatRightsEditActivity.sendMediaRow) {
+                    return 35L;
+                }
+                if (i == chatRightsEditActivity.channelMessagesRow) {
+                    return 36L;
+                }
+                if (i == chatRightsEditActivity.channelPostMessagesRow) {
+                    return 37L;
+                }
+                if (i == chatRightsEditActivity.channelEditMessagesRow) {
+                    return 38L;
+                }
+                if (i == chatRightsEditActivity.channelDeleteMessagesRow) {
+                    return 39L;
+                }
+                if (i == chatRightsEditActivity.channelStoriesRow) {
+                    return 40L;
+                }
+                if (i == chatRightsEditActivity.channelPostStoriesRow) {
+                    return 41L;
+                }
+                if (i == chatRightsEditActivity.channelEditStoriesRow) {
+                    return 42L;
+                }
+                if (i == chatRightsEditActivity.channelDeleteStoriesRow) {
+                    return 43L;
+                }
+                return i == chatRightsEditActivity.manageDirectRow ? 44L : 0L;
+            }
+            return super.getItemId(i);
+        }
+
+        @Override // org.telegram.ui.Components.RecyclerListView.SelectionAdapter
+        public boolean isEnabled(RecyclerView.ViewHolder viewHolder) {
+            TLRPC.TL_chatBannedRights tL_chatBannedRights;
+            TLRPC.TL_chatBannedRights tL_chatBannedRights2;
+            int i;
+            int itemViewType = viewHolder.getItemViewType();
+            ChatRightsEditActivity chatRightsEditActivity = ChatRightsEditActivity.this;
+            if (chatRightsEditActivity.currentChat.creator && (((i = chatRightsEditActivity.currentType) == 0 || (i == 2 && chatRightsEditActivity.asAdmin)) && itemViewType == 4 && viewHolder.getAdapterPosition() == ChatRightsEditActivity.this.anonymousRow)) {
+                return true;
+            }
+            ChatRightsEditActivity chatRightsEditActivity2 = ChatRightsEditActivity.this;
+            if (!chatRightsEditActivity2.canEdit) {
+                return false;
+            }
+            int i2 = chatRightsEditActivity2.currentType;
+            if ((i2 == 0 || i2 == 2) && itemViewType == 4) {
+                int adapterPosition = viewHolder.getAdapterPosition();
+                ChatRightsEditActivity chatRightsEditActivity3 = ChatRightsEditActivity.this;
+                if (adapterPosition == chatRightsEditActivity3.manageRow) {
+                    if (chatRightsEditActivity3.myAdminRights.add_admins) {
+                        return true;
+                    }
+                    TLRPC.Chat chat = chatRightsEditActivity3.currentChat;
+                    return chat != null && chat.creator;
+                }
+                if (chatRightsEditActivity3.currentType == 2 && !chatRightsEditActivity3.asAdmin) {
+                    return false;
+                }
+                if (adapterPosition == chatRightsEditActivity3.changeInfoRow) {
+                    return chatRightsEditActivity3.myAdminRights.change_info && ((tL_chatBannedRights2 = chatRightsEditActivity3.defaultBannedRights) == null || tL_chatBannedRights2.change_info || chatRightsEditActivity3.isChannel);
+                }
+                if (adapterPosition == chatRightsEditActivity3.postMessagesRow) {
+                    return chatRightsEditActivity3.myAdminRights.post_messages;
+                }
+                if (adapterPosition == chatRightsEditActivity3.manageDirectRow) {
+                    return chatRightsEditActivity3.myAdminRights.manage_direct_messages;
+                }
+                if (adapterPosition == chatRightsEditActivity3.editMesagesRow) {
+                    return chatRightsEditActivity3.myAdminRights.edit_messages;
+                }
+                if (adapterPosition == chatRightsEditActivity3.deleteMessagesRow) {
+                    return chatRightsEditActivity3.myAdminRights.delete_messages;
+                }
+                if (adapterPosition == chatRightsEditActivity3.startVoiceChatRow) {
+                    return chatRightsEditActivity3.myAdminRights.manage_call;
+                }
+                if (adapterPosition == chatRightsEditActivity3.addAdminsRow) {
+                    return chatRightsEditActivity3.myAdminRights.add_admins;
+                }
+                if (adapterPosition == chatRightsEditActivity3.anonymousRow) {
+                    return chatRightsEditActivity3.myAdminRights.anonymous;
+                }
+                if (adapterPosition == chatRightsEditActivity3.banUsersRow) {
+                    return chatRightsEditActivity3.myAdminRights.ban_users;
+                }
+                if (adapterPosition == chatRightsEditActivity3.addUsersRow) {
+                    return chatRightsEditActivity3.myAdminRights.invite_users;
+                }
+                if (adapterPosition == chatRightsEditActivity3.pinMessagesRow) {
+                    return chatRightsEditActivity3.myAdminRights.pin_messages && ((tL_chatBannedRights = chatRightsEditActivity3.defaultBannedRights) == null || tL_chatBannedRights.pin_messages);
+                }
+                if (adapterPosition == chatRightsEditActivity3.manageTopicsRow) {
+                    return chatRightsEditActivity3.myAdminRights.manage_topics;
+                }
+                if (adapterPosition == chatRightsEditActivity3.channelPostStoriesRow) {
+                    return chatRightsEditActivity3.myAdminRights.post_stories;
+                }
+                if (adapterPosition == chatRightsEditActivity3.channelEditStoriesRow) {
+                    return chatRightsEditActivity3.myAdminRights.edit_stories;
+                }
+                if (adapterPosition == chatRightsEditActivity3.channelDeleteStoriesRow) {
+                    return chatRightsEditActivity3.myAdminRights.delete_stories;
+                }
+            }
+            return (itemViewType == 3 || itemViewType == 1 || itemViewType == 5 || itemViewType == 8) ? false : true;
+        }
+
+        @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+        public int getItemCount() {
+            return ChatRightsEditActivity.this.rowCount;
+        }
+
+        @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+        public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup viewGroup, int i) {
+            View view;
+            View shadowSectionCell;
+            switch (i) {
+                case 0:
+                    UserCell2 userCell2 = new UserCell2(this.mContext, 4, 0);
+                    userCell2.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                    view = userCell2;
+                    shadowSectionCell = view;
+                    break;
+                case 1:
+                    TextInfoPrivacyCell textInfoPrivacyCell = new TextInfoPrivacyCell(this.mContext);
+                    textInfoPrivacyCell.setBackgroundDrawable(Theme.getThemedDrawableByKey(this.mContext, R.drawable.greydivider_bottom, Theme.key_windowBackgroundGrayShadow));
+                    shadowSectionCell = textInfoPrivacyCell;
+                    break;
+                case 2:
+                default:
+                    TextSettingsCell textSettingsCell = new TextSettingsCell(this.mContext);
+                    textSettingsCell.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                    shadowSectionCell = textSettingsCell;
+                    break;
+                case 3:
+                    HeaderCell headerCell = new HeaderCell(this.mContext, Theme.key_windowBackgroundWhiteBlueHeader, 21, 15, true);
+                    headerCell.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                    shadowSectionCell = headerCell;
+                    break;
+                case 4:
+                case 9:
+                    TextCheckCell2 textCheckCell2 = new TextCheckCell2(this.mContext);
+                    textCheckCell2.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                    shadowSectionCell = textCheckCell2;
+                    break;
+                case 5:
+                    shadowSectionCell = new ShadowSectionCell(this.mContext);
+                    break;
+                case 6:
+                    TextDetailCell textDetailCell = new TextDetailCell(this.mContext);
+                    textDetailCell.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                    shadowSectionCell = textDetailCell;
+                    break;
+                case 7:
+                    ChatRightsEditActivity chatRightsEditActivity = ChatRightsEditActivity.this;
+                    PollEditTextCell pollEditTextCell = new PollEditTextCell(this.mContext, null);
+                    chatRightsEditActivity.rankEditTextCell = pollEditTextCell;
+                    pollEditTextCell.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                    pollEditTextCell.addTextWatcher(new TextWatcher() { // from class: org.telegram.ui.ChatRightsEditActivity.ListAdapter.1
+                        @Override // android.text.TextWatcher
+                        public void beforeTextChanged(CharSequence charSequence, int i2, int i3, int i4) {
+                        }
+
+                        @Override // android.text.TextWatcher
+                        public void onTextChanged(CharSequence charSequence, int i2, int i3, int i4) {
+                        }
+
+                        @Override // android.text.TextWatcher
+                        public void afterTextChanged(Editable editable) {
+                            ListAdapter listAdapter = ListAdapter.this;
+                            if (listAdapter.ignoreTextChange) {
+                                return;
+                            }
+                            ChatRightsEditActivity.this.currentRank = editable.toString();
+                            ChatRightsEditActivity chatRightsEditActivity2 = ChatRightsEditActivity.this;
+                            RecyclerView.ViewHolder viewHolderFindViewHolderForAdapterPosition = chatRightsEditActivity2.listView.findViewHolderForAdapterPosition(chatRightsEditActivity2.rankHeaderRow);
+                            if (viewHolderFindViewHolderForAdapterPosition != null) {
+                                ChatRightsEditActivity.this.setTextLeft(viewHolderFindViewHolderForAdapterPosition.itemView);
+                            }
+                        }
+                    });
+                    view = pollEditTextCell;
+                    shadowSectionCell = view;
+                    break;
+                case 8:
+                    ChatRightsEditActivity.this.addBotButtonContainer = new FrameLayout(this.mContext);
+                    FrameLayout frameLayout = ChatRightsEditActivity.this.addBotButtonContainer;
+                    int i2 = Theme.key_windowBackgroundGray;
+                    frameLayout.setBackgroundColor(Theme.getColor(i2));
+                    ChatRightsEditActivity.this.addBotButton = new FrameLayout(this.mContext);
+                    ChatRightsEditActivity.this.addBotButtonText = new AnimatedTextView(this.mContext, true, false, false);
+                    ChatRightsEditActivity.this.addBotButtonText.setTypeface(AndroidUtilities.bold());
+                    ChatRightsEditActivity.this.addBotButtonText.setTextColor(-1);
+                    ChatRightsEditActivity.this.addBotButtonText.setTextSize(AndroidUtilities.dp(14.0f));
+                    ChatRightsEditActivity.this.addBotButtonText.setGravity(17);
+                    AnimatedTextView animatedTextView = ChatRightsEditActivity.this.addBotButtonText;
+                    StringBuilder sb = new StringBuilder();
+                    sb.append(LocaleController.getString(R.string.AddBotButton));
+                    sb.append(" ");
+                    sb.append(LocaleController.getString(ChatRightsEditActivity.this.asAdmin ? R.string.AddBotButtonAsAdmin : R.string.AddBotButtonAsMember));
+                    animatedTextView.setText(sb.toString());
+                    ChatRightsEditActivity chatRightsEditActivity2 = ChatRightsEditActivity.this;
+                    chatRightsEditActivity2.addBotButton.addView(chatRightsEditActivity2.addBotButtonText, LayoutHelper.createFrame(-2, -2, 17));
+                    ChatRightsEditActivity.this.addBotButton.setBackground(Theme.AdaptiveRipple.filledRectByKey(Theme.key_featuredStickers_addButton, 4.0f));
+                    ChatRightsEditActivity.this.addBotButton.setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.ChatRightsEditActivity$ListAdapter$$ExternalSyntheticLambda0
+                        @Override // android.view.View.OnClickListener
+                        public final void onClick(View view2) {
+                            this.f$0.lambda$onCreateViewHolder$0(view2);
+                        }
+                    });
+                    ChatRightsEditActivity chatRightsEditActivity3 = ChatRightsEditActivity.this;
+                    chatRightsEditActivity3.addBotButtonContainer.addView(chatRightsEditActivity3.addBotButton, LayoutHelper.createFrame(-1, 48.0f, 119, 14.0f, 28.0f, 14.0f, 14.0f));
+                    ChatRightsEditActivity.this.addBotButtonContainer.setLayoutParams(new RecyclerView.LayoutParams(-1, -2));
+                    View view2 = new View(this.mContext);
+                    view2.setBackgroundColor(Theme.getColor(i2));
+                    ChatRightsEditActivity.this.addBotButtonContainer.setClipChildren(false);
+                    ChatRightsEditActivity.this.addBotButtonContainer.setClipToPadding(false);
+                    ChatRightsEditActivity.this.addBotButtonContainer.addView(view2, LayoutHelper.createFrame(-1, 800.0f, 87, 0.0f, 0.0f, 0.0f, -800.0f));
+                    shadowSectionCell = ChatRightsEditActivity.this.addBotButtonContainer;
+                    break;
+                case 10:
+                    CheckBoxCell checkBoxCell = new CheckBoxCell(this.mContext, 4, 21, ChatRightsEditActivity.this.getResourceProvider());
+                    checkBoxCell.setPad(1);
+                    checkBoxCell.getCheckBoxRound().setDrawBackgroundAsArc(14);
+                    checkBoxCell.getCheckBoxRound().setColor(Theme.key_switch2TrackChecked, Theme.key_radioBackground, Theme.key_checkboxCheck);
+                    checkBoxCell.setEnabled(true);
+                    checkBoxCell.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                    view = checkBoxCell;
+                    shadowSectionCell = view;
+                    break;
+            }
+            return new RecyclerListView.Holder(shadowSectionCell);
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$onCreateViewHolder$0(View view) {
+            ChatRightsEditActivity.this.onDonePressed();
+        }
+
+        /* JADX WARN: Removed duplicated region for block: B:34:0x0090  */
+        @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+        /*
+            Code decompiled incorrectly, please refer to instructions dump.
+            To view partially-correct add '--show-bad-code' argument
+        */
+        public void onBindViewHolder(androidx.recyclerview.widget.RecyclerView.ViewHolder r12, int r13) {
+            /*
+                Method dump skipped, instruction units count: 2832
+                To view this dump add '--comments-level debug' option
+            */
+            throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.ChatRightsEditActivity.ListAdapter.onBindViewHolder(androidx.recyclerview.widget.RecyclerView$ViewHolder, int):void");
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$onBindViewHolder$1(TextCheckCell2 textCheckCell2) {
+            if (textCheckCell2.isEnabled()) {
+                if (ChatRightsEditActivity.this.allDefaultMediaBanned()) {
+                    new AlertDialog.Builder(ChatRightsEditActivity.this.getParentActivity()).setTitle(LocaleController.getString(R.string.UserRestrictionsCantModify)).setMessage(LocaleController.getString(R.string.UserRestrictionsCantModifyEnabled)).setPositiveButton(LocaleController.getString(R.string.OK), null).create().show();
+                    return;
+                }
+                boolean z = !textCheckCell2.isChecked();
+                textCheckCell2.setChecked(z);
+                ChatRightsEditActivity.this.setSendMediaEnabled(z);
+            }
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$onBindViewHolder$2(TextCheckCell2 textCheckCell2) {
+            if (textCheckCell2.isEnabled()) {
+                boolean zIsChecked = textCheckCell2.isChecked();
+                textCheckCell2.setChecked(zIsChecked);
+                ChatRightsEditActivity.this.setChannelMessagesEnabled(zIsChecked);
+            }
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$onBindViewHolder$3(TextCheckCell2 textCheckCell2) {
+            if (textCheckCell2.isEnabled()) {
+                boolean zIsChecked = textCheckCell2.isChecked();
+                textCheckCell2.setChecked(zIsChecked);
+                ChatRightsEditActivity.this.setChannelStoriesEnabled(zIsChecked);
+            }
+        }
+
+        @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+        public void onViewAttachedToWindow(RecyclerView.ViewHolder viewHolder) {
+            int adapterPosition = viewHolder.getAdapterPosition();
+            ChatRightsEditActivity chatRightsEditActivity = ChatRightsEditActivity.this;
+            if (adapterPosition == chatRightsEditActivity.rankHeaderRow) {
+                chatRightsEditActivity.setTextLeft(viewHolder.itemView);
+            }
+        }
+
+        @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+        public void onViewDetachedFromWindow(RecyclerView.ViewHolder viewHolder) {
+            int adapterPosition = viewHolder.getAdapterPosition();
+            ChatRightsEditActivity chatRightsEditActivity = ChatRightsEditActivity.this;
+            if (adapterPosition != chatRightsEditActivity.rankRow || chatRightsEditActivity.getParentActivity() == null) {
+                return;
+            }
+            AndroidUtilities.hideKeyboard(ChatRightsEditActivity.this.getParentActivity().getCurrentFocus());
+        }
+
+        @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+        public int getItemViewType(int i) {
+            if (ChatRightsEditActivity.this.isExpandableSendMediaRow(i)) {
+                return 10;
+            }
+            ChatRightsEditActivity chatRightsEditActivity = ChatRightsEditActivity.this;
+            if (i == chatRightsEditActivity.sendMediaRow || i == chatRightsEditActivity.channelMessagesRow || i == chatRightsEditActivity.channelStoriesRow) {
+                return 9;
+            }
+            if (i == 0) {
+                return 0;
+            }
+            if (i == 1 || i == chatRightsEditActivity.rightsShadowRow || i == chatRightsEditActivity.removeAdminShadowRow || i == chatRightsEditActivity.untilSectionRow || i == chatRightsEditActivity.transferOwnerShadowRow) {
+                return 5;
+            }
+            if (i == 2 || i == chatRightsEditActivity.rankHeaderRow) {
+                return 3;
+            }
+            if (i == chatRightsEditActivity.changeInfoRow || i == chatRightsEditActivity.postMessagesRow || i == chatRightsEditActivity.manageDirectRow || i == chatRightsEditActivity.editMesagesRow || i == chatRightsEditActivity.deleteMessagesRow || i == chatRightsEditActivity.addAdminsRow || i == chatRightsEditActivity.banUsersRow || i == chatRightsEditActivity.addUsersRow || i == chatRightsEditActivity.pinMessagesRow || i == chatRightsEditActivity.sendMessagesRow || i == chatRightsEditActivity.anonymousRow || i == chatRightsEditActivity.startVoiceChatRow || i == chatRightsEditActivity.manageRow || i == chatRightsEditActivity.manageTopicsRow) {
+                return 4;
+            }
+            if (i == chatRightsEditActivity.cantEditInfoRow || i == chatRightsEditActivity.rankInfoRow) {
+                return 1;
+            }
+            if (i == chatRightsEditActivity.untilDateRow) {
+                return 6;
+            }
+            if (i == chatRightsEditActivity.rankRow) {
+                return 7;
+            }
+            return i == chatRightsEditActivity.addBotButtonRow ? 8 : 2;
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public void setSendMediaEnabled(boolean z) {
+        TLRPC.TL_chatBannedRights tL_chatBannedRights = this.bannedRights;
+        boolean z2 = !z;
+        tL_chatBannedRights.send_media = z2;
+        tL_chatBannedRights.send_photos = z2;
+        tL_chatBannedRights.send_videos = z2;
+        tL_chatBannedRights.send_stickers = z2;
+        tL_chatBannedRights.send_gifs = z2;
+        tL_chatBannedRights.send_games = z2;
+        tL_chatBannedRights.send_inline = z2;
+        tL_chatBannedRights.send_audios = z2;
+        tL_chatBannedRights.send_docs = z2;
+        tL_chatBannedRights.send_voices = z2;
+        tL_chatBannedRights.send_roundvideos = z2;
+        tL_chatBannedRights.embed_links = z2;
+        tL_chatBannedRights.send_polls = z2;
+        AndroidUtilities.updateVisibleRows(this.listView);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public int getSendMediaSelectedCount() {
+        TLRPC.TL_chatBannedRights tL_chatBannedRights = this.bannedRights;
+        int i = (tL_chatBannedRights.send_photos || this.defaultBannedRights.send_photos) ? 0 : 1;
+        if (!tL_chatBannedRights.send_videos && !this.defaultBannedRights.send_videos) {
+            i++;
+        }
+        if (!tL_chatBannedRights.send_stickers && !this.defaultBannedRights.send_stickers) {
+            i++;
+        }
+        if (!tL_chatBannedRights.send_audios && !this.defaultBannedRights.send_audios) {
+            i++;
+        }
+        if (!tL_chatBannedRights.send_docs && !this.defaultBannedRights.send_docs) {
+            i++;
+        }
+        if (!tL_chatBannedRights.send_voices && !this.defaultBannedRights.send_voices) {
+            i++;
+        }
+        if (!tL_chatBannedRights.send_roundvideos && !this.defaultBannedRights.send_roundvideos) {
+            i++;
+        }
+        if (!tL_chatBannedRights.embed_links) {
+            TLRPC.TL_chatBannedRights tL_chatBannedRights2 = this.defaultBannedRights;
+            if (!tL_chatBannedRights2.embed_links && !tL_chatBannedRights.send_plain && !tL_chatBannedRights2.send_plain) {
+                i++;
+            }
+        }
+        return (tL_chatBannedRights.send_polls || this.defaultBannedRights.send_polls) ? i : i + 1;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    /* JADX WARN: Multi-variable type inference failed */
+    /* JADX WARN: Type inference failed for: r1v0, types: [boolean, int] */
+    public int getChannelMessagesSelectedCount() {
+        TLRPC.TL_chatAdminRights tL_chatAdminRights = this.adminRights;
+        ?? r1 = tL_chatAdminRights.post_messages;
+        int i = r1;
+        if (tL_chatAdminRights.edit_messages) {
+            i = r1 + 1;
+        }
+        return tL_chatAdminRights.delete_messages ? i + 1 : i;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public void setChannelMessagesEnabled(boolean z) {
+        TLRPC.TL_chatAdminRights tL_chatAdminRights = this.adminRights;
+        boolean z2 = !z;
+        tL_chatAdminRights.post_messages = z2;
+        tL_chatAdminRights.edit_messages = z2;
+        tL_chatAdminRights.delete_messages = z2;
+        AndroidUtilities.updateVisibleRows(this.listView);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    /* JADX WARN: Multi-variable type inference failed */
+    /* JADX WARN: Type inference failed for: r1v0, types: [boolean, int] */
+    public int getChannelStoriesSelectedCount() {
+        TLRPC.TL_chatAdminRights tL_chatAdminRights = this.adminRights;
+        ?? r1 = tL_chatAdminRights.post_stories;
+        int i = r1;
+        if (tL_chatAdminRights.edit_stories) {
+            i = r1 + 1;
+        }
+        return tL_chatAdminRights.delete_stories ? i + 1 : i;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public void setChannelStoriesEnabled(boolean z) {
+        TLRPC.TL_chatAdminRights tL_chatAdminRights = this.adminRights;
+        boolean z2 = !z;
+        tL_chatAdminRights.post_stories = z2;
+        tL_chatAdminRights.edit_stories = z2;
+        tL_chatAdminRights.delete_stories = z2;
+        AndroidUtilities.updateVisibleRows(this.listView);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public boolean allDefaultMediaBanned() {
+        TLRPC.TL_chatBannedRights tL_chatBannedRights = this.defaultBannedRights;
+        return tL_chatBannedRights.send_photos && tL_chatBannedRights.send_videos && tL_chatBannedRights.send_stickers && tL_chatBannedRights.send_audios && tL_chatBannedRights.send_docs && tL_chatBannedRights.send_voices && tL_chatBannedRights.send_roundvideos && tL_chatBannedRights.embed_links && tL_chatBannedRights.send_polls;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public boolean isExpandableSendMediaRow(int i) {
+        return i == this.sendStickersRow || i == this.embedLinksRow || i == this.sendPollsRow || i == this.sendPhotosRow || i == this.sendVideosRow || i == this.sendFilesRow || i == this.sendMusicRow || i == this.sendRoundRow || i == this.sendVoiceRow || i == this.channelPostMessagesRow || i == this.channelEditMessagesRow || i == this.channelDeleteMessagesRow || i == this.channelPostStoriesRow || i == this.channelEditStoriesRow || i == this.channelDeleteStoriesRow;
+    }
+
+    /* JADX WARN: Removed duplicated region for block: B:81:0x0119 A[PHI: r6
+      0x0119: PHI (r6v39 boolean) = 
+      (r6v17 boolean)
+      (r6v17 boolean)
+      (r6v22 boolean)
+      (r6v22 boolean)
+      (r6v35 boolean)
+      (r6v35 boolean)
+      (r6v1 boolean)
+      (r6v1 boolean)
+     binds: [B:77:0x0112, B:79:0x0116, B:62:0x00df, B:64:0x00e5, B:37:0x0075, B:39:0x007b, B:30:0x0061, B:32:0x0065] A[DONT_GENERATE, DONT_INLINE]] */
+    /* JADX WARN: Removed duplicated region for block: B:82:0x011c A[PHI: r6
+      0x011c: PHI (r6v36 boolean) = (r6v17 boolean), (r6v17 boolean), (r6v22 boolean), (r6v35 boolean), (r6v1 boolean), (r6v1 boolean) binds: [B:75:0x010e, B:79:0x0116, B:64:0x00e5, B:39:0x007b, B:28:0x005d, B:32:0x0065] A[DONT_GENERATE, DONT_INLINE]] */
+    /*
+        Code decompiled incorrectly, please refer to instructions dump.
+        To view partially-correct add '--show-bad-code' argument
+    */
+    private void updateAsAdmin(boolean r9) {
+        /*
+            Method dump skipped, instruction units count: 454
+            To view this dump add '--comments-level debug' option
+        */
+        throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.ChatRightsEditActivity.updateAsAdmin(boolean):void");
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$updateAsAdmin$25(ValueAnimator valueAnimator) {
+        this.asAdminT = ((Float) valueAnimator.getAnimatedValue()).floatValue();
+        FrameLayout frameLayout = this.addBotButton;
+        if (frameLayout != null) {
+            frameLayout.invalidate();
+        }
+    }
+
+    @Override // org.telegram.ui.ActionBar.BaseFragment
+    public ArrayList getThemeDescriptions() {
+        ArrayList arrayList = new ArrayList();
+        ThemeDescription.ThemeDescriptionDelegate themeDescriptionDelegate = new ThemeDescription.ThemeDescriptionDelegate() { // from class: org.telegram.ui.ChatRightsEditActivity$$ExternalSyntheticLambda0
+            @Override // org.telegram.ui.ActionBar.ThemeDescription.ThemeDescriptionDelegate
+            public final void didSetColor() {
+                this.f$0.lambda$getThemeDescriptions$26();
+            }
+        };
+        arrayList.add(new ThemeDescription(this.listView, ThemeDescription.FLAG_CELLBACKGROUNDCOLOR, new Class[]{UserCell2.class, TextSettingsCell.class, TextCheckCell2.class, HeaderCell.class, TextDetailCell.class, PollEditTextCell.class}, null, null, null, Theme.key_windowBackgroundWhite));
+        arrayList.add(new ThemeDescription(this.fragmentView, ThemeDescription.FLAG_BACKGROUND, null, null, null, null, Theme.key_windowBackgroundGray));
+        ActionBar actionBar = this.actionBar;
+        int i = ThemeDescription.FLAG_BACKGROUND;
+        int i2 = Theme.key_actionBarDefault;
+        arrayList.add(new ThemeDescription(actionBar, i, null, null, null, null, i2));
+        arrayList.add(new ThemeDescription(this.listView, ThemeDescription.FLAG_LISTGLOWCOLOR, null, null, null, null, i2));
+        arrayList.add(new ThemeDescription(this.actionBar, ThemeDescription.FLAG_AB_ITEMSCOLOR, null, null, null, null, Theme.key_actionBarDefaultIcon));
+        arrayList.add(new ThemeDescription(this.actionBar, ThemeDescription.FLAG_AB_TITLECOLOR, null, null, null, null, Theme.key_actionBarDefaultTitle));
+        arrayList.add(new ThemeDescription(this.actionBar, ThemeDescription.FLAG_AB_SELECTORCOLOR, null, null, null, null, Theme.key_actionBarDefaultSelector));
+        arrayList.add(new ThemeDescription(this.listView, ThemeDescription.FLAG_SELECTOR, null, null, null, null, Theme.key_listSelector));
+        arrayList.add(new ThemeDescription(this.listView, 0, new Class[]{View.class}, Theme.dividerPaint, null, null, Theme.key_divider));
+        int i3 = Theme.key_windowBackgroundGrayShadow;
+        arrayList.add(new ThemeDescription(this.listView, ThemeDescription.FLAG_BACKGROUNDFILTER, new Class[]{TextInfoPrivacyCell.class}, null, null, null, i3));
+        arrayList.add(new ThemeDescription(this.listView, 0, new Class[]{TextInfoPrivacyCell.class}, new String[]{"textView"}, (Paint[]) null, (Drawable[]) null, (ThemeDescription.ThemeDescriptionDelegate) null, Theme.key_windowBackgroundWhiteGrayText4));
+        int i4 = Theme.key_text_RedRegular;
+        arrayList.add(new ThemeDescription(this.listView, ThemeDescription.FLAG_CHECKTAG, new Class[]{TextSettingsCell.class}, new String[]{"textView"}, (Paint[]) null, (Drawable[]) null, (ThemeDescription.ThemeDescriptionDelegate) null, i4));
+        int i5 = Theme.key_windowBackgroundWhiteBlackText;
+        arrayList.add(new ThemeDescription(this.listView, ThemeDescription.FLAG_CHECKTAG, new Class[]{TextSettingsCell.class}, new String[]{"textView"}, (Paint[]) null, (Drawable[]) null, (ThemeDescription.ThemeDescriptionDelegate) null, i5));
+        arrayList.add(new ThemeDescription(this.listView, 0, new Class[]{TextSettingsCell.class}, new String[]{"valueTextView"}, (Paint[]) null, (Drawable[]) null, (ThemeDescription.ThemeDescriptionDelegate) null, Theme.key_windowBackgroundWhiteValueText));
+        arrayList.add(new ThemeDescription(this.listView, 0, new Class[]{TextSettingsCell.class}, new String[]{"valueImageView"}, (Paint[]) null, (Drawable[]) null, (ThemeDescription.ThemeDescriptionDelegate) null, Theme.key_windowBackgroundWhiteGrayIcon));
+        arrayList.add(new ThemeDescription(this.listView, 0, new Class[]{TextDetailCell.class}, new String[]{"textView"}, (Paint[]) null, (Drawable[]) null, (ThemeDescription.ThemeDescriptionDelegate) null, i5));
+        int i6 = Theme.key_windowBackgroundWhiteGrayText2;
+        arrayList.add(new ThemeDescription(this.listView, 0, new Class[]{TextDetailCell.class}, new String[]{"valueTextView"}, (Paint[]) null, (Drawable[]) null, (ThemeDescription.ThemeDescriptionDelegate) null, i6));
+        arrayList.add(new ThemeDescription(this.listView, 0, new Class[]{TextCheckCell2.class}, new String[]{"textView"}, (Paint[]) null, (Drawable[]) null, (ThemeDescription.ThemeDescriptionDelegate) null, i5));
+        arrayList.add(new ThemeDescription(this.listView, 0, new Class[]{TextCheckCell2.class}, new String[]{"valueTextView"}, (Paint[]) null, (Drawable[]) null, (ThemeDescription.ThemeDescriptionDelegate) null, i6));
+        arrayList.add(new ThemeDescription(this.listView, 0, new Class[]{TextCheckCell2.class}, new String[]{"checkBox"}, (Paint[]) null, (Drawable[]) null, (ThemeDescription.ThemeDescriptionDelegate) null, Theme.key_switch2Track));
+        arrayList.add(new ThemeDescription(this.listView, 0, new Class[]{TextCheckCell2.class}, new String[]{"checkBox"}, (Paint[]) null, (Drawable[]) null, (ThemeDescription.ThemeDescriptionDelegate) null, Theme.key_switch2TrackChecked));
+        arrayList.add(new ThemeDescription(this.listView, ThemeDescription.FLAG_BACKGROUNDFILTER, new Class[]{ShadowSectionCell.class}, null, null, null, i3));
+        arrayList.add(new ThemeDescription(this.listView, 0, new Class[]{HeaderCell.class}, new String[]{"textView"}, (Paint[]) null, (Drawable[]) null, (ThemeDescription.ThemeDescriptionDelegate) null, Theme.key_windowBackgroundWhiteBlueHeader));
+        arrayList.add(new ThemeDescription(this.listView, ThemeDescription.FLAG_CHECKTAG, new Class[]{HeaderCell.class}, new String[]{"textView2"}, (Paint[]) null, (Drawable[]) null, (ThemeDescription.ThemeDescriptionDelegate) null, i4));
+        arrayList.add(new ThemeDescription(this.listView, ThemeDescription.FLAG_CHECKTAG, new Class[]{HeaderCell.class}, new String[]{"textView2"}, (Paint[]) null, (Drawable[]) null, (ThemeDescription.ThemeDescriptionDelegate) null, Theme.key_windowBackgroundWhiteGrayText3));
+        arrayList.add(new ThemeDescription(this.listView, ThemeDescription.FLAG_TEXTCOLOR, new Class[]{PollEditTextCell.class}, new String[]{"textView"}, (Paint[]) null, (Drawable[]) null, (ThemeDescription.ThemeDescriptionDelegate) null, i5));
+        arrayList.add(new ThemeDescription(this.listView, ThemeDescription.FLAG_HINTTEXTCOLOR, new Class[]{PollEditTextCell.class}, new String[]{"textView"}, (Paint[]) null, (Drawable[]) null, (ThemeDescription.ThemeDescriptionDelegate) null, Theme.key_windowBackgroundWhiteHintText));
+        arrayList.add(new ThemeDescription(this.listView, 0, new Class[]{UserCell2.class}, new String[]{"nameTextView"}, (Paint[]) null, (Drawable[]) null, (ThemeDescription.ThemeDescriptionDelegate) null, i5));
+        arrayList.add(new ThemeDescription(this.listView, 0, new Class[]{UserCell2.class}, new String[]{"statusColor"}, (Paint[]) null, (Drawable[]) null, themeDescriptionDelegate, Theme.key_windowBackgroundWhiteGrayText));
+        arrayList.add(new ThemeDescription(this.listView, 0, new Class[]{UserCell2.class}, new String[]{"statusOnlineColor"}, (Paint[]) null, (Drawable[]) null, themeDescriptionDelegate, Theme.key_windowBackgroundWhiteBlueText));
+        arrayList.add(new ThemeDescription(this.listView, 0, new Class[]{UserCell2.class}, null, Theme.avatarDrawables, null, Theme.key_avatar_text));
+        arrayList.add(new ThemeDescription(null, 0, null, null, null, themeDescriptionDelegate, Theme.key_avatar_backgroundRed));
+        arrayList.add(new ThemeDescription(null, 0, null, null, null, themeDescriptionDelegate, Theme.key_avatar_backgroundOrange));
+        arrayList.add(new ThemeDescription(null, 0, null, null, null, themeDescriptionDelegate, Theme.key_avatar_backgroundViolet));
+        arrayList.add(new ThemeDescription(null, 0, null, null, null, themeDescriptionDelegate, Theme.key_avatar_backgroundGreen));
+        arrayList.add(new ThemeDescription(null, 0, null, null, null, themeDescriptionDelegate, Theme.key_avatar_backgroundCyan));
+        arrayList.add(new ThemeDescription(null, 0, null, null, null, themeDescriptionDelegate, Theme.key_avatar_backgroundBlue));
+        arrayList.add(new ThemeDescription(null, 0, null, null, null, themeDescriptionDelegate, Theme.key_avatar_backgroundPink));
+        arrayList.add(new ThemeDescription((View) null, 0, new Class[]{DialogRadioCell.class}, new String[]{"textView"}, (Paint[]) null, (Drawable[]) null, (ThemeDescription.ThemeDescriptionDelegate) null, Theme.key_dialogTextBlack));
+        arrayList.add(new ThemeDescription((View) null, 0, new Class[]{DialogRadioCell.class}, new String[]{"textView"}, (Paint[]) null, (Drawable[]) null, (ThemeDescription.ThemeDescriptionDelegate) null, Theme.key_dialogTextGray2));
+        arrayList.add(new ThemeDescription((View) null, ThemeDescription.FLAG_CHECKBOX, new Class[]{DialogRadioCell.class}, new String[]{"radioButton"}, (Paint[]) null, (Drawable[]) null, (ThemeDescription.ThemeDescriptionDelegate) null, Theme.key_dialogRadioBackground));
+        arrayList.add(new ThemeDescription((View) null, ThemeDescription.FLAG_CHECKBOXCHECK, new Class[]{DialogRadioCell.class}, new String[]{"radioButton"}, (Paint[]) null, (Drawable[]) null, (ThemeDescription.ThemeDescriptionDelegate) null, Theme.key_dialogRadioBackgroundChecked));
+        return arrayList;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$getThemeDescriptions$26() {
+        RecyclerListView recyclerListView = this.listView;
+        if (recyclerListView != null) {
+            int childCount = recyclerListView.getChildCount();
+            for (int i = 0; i < childCount; i++) {
+                View childAt = this.listView.getChildAt(i);
+                if (childAt instanceof UserCell2) {
+                    ((UserCell2) childAt).update(0);
+                }
+            }
+        }
+    }
+}

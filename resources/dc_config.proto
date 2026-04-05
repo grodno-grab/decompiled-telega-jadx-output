@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+option java_package = "ru.dahl.messenger.dc.entity";
+option java_multiple_files = true;
+
+message DcAddress {
+  string host = 1;
+  int32 port = 2;
+  bool ipv6 = 3;
+}
+
+message DcOptions {
+  bool use_pfs = 1;
+  repeated string transports = 2;
+}
+
+message Datacenter {
+  int32 id = 1;
+  repeated DcAddress addresses = 2;
+}
+
+message DcConfiguration {
+  int32 version = 1;
+  repeated Datacenter dcs = 2;
+  DcOptions options = 3;
+}

@@ -1,0 +1,37 @@
+package org.telegram.tgnet.tl;
+
+import org.telegram.tgnet.InputSerializedData;
+import org.telegram.tgnet.OutputSerializedData;
+import org.telegram.tgnet.TLMethod;
+import org.telegram.tgnet.TLObject;
+import org.telegram.tgnet.TLRPC;
+
+/* JADX INFO: loaded from: classes3.dex */
+public class TL_forum$TL_messages_getForumTopics extends TLMethod {
+    public int limit;
+    public int offset_date;
+    public int offset_id;
+    public int offset_topic;
+    public TLRPC.InputPeer peer;
+    public String q;
+
+    @Override // org.telegram.tgnet.TLMethod
+    public TLRPC.TL_messages_forumTopics deserializeResponseT(InputSerializedData inputSerializedData, int i, boolean z) {
+        return TLRPC.TL_messages_forumTopics.TLdeserialize(inputSerializedData, i, z);
+    }
+
+    @Override // org.telegram.tgnet.TLObject
+    public void serializeToStream(OutputSerializedData outputSerializedData) {
+        outputSerializedData.writeInt32(1000635391);
+        int flag = TLObject.setFlag(0, 1, this.q != null);
+        outputSerializedData.writeInt32(flag);
+        this.peer.serializeToStream(outputSerializedData);
+        if (TLObject.hasFlag(flag, 1)) {
+            outputSerializedData.writeString(this.q);
+        }
+        outputSerializedData.writeInt32(this.offset_date);
+        outputSerializedData.writeInt32(this.offset_id);
+        outputSerializedData.writeInt32(this.offset_topic);
+        outputSerializedData.writeInt32(this.limit);
+    }
+}

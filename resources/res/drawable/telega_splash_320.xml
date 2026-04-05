@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:drawable="@drawable/_telega_splash_320__0_res_0x7f080035">
+    <target
+        android:name="circle"
+        android:animation="@drawable/_telega_splash_320__2_res_0x7f080037"/>
+    <target
+        android:name="plane"
+        android:animation="@drawable/_telega_splash_320__3_res_0x7f080038"/>
+    <target
+        android:name="plane_body"
+        android:animation="@drawable/_telega_splash_320__4_res_0x7f080039"/>
+    <target
+        android:name="plane_tail"
+        android:animation="@drawable/_telega_splash_320__5_res_0x7f08003a"/>
+    <target
+        android:name="fg"
+        android:animation="@drawable/_telega_splash_320__6_res_0x7f08003b"/>
+</animated-vector>

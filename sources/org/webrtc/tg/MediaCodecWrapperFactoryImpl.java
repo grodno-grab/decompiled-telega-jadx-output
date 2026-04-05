@@ -1,0 +1,114 @@
+package org.webrtc.tg;
+
+import android.media.MediaCodec;
+import android.media.MediaCodecInfo;
+import android.media.MediaCrypto;
+import android.media.MediaFormat;
+import android.os.Bundle;
+import android.view.Surface;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+
+/* JADX INFO: loaded from: classes5.dex */
+class MediaCodecWrapperFactoryImpl implements MediaCodecWrapperFactory {
+    MediaCodecWrapperFactoryImpl() {
+    }
+
+    private static class MediaCodecWrapperImpl implements MediaCodecWrapper {
+        private final MediaCodec mediaCodec;
+
+        public MediaCodecWrapperImpl(MediaCodec mediaCodec) {
+            this.mediaCodec = mediaCodec;
+        }
+
+        @Override // org.webrtc.tg.MediaCodecWrapper
+        public void configure(MediaFormat mediaFormat, Surface surface, MediaCrypto mediaCrypto, int i) {
+            this.mediaCodec.configure(mediaFormat, surface, mediaCrypto, i);
+        }
+
+        @Override // org.webrtc.tg.MediaCodecWrapper
+        public void start() {
+            this.mediaCodec.start();
+        }
+
+        @Override // org.webrtc.tg.MediaCodecWrapper
+        public void flush() {
+            this.mediaCodec.flush();
+        }
+
+        @Override // org.webrtc.tg.MediaCodecWrapper
+        public void stop() {
+            this.mediaCodec.stop();
+        }
+
+        @Override // org.webrtc.tg.MediaCodecWrapper
+        public void release() {
+            this.mediaCodec.release();
+        }
+
+        @Override // org.webrtc.tg.MediaCodecWrapper
+        public int dequeueInputBuffer(long j) {
+            return this.mediaCodec.dequeueInputBuffer(j);
+        }
+
+        @Override // org.webrtc.tg.MediaCodecWrapper
+        public void queueInputBuffer(int i, int i2, int i3, long j, int i4) {
+            this.mediaCodec.queueInputBuffer(i, i2, i3, j, i4);
+        }
+
+        @Override // org.webrtc.tg.MediaCodecWrapper
+        public int dequeueOutputBuffer(MediaCodec.BufferInfo bufferInfo, long j) {
+            return this.mediaCodec.dequeueOutputBuffer(bufferInfo, j);
+        }
+
+        @Override // org.webrtc.tg.MediaCodecWrapper
+        public void releaseOutputBuffer(int i, boolean z) {
+            this.mediaCodec.releaseOutputBuffer(i, z);
+        }
+
+        @Override // org.webrtc.tg.MediaCodecWrapper
+        public MediaFormat getInputFormat() {
+            return this.mediaCodec.getInputFormat();
+        }
+
+        @Override // org.webrtc.tg.MediaCodecWrapper
+        public MediaFormat getOutputFormat() {
+            return this.mediaCodec.getOutputFormat();
+        }
+
+        @Override // org.webrtc.tg.MediaCodecWrapper
+        public MediaFormat getOutputFormat(int i) {
+            return this.mediaCodec.getOutputFormat(i);
+        }
+
+        @Override // org.webrtc.tg.MediaCodecWrapper
+        public ByteBuffer getInputBuffer(int i) {
+            return this.mediaCodec.getInputBuffer(i);
+        }
+
+        @Override // org.webrtc.tg.MediaCodecWrapper
+        public ByteBuffer getOutputBuffer(int i) {
+            return this.mediaCodec.getOutputBuffer(i);
+        }
+
+        @Override // org.webrtc.tg.MediaCodecWrapper
+        public Surface createInputSurface() {
+            return this.mediaCodec.createInputSurface();
+        }
+
+        @Override // org.webrtc.tg.MediaCodecWrapper
+        public void setParameters(Bundle bundle) {
+            this.mediaCodec.setParameters(bundle);
+        }
+
+        @Override // org.webrtc.tg.MediaCodecWrapper
+        public MediaCodecInfo getCodecInfo() {
+            return this.mediaCodec.getCodecInfo();
+        }
+    }
+
+    @Override // org.webrtc.tg.MediaCodecWrapperFactory
+    public MediaCodecWrapper createByCodecName(String str) throws IOException {
+        return new MediaCodecWrapperImpl(MediaCodec.createByCodecName(str));
+    }
+}

@@ -1,0 +1,796 @@
+package org.telegram.ui.Components;
+
+import android.content.Context;
+import android.text.SpannableStringBuilder;
+import android.text.TextPaint;
+import android.text.TextUtils;
+import android.text.style.ClickableSpan;
+import android.view.View;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.telegram.SQLite.SQLiteCursor;
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.DialogObject;
+import org.telegram.messenger.FileLog;
+import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.MediaDataController;
+import org.telegram.messenger.MessageObject;
+import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.MessagesStorage;
+import org.telegram.messenger.R;
+import org.telegram.messenger.Utilities;
+import org.telegram.messenger.browser.Browser;
+import org.telegram.tgnet.ConnectionsManager;
+import org.telegram.tgnet.RequestDelegate;
+import org.telegram.tgnet.TLObject;
+import org.telegram.tgnet.TLRPC;
+import org.telegram.tgnet.tl.TL_bots$getPopularAppBots;
+import org.telegram.tgnet.tl.TL_bots$popularAppBots;
+import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.Theme;
+
+/* JADX INFO: loaded from: classes6.dex */
+public class DialogsBotsAdapter extends UniversalAdapter {
+    private int allCount;
+    private final Context context;
+    private final int currentAccount;
+    public boolean expandedMyBots;
+    public boolean expandedSearchBots;
+    private boolean first;
+    private final int folderId;
+    private boolean hasMore;
+    private final CharSequence infoText;
+    public boolean loadingBots;
+    public boolean loadingMessages;
+    private int nextRate;
+    private final Utilities.Callback openBotCallback;
+    private final PopularBots popular;
+    public String query;
+    private final Theme.ResourcesProvider resourcesProvider;
+    private int searchBotsId;
+    public final ArrayList searchGlobal;
+    public final ArrayList searchMessages;
+    private Runnable searchMessagesRunnable;
+    public final ArrayList searchMine;
+    private final boolean showOnlyPopular;
+    private int topPeersEnd;
+    private int topPeersStart;
+
+    public DialogsBotsAdapter(RecyclerListView recyclerListView, final Context context, int i, int i2, boolean z, final Theme.ResourcesProvider resourcesProvider) {
+        super(recyclerListView, context, i, 0, true, null, resourcesProvider);
+        this.searchMine = new ArrayList();
+        this.searchGlobal = new ArrayList();
+        this.searchMessages = new ArrayList();
+        this.searchMessagesRunnable = new Runnable() { // from class: org.telegram.ui.Components.DialogsBotsAdapter$$ExternalSyntheticLambda2
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$new$8();
+            }
+        };
+        this.first = true;
+        this.openBotCallback = new Utilities.Callback() { // from class: org.telegram.ui.Components.DialogsBotsAdapter$$ExternalSyntheticLambda3
+            @Override // org.telegram.messenger.Utilities.Callback
+            public final void run(Object obj) {
+                this.f$0.openBot((TLRPC.User) obj);
+            }
+        };
+        this.fillItems = new Utilities.Callback2() { // from class: org.telegram.ui.Components.DialogsBotsAdapter$$ExternalSyntheticLambda4
+            @Override // org.telegram.messenger.Utilities.Callback2
+            public final void run(Object obj, Object obj2) {
+                this.f$0.fillItems((ArrayList) obj, (UniversalAdapter) obj2);
+            }
+        };
+        this.context = context;
+        this.currentAccount = i;
+        this.folderId = i2;
+        this.resourcesProvider = resourcesProvider;
+        this.showOnlyPopular = z;
+        this.popular = new PopularBots(i, new Runnable() { // from class: org.telegram.ui.Components.DialogsBotsAdapter$$ExternalSyntheticLambda5
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$new$0();
+            }
+        });
+        this.infoText = AndroidUtilities.replaceArrows(AndroidUtilities.replaceSingleTag(LocaleController.getString(R.string.AppsTabInfo), new Runnable() { // from class: org.telegram.ui.Components.DialogsBotsAdapter$$ExternalSyntheticLambda6
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$new$2(resourcesProvider, context);
+            }
+        }), true);
+        update(false);
+        MediaDataController.getInstance(i).loadHints(true);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$0() {
+        update(true);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$2(Theme.ResourcesProvider resourcesProvider, final Context context) {
+        final AlertDialog[] alertDialogArr = new AlertDialog[1];
+        SpannableStringBuilder spannableStringBuilderReplaceTags = AndroidUtilities.replaceTags(AndroidUtilities.replaceLinks(LocaleController.getString(R.string.AppsTabInfoText), resourcesProvider, new Runnable() { // from class: org.telegram.ui.Components.DialogsBotsAdapter$$ExternalSyntheticLambda11
+            @Override // java.lang.Runnable
+            public final void run() {
+                DialogsBotsAdapter.lambda$new$1(alertDialogArr);
+            }
+        }));
+        Matcher matcher = Pattern.compile("@([a-zA-Z0-9_-]+)").matcher(spannableStringBuilderReplaceTags);
+        while (matcher.find()) {
+            final String strGroup = matcher.group(1);
+            spannableStringBuilderReplaceTags.setSpan(new ClickableSpan(this) { // from class: org.telegram.ui.Components.DialogsBotsAdapter.1
+                @Override // android.text.style.ClickableSpan
+                public void onClick(View view) {
+                    AlertDialog alertDialog = alertDialogArr[0];
+                    if (alertDialog != null) {
+                        alertDialog.dismiss();
+                    }
+                    Browser.openUrl(context, "https://t.me/" + strGroup);
+                }
+
+                @Override // android.text.style.ClickableSpan, android.text.style.CharacterStyle
+                public void updateDrawState(TextPaint textPaint) {
+                    super.updateDrawState(textPaint);
+                    textPaint.setUnderlineText(false);
+                }
+            }, matcher.start(), matcher.end(), 33);
+        }
+        alertDialogArr[0] = new AlertDialog.Builder(context, resourcesProvider).setTitle(LocaleController.getString(R.string.AppsTabInfoTitle)).setMessage(spannableStringBuilderReplaceTags).setPositiveButton(LocaleController.getString(R.string.AppsTabInfoButton), null).show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public static /* synthetic */ void lambda$new$1(AlertDialog[] alertDialogArr) {
+        AlertDialog alertDialog = alertDialogArr[0];
+        if (alertDialog != null) {
+            alertDialog.dismiss();
+        }
+    }
+
+    public void fillItems(ArrayList arrayList, UniversalAdapter universalAdapter) {
+        HashSet hashSet = new HashSet();
+        int i = 0;
+        if (!TextUtils.isEmpty(this.query)) {
+            ArrayList arrayList2 = new ArrayList();
+            arrayList2.addAll(this.searchMine);
+            arrayList2.addAll(this.searchGlobal);
+            if (!arrayList2.isEmpty()) {
+                if (arrayList2.size() <= 5 || this.searchMessages.isEmpty() || this.showOnlyPopular) {
+                    arrayList.add(UItem.asGraySection(LocaleController.getString(R.string.SearchApps)));
+                } else {
+                    arrayList.add(UItem.asGraySection(LocaleController.getString(R.string.SearchApps), LocaleController.getString(this.expandedSearchBots ? R.string.ShowLess : R.string.ShowMore), new View.OnClickListener() { // from class: org.telegram.ui.Components.DialogsBotsAdapter$$ExternalSyntheticLambda9
+                        @Override // android.view.View.OnClickListener
+                        public final void onClick(View view) {
+                            this.f$0.toggleExpandedSearchBots(view);
+                        }
+                    }));
+                }
+                int size = arrayList2.size();
+                if (!this.expandedSearchBots && !this.searchMessages.isEmpty() && !this.showOnlyPopular) {
+                    size = Math.min(5, size);
+                }
+                while (i < size) {
+                    arrayList.add(UItem.asProfileCell((TLObject) arrayList2.get(i)).withOpenButton(this.openBotCallback));
+                    i++;
+                }
+            }
+            if (this.searchMessages.isEmpty() || this.showOnlyPopular) {
+                return;
+            }
+            arrayList.add(UItem.asGraySection(LocaleController.getString(R.string.SearchMessages)));
+            Iterator it = this.searchMessages.iterator();
+            while (it.hasNext()) {
+                arrayList.add(UItem.asSearchMessage((MessageObject) it.next()));
+            }
+            if (this.hasMore) {
+                arrayList.add(UItem.asFlicker(1));
+                return;
+            }
+            return;
+        }
+        ArrayList<TLRPC.TL_topPeer> arrayList3 = MediaDataController.getInstance(this.currentAccount).webapps;
+        ArrayList arrayList4 = new ArrayList();
+        if (arrayList3 != null) {
+            for (int i2 = 0; i2 < arrayList3.size(); i2++) {
+                TLRPC.User user = MessagesController.getInstance(this.currentAccount).getUser(Long.valueOf(DialogObject.getPeerDialogId(arrayList3.get(i2).peer)));
+                if (user != null && user.bot) {
+                    arrayList4.add(user);
+                }
+            }
+        }
+        this.topPeersStart = arrayList.size();
+        if (!arrayList4.isEmpty() && !this.showOnlyPopular) {
+            if (arrayList4.size() > 5) {
+                arrayList.add(UItem.asGraySection(LocaleController.getString(R.string.SearchAppsMine), LocaleController.getString(this.expandedMyBots ? R.string.ShowLess : R.string.ShowMore), new View.OnClickListener() { // from class: org.telegram.ui.Components.DialogsBotsAdapter$$ExternalSyntheticLambda10
+                    @Override // android.view.View.OnClickListener
+                    public final void onClick(View view) {
+                        this.f$0.toggleExpandedMyBots(view);
+                    }
+                }));
+            } else {
+                arrayList.add(UItem.asGraySection(LocaleController.getString(R.string.SearchAppsMine)));
+            }
+            for (int i3 = 0; i3 < arrayList4.size() && (i3 < 5 || this.expandedMyBots); i3++) {
+                TLRPC.User user2 = (TLRPC.User) arrayList4.get(i3);
+                if (!hashSet.contains(Long.valueOf(user2.id))) {
+                    hashSet.add(Long.valueOf(user2.id));
+                    arrayList.add(UItem.asProfileCell(user2).accent().withOpenButton(this.openBotCallback));
+                }
+            }
+        }
+        hashSet.clear();
+        this.topPeersEnd = arrayList.size();
+        if (!this.popular.bots.isEmpty()) {
+            if (!this.showOnlyPopular) {
+                arrayList.add(UItem.asGraySection(LocaleController.getString(R.string.SearchAppsPopular)));
+            }
+            int i4 = 0;
+            while (i < this.popular.bots.size()) {
+                TLRPC.User user3 = (TLRPC.User) this.popular.bots.get(i);
+                if (!hashSet.contains(Long.valueOf(user3.id))) {
+                    hashSet.add(Long.valueOf(user3.id));
+                    arrayList.add(UItem.asProfileCell(user3).accent().red().withOpenButton(this.openBotCallback));
+                    i4 = 1;
+                }
+                i++;
+            }
+            PopularBots popularBots = this.popular;
+            if (popularBots.loading || !popularBots.endReached) {
+                arrayList.add(UItem.asFlicker(29));
+                arrayList.add(UItem.asFlicker(29));
+                arrayList.add(UItem.asFlicker(29));
+            }
+            i = i4;
+        } else {
+            PopularBots popularBots2 = this.popular;
+            if (popularBots2.loading || !popularBots2.endReached) {
+                if (!this.showOnlyPopular) {
+                    arrayList.add(UItem.asFlicker(30));
+                }
+                arrayList.add(UItem.asFlicker(29));
+                arrayList.add(UItem.asFlicker(29));
+                arrayList.add(UItem.asFlicker(29));
+                arrayList.add(UItem.asFlicker(29));
+            }
+        }
+        if (i != 0) {
+            arrayList.add(UItem.asShadow(this.infoText));
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public void toggleExpandedMyBots(View view) {
+        this.expandedMyBots = !this.expandedMyBots;
+        update(true);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public void toggleExpandedSearchBots(View view) {
+        this.expandedSearchBots = !this.expandedSearchBots;
+        update(true);
+    }
+
+    public Object getTopPeerObject(int i) {
+        if (i < this.topPeersStart || i >= this.topPeersEnd) {
+            return Boolean.FALSE;
+        }
+        return getObject(i);
+    }
+
+    public Object getObject(int i) {
+        UItem item = getItem(i);
+        if (item != null) {
+            return item.object;
+        }
+        return null;
+    }
+
+    private void searchMessages(final boolean z) {
+        this.loadingMessages = true;
+        final int i = this.searchBotsId + 1;
+        this.searchBotsId = i;
+        final TLRPC.TL_messages_searchGlobal tL_messages_searchGlobal = new TLRPC.TL_messages_searchGlobal();
+        tL_messages_searchGlobal.broadcasts_only = false;
+        int i2 = this.folderId;
+        if (i2 != 0) {
+            tL_messages_searchGlobal.flags |= 1;
+            tL_messages_searchGlobal.folder_id = i2;
+        }
+        tL_messages_searchGlobal.q = this.query;
+        tL_messages_searchGlobal.limit = 25;
+        tL_messages_searchGlobal.filter = new TLRPC.TL_inputMessagesFilterEmpty();
+        if (z && !this.searchMessages.isEmpty()) {
+            ArrayList arrayList = this.searchMessages;
+            MessageObject messageObject = (MessageObject) arrayList.get(arrayList.size() - 1);
+            tL_messages_searchGlobal.offset_rate = this.nextRate;
+            tL_messages_searchGlobal.offset_id = messageObject.getId();
+            if (messageObject.messageOwner.peer_id == null) {
+                tL_messages_searchGlobal.offset_peer = new TLRPC.TL_inputPeerEmpty();
+            } else {
+                tL_messages_searchGlobal.offset_peer = MessagesController.getInstance(this.currentAccount).getInputPeer(messageObject.messageOwner.peer_id);
+            }
+        } else {
+            tL_messages_searchGlobal.offset_rate = 0;
+            tL_messages_searchGlobal.offset_id = 0;
+            tL_messages_searchGlobal.offset_peer = new TLRPC.TL_inputPeerEmpty();
+        }
+        AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Components.DialogsBotsAdapter$$ExternalSyntheticLambda0
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$searchMessages$5(i, tL_messages_searchGlobal, z);
+            }
+        }, z ? 800L : 0L);
+        if (z) {
+            return;
+        }
+        this.loadingBots = true;
+        final TLRPC.TL_contacts_search tL_contacts_search = new TLRPC.TL_contacts_search();
+        tL_contacts_search.limit = 30;
+        tL_contacts_search.q = this.query;
+        ConnectionsManager.getInstance(this.currentAccount).sendRequest(tL_contacts_search, new RequestDelegate() { // from class: org.telegram.ui.Components.DialogsBotsAdapter$$ExternalSyntheticLambda1
+            @Override // org.telegram.tgnet.RequestDelegate
+            public final void run(TLObject tLObject, TLRPC.TL_error tL_error) {
+                this.f$0.lambda$searchMessages$7(tL_contacts_search, tLObject, tL_error);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$searchMessages$5(final int i, final TLRPC.TL_messages_searchGlobal tL_messages_searchGlobal, final boolean z) {
+        if (i == this.searchBotsId && TextUtils.equals(tL_messages_searchGlobal.q, this.query)) {
+            ConnectionsManager.getInstance(this.currentAccount).sendRequest(tL_messages_searchGlobal, new RequestDelegate() { // from class: org.telegram.ui.Components.DialogsBotsAdapter$$ExternalSyntheticLambda7
+                @Override // org.telegram.tgnet.RequestDelegate
+                public final void run(TLObject tLObject, TLRPC.TL_error tL_error) {
+                    this.f$0.lambda$searchMessages$4(i, tL_messages_searchGlobal, z, tLObject, tL_error);
+                }
+            });
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$searchMessages$4(final int i, final TLRPC.TL_messages_searchGlobal tL_messages_searchGlobal, final boolean z, final TLObject tLObject, TLRPC.TL_error tL_error) {
+        AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Components.DialogsBotsAdapter$$ExternalSyntheticLambda12
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$searchMessages$3(i, tL_messages_searchGlobal, z, tLObject);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$searchMessages$3(int i, TLRPC.TL_messages_searchGlobal tL_messages_searchGlobal, boolean z, TLObject tLObject) {
+        if (i == this.searchBotsId && TextUtils.equals(tL_messages_searchGlobal.q, this.query)) {
+            this.loadingMessages = false;
+            if (!z) {
+                this.searchMessages.clear();
+            }
+            if (tLObject instanceof TLRPC.messages_Messages) {
+                TLRPC.messages_Messages messages_messages = (TLRPC.messages_Messages) tLObject;
+                MessagesStorage.getInstance(this.currentAccount).putUsersAndChats(messages_messages.users, messages_messages.chats, true, true);
+                MessagesController.getInstance(this.currentAccount).putUsers(messages_messages.users, false);
+                MessagesController.getInstance(this.currentAccount).putChats(messages_messages.chats, false);
+                Iterator it = messages_messages.messages.iterator();
+                while (it.hasNext()) {
+                    MessageObject messageObject = new MessageObject(this.currentAccount, (TLRPC.Message) it.next(), false, true);
+                    messageObject.setQuery(this.query);
+                    this.searchMessages.add(messageObject);
+                }
+                this.hasMore = messages_messages instanceof TLRPC.TL_messages_messagesSlice;
+                this.allCount = Math.max(this.searchMessages.size(), messages_messages.count);
+                this.nextRate = messages_messages.next_rate;
+            }
+            update(true);
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$searchMessages$7(final TLRPC.TL_contacts_search tL_contacts_search, final TLObject tLObject, TLRPC.TL_error tL_error) {
+        AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Components.DialogsBotsAdapter$$ExternalSyntheticLambda8
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$searchMessages$6(tL_contacts_search, tLObject);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$searchMessages$6(TLRPC.TL_contacts_search tL_contacts_search, TLObject tLObject) {
+        TLRPC.TL_contacts_found tL_contacts_found;
+        TLRPC.User user;
+        TLRPC.User user2;
+        if (!TextUtils.equals(tL_contacts_search.q, this.query) || TextUtils.isEmpty(this.query)) {
+            return;
+        }
+        this.loadingBots = false;
+        if (tLObject instanceof TLRPC.TL_contacts_found) {
+            tL_contacts_found = (TLRPC.TL_contacts_found) tLObject;
+            MessagesStorage.getInstance(this.currentAccount).putUsersAndChats(tL_contacts_found.users, tL_contacts_found.chats, true, true);
+            MessagesController.getInstance(this.currentAccount).putUsers(tL_contacts_found.users, false);
+            MessagesController.getInstance(this.currentAccount).putChats(tL_contacts_found.chats, false);
+        } else {
+            tL_contacts_found = null;
+        }
+        HashSet hashSet = new HashSet();
+        this.searchMine.clear();
+        if (tL_contacts_found != null) {
+            for (TLRPC.Peer peer : tL_contacts_found.my_results) {
+                if ((peer instanceof TLRPC.TL_peerUser) && (user2 = MessagesController.getInstance(this.currentAccount).getUser(Long.valueOf(peer.user_id))) != null && user2.bot && !hashSet.contains(Long.valueOf(user2.id))) {
+                    hashSet.add(Long.valueOf(user2.id));
+                    this.searchMine.add(user2);
+                }
+            }
+        }
+        this.searchGlobal.clear();
+        if (tL_contacts_found != null) {
+            for (TLRPC.Peer peer2 : tL_contacts_found.results) {
+                if ((peer2 instanceof TLRPC.TL_peerUser) && (user = MessagesController.getInstance(this.currentAccount).getUser(Long.valueOf(peer2.user_id))) != null && user.bot && !hashSet.contains(Long.valueOf(user.id))) {
+                    hashSet.add(Long.valueOf(user.id));
+                    this.searchGlobal.add(user);
+                }
+            }
+        }
+        RecyclerListView recyclerListView = this.listView;
+        if (recyclerListView != null) {
+            recyclerListView.scrollToPosition(0);
+        }
+        update(true);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$8() {
+        searchMessages(false);
+    }
+
+    public void search(String str) {
+        if (TextUtils.equals(str, this.query)) {
+            return;
+        }
+        this.query = str;
+        AndroidUtilities.cancelRunOnUIThread(this.searchMessagesRunnable);
+        if (TextUtils.isEmpty(this.query)) {
+            this.searchMessages.clear();
+            update(true);
+            this.searchBotsId++;
+            this.loadingMessages = false;
+            this.loadingBots = false;
+            this.hasMore = false;
+            this.nextRate = 0;
+            RecyclerListView recyclerListView = this.listView;
+            if (recyclerListView != null) {
+                recyclerListView.scrollToPosition(0);
+                return;
+            }
+            return;
+        }
+        this.searchMessages.clear();
+        AndroidUtilities.runOnUIThread(this.searchMessagesRunnable, 1000L);
+        this.loadingMessages = true;
+        this.loadingBots = true;
+        update(true);
+        RecyclerListView recyclerListView2 = this.listView;
+        if (recyclerListView2 != null) {
+            recyclerListView2.scrollToPosition(0);
+        }
+    }
+
+    public void searchMore() {
+        if (!this.hasMore || this.loadingMessages || TextUtils.isEmpty(this.query)) {
+            return;
+        }
+        searchMessages(true);
+    }
+
+    public void checkBottom() {
+        if (!TextUtils.isEmpty(this.query)) {
+            if (this.hasMore && !this.loadingMessages && seesLoading()) {
+                searchMore();
+            }
+        } else if (this.first || seesLoading()) {
+            this.popular.load();
+        }
+        this.first = false;
+    }
+
+    public boolean seesLoading() {
+        if (this.listView == null) {
+            return false;
+        }
+        for (int i = 0; i < this.listView.getChildCount(); i++) {
+            if (this.listView.getChildAt(i) instanceof FlickerLoadingView) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static class PopularBots {
+        private boolean cacheLoaded;
+        private long cacheTime;
+        private final int currentAccount;
+        private boolean endReached;
+        private String lastOffset;
+        public boolean loading;
+        private final Runnable whenUpdated;
+        public final ArrayList bots = new ArrayList();
+        private boolean savingCache = false;
+
+        public PopularBots(int i, Runnable runnable) {
+            this.currentAccount = i;
+            this.whenUpdated = runnable;
+        }
+
+        private void loadCache(final Runnable runnable) {
+            final MessagesStorage messagesStorage = MessagesStorage.getInstance(this.currentAccount);
+            messagesStorage.getStorageQueue().postRunnable(new Runnable() { // from class: org.telegram.ui.Components.DialogsBotsAdapter$PopularBots$$ExternalSyntheticLambda2
+                @Override // java.lang.Runnable
+                public final void run() throws Throwable {
+                    this.f$0.lambda$loadCache$1(messagesStorage, runnable);
+                }
+            });
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$loadCache$1(MessagesStorage messagesStorage, final Runnable runnable) throws Throwable {
+            String strStringValue;
+            SQLiteCursor sQLiteCursorQueryFinalized;
+            TLRPC.User next;
+            final ArrayList arrayList = new ArrayList();
+            ArrayList<Long> arrayList2 = new ArrayList<>();
+            final long jMax = 0;
+            SQLiteCursor sQLiteCursor = null;
+            try {
+                try {
+                    sQLiteCursorQueryFinalized = messagesStorage.getDatabase().queryFinalized("SELECT uid, time, offset FROM popular_bots ORDER BY pos", new Object[0]);
+                    strStringValue = null;
+                    while (sQLiteCursorQueryFinalized.next()) {
+                        try {
+                            arrayList2.add(Long.valueOf(sQLiteCursorQueryFinalized.longValue(0)));
+                            jMax = Math.max(jMax, sQLiteCursorQueryFinalized.longValue(1));
+                            strStringValue = sQLiteCursorQueryFinalized.stringValue(2);
+                        } catch (Exception e) {
+                            e = e;
+                            sQLiteCursor = sQLiteCursorQueryFinalized;
+                            FileLog.e(e);
+                            if (sQLiteCursor != null) {
+                                sQLiteCursorQueryFinalized = sQLiteCursor;
+                            }
+                            final String str = strStringValue;
+                            AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Components.DialogsBotsAdapter$PopularBots$$ExternalSyntheticLambda5
+                                @Override // java.lang.Runnable
+                                public final void run() {
+                                    this.f$0.lambda$loadCache$0(arrayList, jMax, str, runnable);
+                                }
+                            });
+                        } catch (Throwable th) {
+                            th = th;
+                            sQLiteCursor = sQLiteCursorQueryFinalized;
+                            if (sQLiteCursor != null) {
+                                sQLiteCursor.dispose();
+                            }
+                            throw th;
+                        }
+                    }
+                    sQLiteCursorQueryFinalized.dispose();
+                    ArrayList<TLRPC.User> users = messagesStorage.getUsers(arrayList2);
+                    if (users != null) {
+                        Iterator<Long> it = arrayList2.iterator();
+                        while (it.hasNext()) {
+                            long jLongValue = it.next().longValue();
+                            Iterator<TLRPC.User> it2 = users.iterator();
+                            while (true) {
+                                if (!it2.hasNext()) {
+                                    next = null;
+                                    break;
+                                }
+                                next = it2.next();
+                                if (next != null && next.id == jLongValue) {
+                                    break;
+                                }
+                            }
+                            if (next != null) {
+                                arrayList.add(next);
+                            }
+                        }
+                    }
+                } catch (Exception e2) {
+                    e = e2;
+                    strStringValue = null;
+                }
+                sQLiteCursorQueryFinalized.dispose();
+                final String str2 = strStringValue;
+                AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Components.DialogsBotsAdapter$PopularBots$$ExternalSyntheticLambda5
+                    @Override // java.lang.Runnable
+                    public final void run() {
+                        this.f$0.lambda$loadCache$0(arrayList, jMax, str2, runnable);
+                    }
+                });
+            } catch (Throwable th2) {
+                th = th2;
+            }
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$loadCache$0(ArrayList arrayList, long j, String str, Runnable runnable) {
+            MessagesController.getInstance(this.currentAccount).putUsers(arrayList, true);
+            this.bots.addAll(arrayList);
+            this.cacheTime = j;
+            this.lastOffset = str;
+            this.endReached = TextUtils.isEmpty(str);
+            this.cacheLoaded = true;
+            runnable.run();
+        }
+
+        private void saveCache() {
+            if (this.savingCache) {
+                return;
+            }
+            this.savingCache = true;
+            final long j = this.cacheTime;
+            String str = this.lastOffset;
+            if (str == null) {
+                str = "";
+            }
+            final String str2 = str;
+            final ArrayList arrayList = new ArrayList();
+            for (int i = 0; i < this.bots.size(); i++) {
+                arrayList.add(Long.valueOf(((TLRPC.User) this.bots.get(i)).id));
+            }
+            final MessagesStorage messagesStorage = MessagesStorage.getInstance(this.currentAccount);
+            messagesStorage.getStorageQueue().postRunnable(new Runnable() { // from class: org.telegram.ui.Components.DialogsBotsAdapter$PopularBots$$ExternalSyntheticLambda4
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.lambda$saveCache$3(messagesStorage, arrayList, j, str2);
+                }
+            });
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        /* JADX WARN: Removed duplicated region for block: B:16:0x004e A[PHI: r0
+          0x004e: PHI (r0v3 org.telegram.SQLite.SQLitePreparedStatement) = (r0v1 org.telegram.SQLite.SQLitePreparedStatement), (r0v4 org.telegram.SQLite.SQLitePreparedStatement) binds: [B:15:0x004c, B:12:0x0046] A[DONT_GENERATE, DONT_INLINE]] */
+        /*
+            Code decompiled incorrectly, please refer to instructions dump.
+            To view partially-correct add '--show-bad-code' argument
+        */
+        public /* synthetic */ void lambda$saveCache$3(org.telegram.messenger.MessagesStorage r5, java.util.ArrayList r6, long r7, java.lang.String r9) {
+            /*
+                r4 = this;
+                org.telegram.SQLite.SQLiteDatabase r5 = r5.getDatabase()
+                r0 = 0
+                java.lang.String r1 = "DELETE FROM popular_bots"
+                org.telegram.SQLite.SQLitePreparedStatement r1 = r5.executeFast(r1)     // Catch: java.lang.Throwable -> L42 java.lang.Exception -> L44
+                org.telegram.SQLite.SQLitePreparedStatement r1 = r1.stepThis()     // Catch: java.lang.Throwable -> L42 java.lang.Exception -> L44
+                r1.dispose()     // Catch: java.lang.Throwable -> L42 java.lang.Exception -> L44
+                java.lang.String r1 = "REPLACE INTO popular_bots VALUES(?, ?, ?, ?)"
+                org.telegram.SQLite.SQLitePreparedStatement r0 = r5.executeFast(r1)     // Catch: java.lang.Throwable -> L42 java.lang.Exception -> L44
+                r5 = 0
+            L19:
+                int r1 = r6.size()     // Catch: java.lang.Throwable -> L42 java.lang.Exception -> L44
+                if (r5 >= r1) goto L46
+                r0.requery()     // Catch: java.lang.Throwable -> L42 java.lang.Exception -> L44
+                java.lang.Object r1 = r6.get(r5)     // Catch: java.lang.Throwable -> L42 java.lang.Exception -> L44
+                java.lang.Long r1 = (java.lang.Long) r1     // Catch: java.lang.Throwable -> L42 java.lang.Exception -> L44
+                long r1 = r1.longValue()     // Catch: java.lang.Throwable -> L42 java.lang.Exception -> L44
+                r3 = 1
+                r0.bindLong(r3, r1)     // Catch: java.lang.Throwable -> L42 java.lang.Exception -> L44
+                r1 = 2
+                r0.bindLong(r1, r7)     // Catch: java.lang.Throwable -> L42 java.lang.Exception -> L44
+                r1 = 3
+                r0.bindString(r1, r9)     // Catch: java.lang.Throwable -> L42 java.lang.Exception -> L44
+                r1 = 4
+                r0.bindInteger(r1, r5)     // Catch: java.lang.Throwable -> L42 java.lang.Exception -> L44
+                r0.step()     // Catch: java.lang.Throwable -> L42 java.lang.Exception -> L44
+                int r5 = r5 + 1
+                goto L19
+            L42:
+                r5 = move-exception
+                goto L5a
+            L44:
+                r5 = move-exception
+                goto L49
+            L46:
+                if (r0 == 0) goto L51
+                goto L4e
+            L49:
+                org.telegram.messenger.FileLog.e(r5)     // Catch: java.lang.Throwable -> L42
+                if (r0 == 0) goto L51
+            L4e:
+                r0.dispose()
+            L51:
+                org.telegram.ui.Components.DialogsBotsAdapter$PopularBots$$ExternalSyntheticLambda6 r5 = new org.telegram.ui.Components.DialogsBotsAdapter$PopularBots$$ExternalSyntheticLambda6
+                r5.<init>()
+                org.telegram.messenger.AndroidUtilities.runOnUIThread(r5)
+                return
+            L5a:
+                if (r0 == 0) goto L5f
+                r0.dispose()
+            L5f:
+                throw r5
+            */
+            throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.Components.DialogsBotsAdapter.PopularBots.lambda$saveCache$3(org.telegram.messenger.MessagesStorage, java.util.ArrayList, long, java.lang.String):void");
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$saveCache$2() {
+            this.savingCache = false;
+        }
+
+        public void load() {
+            if (this.loading || this.endReached) {
+                return;
+            }
+            this.loading = true;
+            if (!this.cacheLoaded) {
+                loadCache(new Runnable() { // from class: org.telegram.ui.Components.DialogsBotsAdapter$PopularBots$$ExternalSyntheticLambda0
+                    @Override // java.lang.Runnable
+                    public final void run() {
+                        this.f$0.lambda$load$4();
+                    }
+                });
+                return;
+            }
+            TL_bots$getPopularAppBots tL_bots$getPopularAppBots = new TL_bots$getPopularAppBots();
+            tL_bots$getPopularAppBots.limit = 20;
+            String str = this.lastOffset;
+            if (str == null) {
+                str = "";
+            }
+            tL_bots$getPopularAppBots.offset = str;
+            ConnectionsManager.getInstance(this.currentAccount).sendRequest(tL_bots$getPopularAppBots, new RequestDelegate() { // from class: org.telegram.ui.Components.DialogsBotsAdapter$PopularBots$$ExternalSyntheticLambda1
+                @Override // org.telegram.tgnet.RequestDelegate
+                public final void run(TLObject tLObject, TLRPC.TL_error tL_error) {
+                    this.f$0.lambda$load$6(tLObject, tL_error);
+                }
+            });
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$load$4() {
+            this.loading = false;
+            this.whenUpdated.run();
+            if (this.bots.isEmpty() || System.currentTimeMillis() - this.cacheTime > 3600000) {
+                this.bots.clear();
+                this.endReached = false;
+                this.lastOffset = null;
+                load();
+            }
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$load$6(final TLObject tLObject, TLRPC.TL_error tL_error) {
+            AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Components.DialogsBotsAdapter$PopularBots$$ExternalSyntheticLambda3
+                @Override // java.lang.Runnable
+                public final void run() {
+                    this.f$0.lambda$load$5(tLObject);
+                }
+            });
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public /* synthetic */ void lambda$load$5(TLObject tLObject) {
+            if (tLObject instanceof TL_bots$popularAppBots) {
+                TL_bots$popularAppBots tL_bots$popularAppBots = (TL_bots$popularAppBots) tLObject;
+                MessagesController.getInstance(this.currentAccount).putUsers(tL_bots$popularAppBots.users, false);
+                MessagesStorage.getInstance(this.currentAccount).putUsersAndChats(tL_bots$popularAppBots.users, null, false, true);
+                this.bots.addAll(tL_bots$popularAppBots.users);
+                String str = tL_bots$popularAppBots.next_offset;
+                this.lastOffset = str;
+                this.endReached = str == null;
+                this.cacheTime = System.currentTimeMillis();
+                saveCache();
+                this.loading = false;
+                this.whenUpdated.run();
+                return;
+            }
+            this.lastOffset = null;
+            this.endReached = true;
+            this.loading = false;
+            this.whenUpdated.run();
+        }
+    }
+
+    public void openBot(TLRPC.User user) {
+        MessagesController.getInstance(this.currentAccount).openApp(user, 0);
+    }
+}

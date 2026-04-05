@@ -1,0 +1,68 @@
+package org.webrtc.tg;
+
+import android.content.Context;
+import android.hardware.camera2.CameraManager;
+import org.webrtc.tg.CameraSession;
+import org.webrtc.tg.CameraVideoCapturer;
+
+/* JADX INFO: loaded from: classes5.dex */
+public class Camera2Capturer extends CameraCapturer {
+    private final CameraManager cameraManager;
+    private final Context context;
+
+    @Override // org.webrtc.tg.CameraCapturer, org.webrtc.tg.VideoCapturer
+    public /* bridge */ /* synthetic */ void changeCaptureFormat(int i, int i2, int i3) {
+        super.changeCaptureFormat(i, i2, i3);
+    }
+
+    @Override // org.webrtc.tg.CameraCapturer, org.webrtc.tg.VideoCapturer
+    public /* bridge */ /* synthetic */ void dispose() {
+        super.dispose();
+    }
+
+    @Override // org.webrtc.tg.CameraCapturer, org.webrtc.tg.VideoCapturer
+    public /* bridge */ /* synthetic */ void initialize(SurfaceTextureHelper surfaceTextureHelper, Context context, CapturerObserver capturerObserver) {
+        super.initialize(surfaceTextureHelper, context, capturerObserver);
+    }
+
+    @Override // org.webrtc.tg.CameraCapturer, org.webrtc.tg.VideoCapturer
+    public /* bridge */ /* synthetic */ boolean isScreencast() {
+        return super.isScreencast();
+    }
+
+    @Override // org.webrtc.tg.CameraCapturer
+    public /* bridge */ /* synthetic */ void printStackTrace() {
+        super.printStackTrace();
+    }
+
+    @Override // org.webrtc.tg.CameraCapturer, org.webrtc.tg.VideoCapturer
+    public /* bridge */ /* synthetic */ void startCapture(int i, int i2, int i3) {
+        super.startCapture(i, i2, i3);
+    }
+
+    @Override // org.webrtc.tg.CameraCapturer, org.webrtc.tg.VideoCapturer
+    public /* bridge */ /* synthetic */ void stopCapture() {
+        super.stopCapture();
+    }
+
+    @Override // org.webrtc.tg.CameraCapturer, org.webrtc.tg.CameraVideoCapturer
+    public /* bridge */ /* synthetic */ void switchCamera(CameraVideoCapturer.CameraSwitchHandler cameraSwitchHandler) {
+        super.switchCamera(cameraSwitchHandler);
+    }
+
+    @Override // org.webrtc.tg.CameraCapturer, org.webrtc.tg.CameraVideoCapturer
+    public /* bridge */ /* synthetic */ void switchCamera(CameraVideoCapturer.CameraSwitchHandler cameraSwitchHandler, String str) {
+        super.switchCamera(cameraSwitchHandler, str);
+    }
+
+    public Camera2Capturer(Context context, String str, CameraVideoCapturer.CameraEventsHandler cameraEventsHandler) {
+        super(str, cameraEventsHandler, new Camera2Enumerator(context));
+        this.context = context;
+        this.cameraManager = (CameraManager) context.getSystemService("camera");
+    }
+
+    @Override // org.webrtc.tg.CameraCapturer
+    protected void createCameraSession(CameraSession.CreateSessionCallback createSessionCallback, CameraSession.Events events, Context context, SurfaceTextureHelper surfaceTextureHelper, String str, int i, int i2, int i3) {
+        Camera2Session.create(createSessionCallback, events, context, this.cameraManager, surfaceTextureHelper, str, i, i2, i3);
+    }
+}

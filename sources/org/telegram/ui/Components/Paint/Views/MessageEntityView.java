@@ -1,0 +1,1059 @@
+package org.telegram.ui.Components.Paint.Views;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Matrix;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.drawable.Drawable;
+import android.text.TextPaint;
+import android.util.SparseIntArray;
+import android.view.MotionEvent;
+import android.view.TextureView;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.GridLayoutManagerFixed;
+import androidx.recyclerview.widget.RecyclerView;
+import java.util.ArrayList;
+import kotlin.KotlinVersion;
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.ImageReceiver;
+import org.telegram.messenger.MessageObject;
+import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.SharedConfig;
+import org.telegram.messenger.UserConfig;
+import org.telegram.messenger.Utilities;
+import org.telegram.tgnet.TLObject;
+import org.telegram.tgnet.TLRPC;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Cells.ChatActionCell;
+import org.telegram.ui.Cells.ChatMessageCell;
+import org.telegram.ui.Components.BlurringShader;
+import org.telegram.ui.Components.LayoutHelper;
+import org.telegram.ui.Components.Paint.Views.EntityView;
+import org.telegram.ui.Components.Point;
+import org.telegram.ui.Components.RecyclerListView;
+import org.telegram.ui.Stories.recorder.PreviewView;
+import org.telegram.ui.Stories.recorder.StoryEntry;
+
+/* JADX INFO: loaded from: classes6.dex */
+public abstract class MessageEntityView extends EntityView {
+    private final BlurringShader.BlurManager blurManager;
+    private boolean clipVideoMessageForBitmap;
+    public final FrameLayout container;
+    private final SparseIntArray currentColors;
+    public boolean firstMeasure;
+    private MessageObject.GroupedMessages groupedMessages;
+    private boolean isDark;
+    public final RecyclerListView listView;
+    public final ArrayList messageObjects;
+    private Theme.MessageDrawable msgInDrawable;
+    private Theme.MessageDrawable msgInDrawableSelected;
+    private Theme.MessageDrawable msgMediaInDrawable;
+    private Theme.MessageDrawable msgMediaInDrawableSelected;
+    private Theme.MessageDrawable msgMediaOutDrawable;
+    private Theme.MessageDrawable msgMediaOutDrawableSelected;
+    private Theme.MessageDrawable msgOutDrawable;
+    private Theme.MessageDrawable msgOutDrawableSelected;
+    public final Theme.ResourcesProvider resourcesProvider;
+    private TextureView textureView;
+    private boolean textureViewActive;
+    private boolean usesBackgroundPaint;
+    private int videoHeight;
+    private int videoWidth;
+
+    public abstract boolean drawForBitmap();
+
+    @Override // org.telegram.ui.Components.Paint.Views.EntityView
+    protected float getBounceScale() {
+        return 0.02f;
+    }
+
+    public MessageEntityView(final Context context, Point point, float f, float f2, ArrayList arrayList, final BlurringShader.BlurManager blurManager, final boolean z, final PreviewView.TextureViewHolder textureViewHolder) {
+        TLRPC.MessageFwdHeader messageFwdHeader;
+        TLRPC.Peer peer;
+        super(context, point);
+        this.messageObjects = new ArrayList();
+        this.videoWidth = 1;
+        this.videoHeight = 1;
+        this.firstMeasure = true;
+        this.isDark = Theme.isCurrentThemeDark();
+        this.currentColors = new SparseIntArray();
+        this.resourcesProvider = new Theme.ResourcesProvider() { // from class: org.telegram.ui.Components.Paint.Views.MessageEntityView.7
+            public final Paint chat_actionBackgroundGradientDarkenPaint;
+            public final Paint chat_actionBackgroundPaint;
+            public final Paint chat_actionBackgroundSelectedPaint;
+            public final TextPaint chat_actionTextPaint;
+            public final TextPaint chat_actionTextPaint2;
+            public final TextPaint chat_botButtonPaint;
+
+            {
+                TextPaint textPaint = new TextPaint();
+                this.chat_actionTextPaint = textPaint;
+                TextPaint textPaint2 = new TextPaint();
+                this.chat_actionTextPaint2 = textPaint2;
+                TextPaint textPaint3 = new TextPaint();
+                this.chat_botButtonPaint = textPaint3;
+                this.chat_actionBackgroundPaint = new Paint(3);
+                this.chat_actionBackgroundSelectedPaint = new Paint(3);
+                Paint paint = new Paint(3);
+                this.chat_actionBackgroundGradientDarkenPaint = paint;
+                textPaint.setTextSize(AndroidUtilities.dp(Math.max(16, SharedConfig.fontSize) - 2));
+                textPaint2.setTextSize(AndroidUtilities.dp(Math.max(16, SharedConfig.fontSize) - 2));
+                textPaint3.setTextSize(AndroidUtilities.dp(15.0f));
+                textPaint3.setTypeface(AndroidUtilities.bold());
+                paint.setColor(352321536);
+            }
+
+            @Override // org.telegram.ui.ActionBar.Theme.ResourcesProvider
+            public int getColor(int i) {
+                return MessageEntityView.this.currentColors.get(i, Theme.getColor(i));
+            }
+
+            @Override // org.telegram.ui.ActionBar.Theme.ResourcesProvider
+            public Paint getPaint(String str) {
+                str.hashCode();
+                switch (str) {
+                    case "paintChatActionText2":
+                        return this.chat_actionTextPaint2;
+                    case "paintChatBotButton":
+                        return this.chat_botButtonPaint;
+                    case "paintChatActionBackgroundDarken":
+                        return this.chat_actionBackgroundGradientDarkenPaint;
+                    case "paintChatActionBackgroundSelected":
+                        return this.chat_actionBackgroundSelectedPaint;
+                    case "paintChatActionText":
+                        return this.chat_actionTextPaint;
+                    default:
+                        return super.getPaint(str);
+                }
+            }
+
+            @Override // org.telegram.ui.ActionBar.Theme.ResourcesProvider
+            public Drawable getDrawable(String str) {
+                if (str.equals("drawableMsgIn")) {
+                    MessageEntityView messageEntityView = MessageEntityView.this;
+                    if (messageEntityView.msgInDrawable == null) {
+                        messageEntityView.msgInDrawable = new Theme.MessageDrawable(0, false, false, MessageEntityView.this.resourcesProvider);
+                    }
+                    return MessageEntityView.this.msgInDrawable;
+                }
+                if (str.equals("drawableMsgInSelected")) {
+                    MessageEntityView messageEntityView2 = MessageEntityView.this;
+                    if (messageEntityView2.msgInDrawableSelected == null) {
+                        messageEntityView2.msgInDrawableSelected = new Theme.MessageDrawable(0, false, true, MessageEntityView.this.resourcesProvider);
+                    }
+                    return MessageEntityView.this.msgInDrawableSelected;
+                }
+                if (str.equals("drawableMsgOut")) {
+                    MessageEntityView messageEntityView3 = MessageEntityView.this;
+                    if (messageEntityView3.msgOutDrawable == null) {
+                        messageEntityView3.msgOutDrawable = new Theme.MessageDrawable(0, true, false, MessageEntityView.this.resourcesProvider);
+                    }
+                    return MessageEntityView.this.msgOutDrawable;
+                }
+                if (str.equals("drawableMsgOutSelected")) {
+                    MessageEntityView messageEntityView4 = MessageEntityView.this;
+                    if (messageEntityView4.msgOutDrawableSelected == null) {
+                        messageEntityView4.msgOutDrawableSelected = new Theme.MessageDrawable(0, true, true, MessageEntityView.this.resourcesProvider);
+                    }
+                    return MessageEntityView.this.msgOutDrawableSelected;
+                }
+                if (str.equals("drawableMsgInMedia")) {
+                    MessageEntityView messageEntityView5 = MessageEntityView.this;
+                    if (messageEntityView5.msgMediaInDrawable == null) {
+                        messageEntityView5.msgMediaInDrawable = new Theme.MessageDrawable(1, false, false, MessageEntityView.this.resourcesProvider);
+                    }
+                    MessageEntityView.this.msgMediaInDrawable.invalidateSelf();
+                    return MessageEntityView.this.msgMediaInDrawable;
+                }
+                if (str.equals("drawableMsgInMediaSelected")) {
+                    MessageEntityView messageEntityView6 = MessageEntityView.this;
+                    if (messageEntityView6.msgMediaInDrawableSelected == null) {
+                        messageEntityView6.msgMediaInDrawableSelected = new Theme.MessageDrawable(1, false, true, MessageEntityView.this.resourcesProvider);
+                    }
+                    return MessageEntityView.this.msgMediaInDrawableSelected;
+                }
+                if (str.equals("drawableMsgOutMedia")) {
+                    MessageEntityView messageEntityView7 = MessageEntityView.this;
+                    if (messageEntityView7.msgMediaOutDrawable == null) {
+                        messageEntityView7.msgMediaOutDrawable = new Theme.MessageDrawable(1, true, false, MessageEntityView.this.resourcesProvider);
+                    }
+                    return MessageEntityView.this.msgMediaOutDrawable;
+                }
+                if (str.equals("drawableMsgOutMediaSelected")) {
+                    MessageEntityView messageEntityView8 = MessageEntityView.this;
+                    if (messageEntityView8.msgMediaOutDrawableSelected == null) {
+                        messageEntityView8.msgMediaOutDrawableSelected = new Theme.MessageDrawable(1, true, true, MessageEntityView.this.resourcesProvider);
+                    }
+                    return MessageEntityView.this.msgMediaOutDrawableSelected;
+                }
+                return Theme.getThemeDrawable(str);
+            }
+
+            @Override // org.telegram.ui.ActionBar.Theme.ResourcesProvider
+            public boolean isDark() {
+                return MessageEntityView.this.isDark;
+            }
+        };
+        this.blurManager = blurManager;
+        setRotation(f);
+        setScale(f2);
+        for (int i = 0; i < arrayList.size(); i++) {
+            MessageObject messageObject = (MessageObject) arrayList.get(i);
+            TLRPC.Message message = messageObject.messageOwner;
+            int i2 = message.date;
+            TLRPC.Message messageCopyMessage = copyMessage(message);
+            Boolean boolUseForwardForRepost = StoryEntry.useForwardForRepost(messageObject);
+            if (boolUseForwardForRepost != null && boolUseForwardForRepost.booleanValue() && (messageFwdHeader = messageCopyMessage.fwd_from) != null && (peer = messageFwdHeader.from_id) != null) {
+                messageCopyMessage.from_id = peer;
+                messageCopyMessage.peer_id = peer;
+                messageCopyMessage.flags &= -5;
+                messageCopyMessage.fwd_from = null;
+            }
+            messageCopyMessage.voiceTranscriptionOpen = false;
+            int i3 = messageObject.currentAccount;
+            MessageObject messageObject2 = new MessageObject(i3, messageCopyMessage, messageObject.replyMessageObject, MessagesController.getInstance(i3).getUsers(), MessagesController.getInstance(messageObject.currentAccount).getChats(), null, null, true, true, 0L, true, z, false);
+            messageObject2.setType();
+            this.messageObjects.add(messageObject2);
+        }
+        this.groupedMessages = null;
+        if (this.messageObjects.size() > 1) {
+            MessageObject.GroupedMessages groupedMessages = new MessageObject.GroupedMessages();
+            this.groupedMessages = groupedMessages;
+            groupedMessages.messages.addAll(this.messageObjects);
+            this.groupedMessages.groupId = ((MessageObject) this.messageObjects.get(0)).getGroupId();
+            this.groupedMessages.calculate();
+        }
+        FrameLayout frameLayout = new FrameLayout(context) { // from class: org.telegram.ui.Components.Paint.Views.MessageEntityView.1
+            private final Matrix videoMatrix = new Matrix();
+            private final float[] radii = new float[8];
+            private final Path clipPath = new Path();
+
+            @Override // android.widget.FrameLayout, android.view.View
+            protected void onMeasure(int i4, int i5) {
+                int left;
+                int boundsRight;
+                MessageEntityView.this.listView.measure(i4, View.MeasureSpec.makeMeasureSpec(0, 0));
+                MessageEntityView messageEntityView = MessageEntityView.this;
+                TextureView textureView = messageEntityView.textureView;
+                if (textureView != null) {
+                    textureView.measure(View.MeasureSpec.makeMeasureSpec(messageEntityView.listView.getMeasuredWidth(), TLObject.FLAG_30), View.MeasureSpec.makeMeasureSpec(MessageEntityView.this.listView.getMeasuredHeight(), TLObject.FLAG_30));
+                }
+                int measuredWidth = MessageEntityView.this.listView.getMeasuredWidth();
+                int iMax = 0;
+                for (int i6 = 0; i6 < MessageEntityView.this.listView.getChildCount(); i6++) {
+                    View childAt = MessageEntityView.this.listView.getChildAt(i6);
+                    int left2 = childAt.getLeft();
+                    int right = childAt.getRight();
+                    if (childAt instanceof ChatMessageCell) {
+                        ChatMessageCell chatMessageCell = (ChatMessageCell) childAt;
+                        left2 = childAt.getLeft() + chatMessageCell.getBoundsLeft();
+                        left = childAt.getLeft();
+                        boundsRight = chatMessageCell.getBoundsRight();
+                    } else if (childAt instanceof ChatActionCell) {
+                        ChatActionCell chatActionCell = (ChatActionCell) childAt;
+                        left2 = childAt.getLeft() + chatActionCell.getBoundsLeft();
+                        left = childAt.getLeft();
+                        boundsRight = chatActionCell.getBoundsRight();
+                    } else {
+                        measuredWidth = Math.min(left2, measuredWidth);
+                        iMax = Math.max(right, iMax);
+                    }
+                    right = boundsRight + left;
+                    measuredWidth = Math.min(left2, measuredWidth);
+                    iMax = Math.max(right, iMax);
+                }
+                setMeasuredDimension(iMax - measuredWidth, MessageEntityView.this.listView.getMeasuredHeight());
+            }
+
+            @Override // android.widget.FrameLayout, android.view.ViewGroup, android.view.View
+            protected void onLayout(boolean z2, int i4, int i5, int i6, int i7) {
+                int left;
+                int boundsRight;
+                int measuredWidth = MessageEntityView.this.listView.getMeasuredWidth();
+                int iMax = 0;
+                for (int i8 = 0; i8 < MessageEntityView.this.listView.getChildCount(); i8++) {
+                    View childAt = MessageEntityView.this.listView.getChildAt(i8);
+                    int left2 = childAt.getLeft();
+                    int right = childAt.getRight();
+                    if (childAt instanceof ChatMessageCell) {
+                        ChatMessageCell chatMessageCell = (ChatMessageCell) childAt;
+                        left2 = childAt.getLeft() + chatMessageCell.getBoundsLeft();
+                        left = childAt.getLeft();
+                        boundsRight = chatMessageCell.getBoundsRight();
+                    } else if (childAt instanceof ChatActionCell) {
+                        ChatActionCell chatActionCell = (ChatActionCell) childAt;
+                        left2 = childAt.getLeft() + chatActionCell.getBoundsLeft();
+                        left = childAt.getLeft();
+                        boundsRight = chatActionCell.getBoundsRight();
+                    } else {
+                        measuredWidth = Math.min(left2, measuredWidth);
+                        iMax = Math.max(right, iMax);
+                    }
+                    right = boundsRight + left;
+                    measuredWidth = Math.min(left2, measuredWidth);
+                    iMax = Math.max(right, iMax);
+                }
+                RecyclerListView recyclerListView = MessageEntityView.this.listView;
+                recyclerListView.layout(-measuredWidth, 0, recyclerListView.getMeasuredWidth() - measuredWidth, MessageEntityView.this.listView.getMeasuredHeight());
+                TextureView textureView = MessageEntityView.this.textureView;
+                if (textureView != null) {
+                    textureView.layout(0, 0, getMeasuredWidth(), MessageEntityView.this.listView.getMeasuredHeight());
+                }
+            }
+
+            @Override // android.view.ViewGroup
+            protected boolean drawChild(Canvas canvas, View view, long j) {
+                ImageReceiver photoImage;
+                MessageEntityView messageEntityView = MessageEntityView.this;
+                if (view == messageEntityView.textureView) {
+                    ChatMessageCell cell = messageEntityView.getCell();
+                    if (cell == null || (photoImage = cell.getPhotoImage()) == null) {
+                        return false;
+                    }
+                    this.videoMatrix.reset();
+                    float fMax = Math.max(photoImage.getImageWidth() / MessageEntityView.this.videoWidth, photoImage.getImageHeight() / MessageEntityView.this.videoHeight);
+                    Matrix matrix = this.videoMatrix;
+                    MessageEntityView messageEntityView2 = MessageEntityView.this;
+                    float width = (messageEntityView2.videoWidth / messageEntityView2.textureView.getWidth()) * fMax;
+                    MessageEntityView messageEntityView3 = MessageEntityView.this;
+                    matrix.postScale(width, (messageEntityView3.videoHeight / messageEntityView3.textureView.getHeight()) * fMax);
+                    this.videoMatrix.postTranslate(((MessageEntityView.this.listView.getX() + cell.getX()) + photoImage.getCenterX()) - ((r6.videoWidth * fMax) / 2.0f), ((MessageEntityView.this.listView.getY() + cell.getY()) + photoImage.getCenterY()) - ((MessageEntityView.this.videoHeight * fMax) / 2.0f));
+                    MessageEntityView.this.textureView.setTransform(this.videoMatrix);
+                    canvas.save();
+                    this.clipPath.rewind();
+                    AndroidUtilities.rectTmp.set(MessageEntityView.this.listView.getX() + cell.getX() + photoImage.getImageX(), MessageEntityView.this.listView.getY() + cell.getY() + photoImage.getImageY(), MessageEntityView.this.listView.getX() + cell.getX() + photoImage.getImageX2(), MessageEntityView.this.listView.getY() + cell.getY() + photoImage.getImageY2());
+                    for (int i4 = 0; i4 < photoImage.getRoundRadius().length; i4++) {
+                        int i5 = i4 * 2;
+                        this.radii[i5] = photoImage.getRoundRadius()[i4];
+                        this.radii[i5 + 1] = photoImage.getRoundRadius()[i4];
+                    }
+                    this.clipPath.addRoundRect(AndroidUtilities.rectTmp, this.radii, Path.Direction.CW);
+                    canvas.clipPath(this.clipPath);
+                    boolean zDrawChild = super.drawChild(canvas, view, j);
+                    canvas.restore();
+                    return zDrawChild;
+                }
+                return super.drawChild(canvas, view, j);
+            }
+        };
+        this.container = frameLayout;
+        addView(frameLayout, LayoutHelper.createFrame(-1, -1.0f));
+        RecyclerListView recyclerListView = new RecyclerListView(context, this.resourcesProvider) { // from class: org.telegram.ui.Components.Paint.Views.MessageEntityView.2
+            private final ArrayList drawTimeAfter = new ArrayList();
+            private final ArrayList drawNamesAfter = new ArrayList();
+            private final ArrayList drawCaptionAfter = new ArrayList();
+            private final ArrayList drawReactionsAfter = new ArrayList();
+            private final ArrayList drawingGroups = new ArrayList(10);
+
+            @Override // org.telegram.ui.Components.RecyclerListView, android.view.ViewGroup, android.view.View
+            protected void dispatchDraw(Canvas canvas) {
+                canvas.save();
+                this.selectorRect.setEmpty();
+                drawChatBackgroundElements(canvas);
+                super.dispatchDraw(canvas);
+                drawChatForegroundElements(canvas);
+                canvas.restore();
+            }
+
+            /* JADX WARN: Multi-variable type inference failed */
+            /* JADX WARN: Removed duplicated region for block: B:57:0x0171  */
+            /*
+                Code decompiled incorrectly, please refer to instructions dump.
+                To view partially-correct add '--show-bad-code' argument
+            */
+            private void drawChatForegroundElements(android.graphics.Canvas r17) {
+                /*
+                    Method dump skipped, instruction units count: 529
+                    To view this dump add '--comments-level debug' option
+                */
+                throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.Components.Paint.Views.MessageEntityView.AnonymousClass2.drawChatForegroundElements(android.graphics.Canvas):void");
+            }
+
+            /* JADX WARN: Removed duplicated region for block: B:62:0x0171  */
+            /*
+                Code decompiled incorrectly, please refer to instructions dump.
+                To view partially-correct add '--show-bad-code' argument
+            */
+            private void drawChatBackgroundElements(android.graphics.Canvas r30) {
+                /*
+                    Method dump skipped, instruction units count: 910
+                    To view this dump add '--comments-level debug' option
+                */
+                throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.Components.Paint.Views.MessageEntityView.AnonymousClass2.drawChatBackgroundElements(android.graphics.Canvas):void");
+            }
+
+            /* JADX WARN: Removed duplicated region for block: B:197:0x0365  */
+            /* JADX WARN: Removed duplicated region for block: B:65:0x00fe  */
+            @Override // androidx.recyclerview.widget.RecyclerView, android.view.ViewGroup
+            /*
+                Code decompiled incorrectly, please refer to instructions dump.
+                To view partially-correct add '--show-bad-code' argument
+            */
+            public boolean drawChild(android.graphics.Canvas r19, android.view.View r20, long r21) {
+                /*
+                    Method dump skipped, instruction units count: 882
+                    To view this dump add '--comments-level debug' option
+                */
+                throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.Components.Paint.Views.MessageEntityView.AnonymousClass2.drawChild(android.graphics.Canvas, android.view.View, long):boolean");
+            }
+        };
+        this.listView = recyclerListView;
+        recyclerListView.setAdapter(new RecyclerListView.SelectionAdapter() { // from class: org.telegram.ui.Components.Paint.Views.MessageEntityView.3
+            @Override // org.telegram.ui.Components.RecyclerListView.SelectionAdapter
+            public boolean isEnabled(RecyclerView.ViewHolder viewHolder) {
+                return true;
+            }
+
+            @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+            public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup viewGroup, int i4) {
+                if (i4 == 1) {
+                    return new RecyclerListView.Holder(new ChatActionCell(context, false, MessageEntityView.this.resourcesProvider) { // from class: org.telegram.ui.Components.Paint.Views.MessageEntityView.3.1
+                        public final BlurringShader.StoryBlurDrawer blurDrawer;
+                        private final TextPaint textPaint;
+
+                        {
+                            this.blurDrawer = new BlurringShader.StoryBlurDrawer(blurManager, this, 10);
+                            TextPaint textPaint = new TextPaint(1);
+                            this.textPaint = textPaint;
+                            textPaint.setTypeface(AndroidUtilities.bold());
+                            textPaint.setTextSize(AndroidUtilities.dp(Math.max(16, SharedConfig.fontSize) - 2));
+                            textPaint.setColor(-1);
+                        }
+
+                        @Override // org.telegram.ui.Cells.ChatActionCell
+                        protected Paint getThemedPaint(String str) {
+                            if ("paintChatActionText".equals(str) || "paintChatActionText2".equals(str)) {
+                                return this.textPaint;
+                            }
+                            if ("paintChatActionBackground".equals(str)) {
+                                MessageEntityView messageEntityView = MessageEntityView.this;
+                                messageEntityView.usesBackgroundPaint = true;
+                                Paint paint = this.blurDrawer.adapt(messageEntityView.isDark).getPaint(1.0f);
+                                if (paint != null) {
+                                    return paint;
+                                }
+                            }
+                            return super.getThemedPaint(str);
+                        }
+                    });
+                }
+                ChatMessageCell chatMessageCell = new ChatMessageCell(context, UserConfig.selectedAccount, false, null, MessageEntityView.this.resourcesProvider) { // from class: org.telegram.ui.Components.Paint.Views.MessageEntityView.3.2
+                    public BlurringShader.StoryBlurDrawer blurDrawer;
+                    private final Paint clearPaint;
+                    private final RectF dst;
+                    private final Rect src;
+                    private final float[] radii = new float[8];
+                    private final Path clipPath = new Path();
+
+                    @Override // org.telegram.ui.Cells.ChatMessageCell, android.view.View
+                    public boolean onTouchEvent(MotionEvent motionEvent) {
+                        return false;
+                    }
+
+                    {
+                        this.blurDrawer = new BlurringShader.StoryBlurDrawer(blurManager, this, 10);
+                        Paint paint = new Paint();
+                        this.clearPaint = paint;
+                        paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
+                        this.src = new Rect();
+                        this.dst = new RectF();
+                    }
+
+                    @Override // org.telegram.ui.Cells.ChatMessageCell, android.view.View
+                    protected void onDraw(Canvas canvas) {
+                        AnonymousClass3 anonymousClass3 = AnonymousClass3.this;
+                        PreviewView.TextureViewHolder textureViewHolder2 = textureViewHolder;
+                        if ((textureViewHolder2 != null && textureViewHolder2.active && textureViewHolder2.textureViewActive) || MessageEntityView.this.clipVideoMessageForBitmap) {
+                            canvas.saveLayerAlpha(0.0f, 0.0f, getWidth(), getHeight(), KotlinVersion.MAX_COMPONENT_VALUE, 31);
+                        } else {
+                            canvas.save();
+                        }
+                        super.onDraw(canvas);
+                        canvas.restore();
+                    }
+
+                    @Override // org.telegram.ui.Cells.ChatMessageCell
+                    public Paint getThemedPaint(String str) {
+                        if ("paintChatActionBackground".equals(str)) {
+                            MessageEntityView.this.usesBackgroundPaint = true;
+                            Paint paint = this.blurDrawer.getPaint(1.0f);
+                            if (paint != null) {
+                                return paint;
+                            }
+                        }
+                        return super.getThemedPaint(str);
+                    }
+
+                    /* JADX WARN: Code restructure failed: missing block: B:18:0x0032, code lost:
+                    
+                        if (r1.drawForBitmap() == false) goto L34;
+                     */
+                    @Override // org.telegram.ui.Cells.ChatMessageCell
+                    /*
+                        Code decompiled incorrectly, please refer to instructions dump.
+                        To view partially-correct add '--show-bad-code' argument
+                    */
+                    protected boolean drawPhotoImage(android.graphics.Canvas r9) {
+                        /*
+                            Method dump skipped, instruction units count: 363
+                            To view this dump add '--comments-level debug' option
+                        */
+                        throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.Components.Paint.Views.MessageEntityView.AnonymousClass3.AnonymousClass2.drawPhotoImage(android.graphics.Canvas):boolean");
+                    }
+                };
+                chatMessageCell.isChat = true;
+                return new RecyclerListView.Holder(chatMessageCell);
+            }
+
+            @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+            public void onBindViewHolder(RecyclerView.ViewHolder viewHolder, int i4) {
+                MessageObject.GroupedMessagePosition position;
+                MessageObject messageObject3 = (MessageObject) MessageEntityView.this.messageObjects.get((MessageEntityView.this.messageObjects.size() - 1) - i4);
+                View view = viewHolder.itemView;
+                if (view instanceof ChatMessageCell) {
+                    ChatMessageCell chatMessageCell = (ChatMessageCell) view;
+                    MessageObject.GroupedMessages groupedMessages2 = MessageEntityView.this.groupedMessages;
+                    boolean z2 = (groupedMessages2 == null || (position = groupedMessages2.getPosition(messageObject3)) == null || position.minY == 0) ? false : true;
+                    MessageObject.GroupedMessages groupedMessages3 = MessageEntityView.this.groupedMessages;
+                    chatMessageCell.setMessageObject(messageObject3, groupedMessages3, groupedMessages3 != null, z2, false);
+                    return;
+                }
+                if (view instanceof ChatActionCell) {
+                    ((ChatActionCell) view).setMessageObject(messageObject3);
+                }
+            }
+
+            @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+            public int getItemViewType(int i4) {
+                return ((MessageObject) MessageEntityView.this.messageObjects.get((MessageEntityView.this.messageObjects.size() - 1) - i4)).contentType;
+            }
+
+            @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+            public int getItemCount() {
+                return MessageEntityView.this.messageObjects.size();
+            }
+        });
+        GridLayoutManagerFixed gridLayoutManagerFixed = new GridLayoutManagerFixed(context, 1000, 1, true) { // from class: org.telegram.ui.Components.Paint.Views.MessageEntityView.4
+            @Override // androidx.recyclerview.widget.GridLayoutManager, androidx.recyclerview.widget.LinearLayoutManager, androidx.recyclerview.widget.RecyclerView.LayoutManager
+            public boolean supportsPredictiveItemAnimations() {
+                return false;
+            }
+
+            @Override // androidx.recyclerview.widget.GridLayoutManagerFixed
+            public boolean shouldLayoutChildFromOpositeSide(View view) {
+                if (view instanceof ChatMessageCell) {
+                    return !((ChatMessageCell) view).getMessageObject().isOutOwner();
+                }
+                return false;
+            }
+
+            @Override // androidx.recyclerview.widget.GridLayoutManagerFixed
+            protected boolean hasSiblingChild(int i4) {
+                byte b;
+                int size = (MessageEntityView.this.messageObjects.size() - 1) - i4;
+                MessageEntityView messageEntityView = MessageEntityView.this;
+                if (messageEntityView.groupedMessages != null && size >= 0 && size < messageEntityView.messageObjects.size()) {
+                    MessageObject.GroupedMessagePosition position = MessageEntityView.this.groupedMessages.getPosition((MessageObject) MessageEntityView.this.messageObjects.get(size));
+                    if (position != null && position.minX != position.maxX && (b = position.minY) == position.maxY && b != 0) {
+                        int size2 = MessageEntityView.this.groupedMessages.posArray.size();
+                        for (int i5 = 0; i5 < size2; i5++) {
+                            MessageObject.GroupedMessagePosition groupedMessagePosition = MessageEntityView.this.groupedMessages.posArray.get(i5);
+                            if (groupedMessagePosition != position) {
+                                byte b2 = groupedMessagePosition.minY;
+                                byte b3 = position.minY;
+                                if (b2 <= b3 && groupedMessagePosition.maxY >= b3) {
+                                    return true;
+                                }
+                            }
+                        }
+                    }
+                }
+                return false;
+            }
+        };
+        gridLayoutManagerFixed.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() { // from class: org.telegram.ui.Components.Paint.Views.MessageEntityView.5
+            @Override // androidx.recyclerview.widget.GridLayoutManager.SpanSizeLookup
+            public int getSpanSize(int i4) {
+                int size = (MessageEntityView.this.messageObjects.size() - 1) - i4;
+                MessageObject.GroupedMessages groupedMessages2 = MessageEntityView.this.groupedMessages;
+                if (groupedMessages2 == null || size < 0 || size >= groupedMessages2.messages.size()) {
+                    return 1000;
+                }
+                MessageObject.GroupedMessagePosition position = MessageEntityView.this.groupedMessages.getPosition(MessageEntityView.this.groupedMessages.messages.get(size));
+                if (position != null) {
+                    return position.spanSize;
+                }
+                return 1000;
+            }
+        });
+        recyclerListView.setLayoutManager(gridLayoutManagerFixed);
+        recyclerListView.addItemDecoration(new RecyclerView.ItemDecoration(this) { // from class: org.telegram.ui.Components.Paint.Views.MessageEntityView.6
+            @Override // androidx.recyclerview.widget.RecyclerView.ItemDecoration
+            public void getItemOffsets(Rect rect, View view, RecyclerView recyclerView, RecyclerView.State state) {
+                ChatMessageCell chatMessageCell;
+                MessageObject.GroupedMessages currentMessagesGroup;
+                MessageObject.GroupedMessagePosition currentPosition;
+                int i4 = 0;
+                rect.bottom = 0;
+                if (!(view instanceof ChatMessageCell) || (currentMessagesGroup = (chatMessageCell = (ChatMessageCell) view).getCurrentMessagesGroup()) == null || (currentPosition = chatMessageCell.getCurrentPosition()) == null || currentPosition.siblingHeights == null) {
+                    return;
+                }
+                android.graphics.Point point2 = AndroidUtilities.displaySize;
+                float fMax = Math.max(point2.x, point2.y) * 0.5f;
+                int extraInsetHeight = chatMessageCell.getExtraInsetHeight();
+                int i5 = 0;
+                while (true) {
+                    if (i5 >= currentPosition.siblingHeights.length) {
+                        break;
+                    }
+                    extraInsetHeight += (int) Math.ceil(r3[i5] * fMax);
+                    i5++;
+                }
+                int iRound = extraInsetHeight + ((currentPosition.maxY - currentPosition.minY) * Math.round(AndroidUtilities.density * 7.0f));
+                int size = currentMessagesGroup.posArray.size();
+                while (true) {
+                    if (i4 < size) {
+                        MessageObject.GroupedMessagePosition groupedMessagePosition = currentMessagesGroup.posArray.get(i4);
+                        byte b = groupedMessagePosition.minY;
+                        byte b2 = currentPosition.minY;
+                        if (b == b2 && ((groupedMessagePosition.minX != currentPosition.minX || groupedMessagePosition.maxX != currentPosition.maxX || b != b2 || groupedMessagePosition.maxY != currentPosition.maxY) && b == b2)) {
+                            iRound -= ((int) Math.ceil(fMax * groupedMessagePosition.ph)) - AndroidUtilities.dp(4.0f);
+                            break;
+                        }
+                        i4++;
+                    } else {
+                        break;
+                    }
+                }
+                rect.bottom = -iRound;
+            }
+        });
+        frameLayout.addView(recyclerListView, LayoutHelper.createFrame(-1, -1.0f));
+        if (textureViewHolder != null && textureViewHolder.active) {
+            textureViewHolder.takeTextureView(new Utilities.Callback() { // from class: org.telegram.ui.Components.Paint.Views.MessageEntityView$$ExternalSyntheticLambda0
+                @Override // org.telegram.messenger.Utilities.Callback
+                public final void run(Object obj) {
+                    this.f$0.lambda$new$0((TextureView) obj);
+                }
+            }, new Utilities.Callback2() { // from class: org.telegram.ui.Components.Paint.Views.MessageEntityView$$ExternalSyntheticLambda1
+                @Override // org.telegram.messenger.Utilities.Callback2
+                public final void run(Object obj, Object obj2) {
+                    this.f$0.lambda$new$2((Integer) obj, (Integer) obj2);
+                }
+            });
+        }
+        updatePosition();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$0(TextureView textureView) {
+        this.textureView = textureView;
+        if (textureView != null) {
+            this.container.addView(textureView, 0);
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$2(Integer num, Integer num2) {
+        this.videoWidth = num.intValue();
+        this.videoHeight = num2.intValue();
+        AndroidUtilities.runOnUIThread(new Runnable() { // from class: org.telegram.ui.Components.Paint.Views.MessageEntityView$$ExternalSyntheticLambda2
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$new$1();
+            }
+        }, 60L);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$1() {
+        this.textureViewActive = true;
+        invalidateAll();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public ChatMessageCell getCell() {
+        if (this.listView == null) {
+            return null;
+        }
+        for (int i = 0; i < this.listView.getChildCount(); i++) {
+            if (this.listView.getChildAt(i) instanceof ChatMessageCell) {
+                return (ChatMessageCell) this.listView.getChildAt(i);
+            }
+        }
+        return null;
+    }
+
+    public float getBubbleBounds(RectF rectF) {
+        float y;
+        float y2;
+        float x;
+        float x2;
+        float fMin = 2.1474836E9f;
+        float fMax = -2.1474836E9f;
+        float fMin2 = 2.1474836E9f;
+        float fMax2 = -2.1474836E9f;
+        for (int i = 0; i < this.listView.getChildCount(); i++) {
+            View childAt = this.listView.getChildAt(i);
+            if (childAt instanceof ChatMessageCell) {
+                ChatMessageCell chatMessageCell = (ChatMessageCell) childAt;
+                if (chatMessageCell.getMessageObject() != null && chatMessageCell.getMessageObject().isRoundVideo() && chatMessageCell.getPhotoImage() != null) {
+                    x = this.container.getX() + chatMessageCell.getX() + chatMessageCell.getPhotoImage().getImageX();
+                    x2 = this.container.getX() + chatMessageCell.getX() + chatMessageCell.getPhotoImage().getImageX2();
+                    y = this.container.getY() + chatMessageCell.getY() + chatMessageCell.getPhotoImage().getImageY();
+                    y2 = this.container.getY() + chatMessageCell.getY() + chatMessageCell.getPhotoImage().getImageY2();
+                } else {
+                    float x3 = this.container.getX() + childAt.getX() + chatMessageCell.getBackgroundDrawableLeft() + AndroidUtilities.dp(1.0f);
+                    if (this.groupedMessages == null) {
+                        x3 += AndroidUtilities.dp(8.0f);
+                    }
+                    float x4 = ((this.container.getX() + childAt.getX()) + chatMessageCell.getBackgroundDrawableRight()) - AndroidUtilities.dp(1.66f);
+                    y = this.container.getY() + childAt.getY() + chatMessageCell.getBackgroundDrawableTop() + AndroidUtilities.dp(2.0f);
+                    y2 = ((this.container.getY() + childAt.getY()) + chatMessageCell.getBackgroundDrawableBottom()) - AndroidUtilities.dp(1.0f);
+                    x = x3;
+                    x2 = x4;
+                }
+                fMin = Math.min(Math.min(fMin, x), x2);
+                fMax2 = Math.max(Math.max(fMax2, x), x2);
+                fMin2 = Math.min(Math.min(fMin2, y), y2);
+                fMax = Math.max(Math.max(fMax, y), y2);
+            } else if (childAt instanceof ChatActionCell) {
+                ChatActionCell chatActionCell = (ChatActionCell) childAt;
+                if (chatActionCell.starGiftLayout.has()) {
+                    float x5 = this.container.getX() + chatActionCell.getX() + chatActionCell.getBoundsLeft();
+                    float x6 = this.container.getX() + chatActionCell.getX() + chatActionCell.getBoundsRight();
+                    float y3 = this.container.getY() + chatActionCell.getY();
+                    float y4 = this.container.getY() + chatActionCell.getY() + chatActionCell.getMeasuredHeight();
+                    fMin = Math.min(Math.min(fMin, x5), x6);
+                    fMax2 = Math.max(Math.max(fMax2, x5), x6);
+                    fMin2 = Math.min(Math.min(fMin2, y3), y4);
+                    fMax = Math.max(Math.max(fMax, y3), y4);
+                }
+            }
+        }
+        rectF.set(fMin, fMin2, fMax2, fMax);
+        return AndroidUtilities.dp(SharedConfig.bubbleRadius);
+    }
+
+    public void invalidateAll() {
+        this.listView.invalidate();
+        for (int i = 0; i < this.listView.getChildCount(); i++) {
+            this.listView.getChildAt(i).invalidate();
+        }
+    }
+
+    public void prepareToDraw(boolean z) {
+        this.clipVideoMessageForBitmap = z;
+        for (int i = 0; i < this.listView.getChildCount(); i++) {
+            View childAt = this.listView.getChildAt(i);
+            if (childAt instanceof ChatMessageCell) {
+                ((ChatMessageCell) childAt).drawingToBitmap = z;
+            }
+        }
+    }
+
+    @Override // org.telegram.ui.Components.Paint.Views.EntityView
+    protected void updatePosition() {
+        setX(getPositionX() - (getMeasuredWidth() / 2.0f));
+        setY(getPositionY() - (getMeasuredHeight() / 2.0f));
+        updateSelectionView();
+        if (this.usesBackgroundPaint) {
+            invalidateAll();
+        }
+    }
+
+    /* JADX WARN: Removed duplicated region for block: B:11:0x0034  */
+    @Override // android.widget.FrameLayout, android.view.View
+    /*
+        Code decompiled incorrectly, please refer to instructions dump.
+        To view partially-correct add '--show-bad-code' argument
+    */
+    protected void onMeasure(int r5, int r6) {
+        /*
+            r4 = this;
+            android.widget.FrameLayout r0 = r4.container
+            r0.measure(r5, r6)
+            android.widget.FrameLayout r0 = r4.container
+            int r0 = r0.getMeasuredWidth()
+            android.widget.FrameLayout r1 = r4.container
+            int r1 = r1.getMeasuredHeight()
+            r4.setMeasuredDimension(r0, r1)
+            r4.updatePosition()
+            boolean r0 = r4.firstMeasure
+            if (r0 == 0) goto L8a
+            java.util.ArrayList r0 = r4.messageObjects
+            r1 = 0
+            if (r0 == 0) goto L34
+            int r0 = r0.size()
+            r2 = 1
+            if (r0 != r2) goto L34
+            java.util.ArrayList r0 = r4.messageObjects
+            java.lang.Object r0 = r0.get(r1)
+            org.telegram.messenger.MessageObject r0 = (org.telegram.messenger.MessageObject) r0
+            int r0 = r0.contentType
+            if (r0 != r2) goto L34
+            goto L35
+        L34:
+            r2 = r1
+        L35:
+            int r5 = android.view.View.MeasureSpec.getSize(r5)
+            r0 = 0
+            if (r2 == 0) goto L3e
+            r3 = r0
+            goto L40
+        L3e:
+            r3 = 1110441984(0x42300000, float:44.0)
+        L40:
+            int r3 = org.telegram.messenger.AndroidUtilities.dp(r3)
+            int r5 = r5 - r3
+            int r6 = android.view.View.MeasureSpec.getSize(r6)
+            if (r2 == 0) goto L4c
+            goto L4e
+        L4c:
+            r0 = 1128267776(0x43400000, float:192.0)
+        L4e:
+            int r0 = org.telegram.messenger.AndroidUtilities.dp(r0)
+            int r6 = r6 - r0
+            int r0 = r4.getMeasuredWidth()
+            int r3 = r4.getMeasuredHeight()
+            float r5 = (float) r5
+            float r0 = (float) r0
+            float r5 = r5 / r0
+            float r6 = (float) r6
+            float r0 = (float) r3
+            float r6 = r6 / r0
+            float r5 = java.lang.Math.min(r5, r6)
+            r6 = 1065353216(0x3f800000, float:1.0)
+            int r0 = (r5 > r6 ? 1 : (r5 == r6 ? 0 : -1))
+            if (r0 >= 0) goto L6e
+            r4.setScale(r5)
+        L6e:
+            org.telegram.ui.Components.Point r0 = r4.getPosition()
+            if (r2 != 0) goto L85
+            float r2 = r0.x
+            r3 = 1100480512(0x41980000, float:19.0)
+            int r3 = org.telegram.messenger.AndroidUtilities.dp(r3)
+            float r3 = (float) r3
+            float r5 = java.lang.Math.min(r6, r5)
+            float r3 = r3 * r5
+            float r2 = r2 - r3
+            r0.x = r2
+        L85:
+            r4.setPosition(r0)
+            r4.firstMeasure = r1
+        L8a:
+            return
+        */
+        throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.Components.Paint.Views.MessageEntityView.onMeasure(int, int):void");
+    }
+
+    @Override // org.telegram.ui.Components.Paint.Views.EntityView
+    public org.telegram.ui.Components.Rect getSelectionBounds() {
+        ViewGroup viewGroup = (ViewGroup) getParent();
+        if (viewGroup == null) {
+            return new org.telegram.ui.Components.Rect();
+        }
+        float scaleX = viewGroup.getScaleX();
+        return new org.telegram.ui.Components.Rect(((getPositionX() * scaleX) - (((getMeasuredWidth() * getScale()) / 2.0f) * scaleX)) - AndroidUtilities.dp(35.5f), ((getPositionY() * scaleX) - (((getMeasuredHeight() * getScale()) / 2.0f) * scaleX)) - AndroidUtilities.dp(35.5f), (getMeasuredWidth() * getScale() * scaleX) + AndroidUtilities.dp(71.0f), (getMeasuredHeight() * getScale() * scaleX) + AndroidUtilities.dp(71.0f));
+    }
+
+    @Override // org.telegram.ui.Components.Paint.Views.EntityView
+    protected EntityView.SelectionView createSelectionView() {
+        return new MessageEntityViewSelectionView(this, getContext());
+    }
+
+    public class MessageEntityViewSelectionView extends EntityView.SelectionView {
+        private final Paint clearPaint;
+        private Path path;
+
+        public MessageEntityViewSelectionView(MessageEntityView messageEntityView, Context context) {
+            super(context);
+            Paint paint = new Paint(1);
+            this.clearPaint = paint;
+            this.path = new Path();
+            paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
+        }
+
+        @Override // org.telegram.ui.Components.Paint.Views.EntityView.SelectionView
+        protected int pointInsideHandle(float f, float f2) {
+            float fDp = AndroidUtilities.dp(1.0f);
+            float fDp2 = AndroidUtilities.dp(19.5f);
+            float f3 = fDp + fDp2;
+            float f4 = f3 * 2.0f;
+            float measuredWidth = getMeasuredWidth() - f4;
+            float measuredHeight = getMeasuredHeight() - f4;
+            float f5 = (measuredHeight / 2.0f) + f3;
+            if (f > f3 - fDp2 && f2 > f5 - fDp2 && f < f3 + fDp2 && f2 < f5 + fDp2) {
+                return 1;
+            }
+            float f6 = f3 + measuredWidth;
+            if (f <= f6 - fDp2 || f2 <= f5 - fDp2 || f >= f6 + fDp2 || f2 >= f5 + fDp2) {
+                return (f <= f3 || f >= measuredWidth || f2 <= f3 || f2 >= measuredHeight) ? 0 : 3;
+            }
+            return 2;
+        }
+
+        @Override // android.view.View
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            int saveCount = canvas.getSaveCount();
+            float showAlpha = getShowAlpha();
+            if (showAlpha <= 0.0f) {
+                return;
+            }
+            if (showAlpha < 1.0f) {
+                canvas.saveLayerAlpha(0.0f, 0.0f, getWidth(), getHeight(), (int) (showAlpha * 255.0f), 31);
+            }
+            float fDp = AndroidUtilities.dp(2.0f);
+            float fDpf2 = AndroidUtilities.dpf2(5.66f);
+            float fDp2 = fDp + fDpf2 + AndroidUtilities.dp(15.0f);
+            float f = fDp2 * 2.0f;
+            float measuredWidth = getMeasuredWidth() - f;
+            float measuredHeight = getMeasuredHeight() - f;
+            RectF rectF = AndroidUtilities.rectTmp;
+            float f2 = fDp2 + measuredWidth;
+            float f3 = fDp2 + measuredHeight;
+            rectF.set(fDp2, fDp2, f2, f3);
+            float fDp3 = AndroidUtilities.dp(12.0f);
+            float fMin = Math.min(fDp3, measuredWidth / 2.0f);
+            float f4 = measuredHeight / 2.0f;
+            float fMin2 = Math.min(fDp3, f4);
+            this.path.rewind();
+            float f5 = fMin * 2.0f;
+            float f6 = fDp2 + f5;
+            float f7 = 2.0f * fMin2;
+            float f8 = fDp2 + f7;
+            rectF.set(fDp2, fDp2, f6, f8);
+            this.path.arcTo(rectF, 180.0f, 90.0f);
+            float f9 = f2 - f5;
+            rectF.set(f9, fDp2, f2, f8);
+            this.path.arcTo(rectF, 270.0f, 90.0f);
+            canvas.drawPath(this.path, this.paint);
+            this.path.rewind();
+            float f10 = f3 - f7;
+            rectF.set(fDp2, f10, f6, f3);
+            this.path.arcTo(rectF, 180.0f, -90.0f);
+            rectF.set(f9, f10, f2, f3);
+            this.path.arcTo(rectF, 90.0f, -90.0f);
+            canvas.drawPath(this.path, this.paint);
+            float f11 = fDp2 + f4;
+            canvas.drawCircle(fDp2, f11, fDpf2, this.dotStrokePaint);
+            canvas.drawCircle(fDp2, f11, (fDpf2 - AndroidUtilities.dp(1.0f)) + 1.0f, this.dotPaint);
+            canvas.drawCircle(f2, f11, fDpf2, this.dotStrokePaint);
+            canvas.drawCircle(f2, f11, (fDpf2 - AndroidUtilities.dp(1.0f)) + 1.0f, this.dotPaint);
+            canvas.saveLayerAlpha(0.0f, 0.0f, getWidth(), getHeight(), KotlinVersion.MAX_COMPONENT_VALUE, 31);
+            float f12 = fDp2 + fMin2;
+            float f13 = f3 - fMin2;
+            canvas.drawLine(fDp2, f12, fDp2, f13, this.paint);
+            canvas.drawLine(f2, f12, f2, f13, this.paint);
+            canvas.drawCircle(f2, f11, (AndroidUtilities.dp(1.0f) + fDpf2) - 1.0f, this.clearPaint);
+            canvas.drawCircle(fDp2, f11, (fDpf2 + AndroidUtilities.dp(1.0f)) - 1.0f, this.clearPaint);
+            canvas.restoreToCount(saveCount);
+        }
+    }
+
+    /* JADX WARN: Removed duplicated region for block: B:29:0x006e  */
+    /* JADX WARN: Removed duplicated region for block: B:30:0x0073  */
+    /* JADX WARN: Removed duplicated region for block: B:33:0x007f  */
+    /* JADX WARN: Removed duplicated region for block: B:34:0x0084  */
+    /* JADX WARN: Removed duplicated region for block: B:37:0x009a  */
+    /* JADX WARN: Removed duplicated region for block: B:42:0x00aa  */
+    /*
+        Code decompiled incorrectly, please refer to instructions dump.
+        To view partially-correct add '--show-bad-code' argument
+    */
+    public void setupTheme(org.telegram.ui.Stories.recorder.StoryEntry r8) {
+        /*
+            Method dump skipped, instruction units count: 208
+            To view this dump add '--comments-level debug' option
+        */
+        throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.Components.Paint.Views.MessageEntityView.setupTheme(org.telegram.ui.Stories.recorder.StoryEntry):void");
+    }
+
+    public TLRPC.Message copyMessage(TLRPC.Message message) {
+        TLRPC.Message tL_messageService;
+        if (message instanceof TLRPC.TL_message) {
+            tL_messageService = new TLRPC.TL_message();
+        } else {
+            if (!(message instanceof TLRPC.TL_messageService)) {
+                return message;
+            }
+            tL_messageService = new TLRPC.TL_messageService();
+        }
+        tL_messageService.id = message.id;
+        tL_messageService.from_id = message.from_id;
+        tL_messageService.peer_id = message.peer_id;
+        tL_messageService.date = message.date;
+        tL_messageService.expire_date = message.expire_date;
+        tL_messageService.action = message.action;
+        tL_messageService.message = message.message;
+        tL_messageService.media = message.media;
+        tL_messageService.flags = message.flags;
+        tL_messageService.mentioned = message.mentioned;
+        tL_messageService.media_unread = message.media_unread;
+        tL_messageService.out = message.out;
+        tL_messageService.unread = message.unread;
+        tL_messageService.entities = message.entities;
+        tL_messageService.via_bot_name = message.via_bot_name;
+        tL_messageService.reply_markup = message.reply_markup;
+        tL_messageService.views = message.views;
+        tL_messageService.forwards = message.forwards;
+        tL_messageService.replies = message.replies;
+        tL_messageService.edit_date = message.edit_date;
+        tL_messageService.silent = message.silent;
+        tL_messageService.post = message.post;
+        tL_messageService.from_scheduled = message.from_scheduled;
+        tL_messageService.legacy = message.legacy;
+        tL_messageService.edit_hide = message.edit_hide;
+        tL_messageService.pinned = message.pinned;
+        tL_messageService.fwd_from = message.fwd_from;
+        tL_messageService.via_bot_id = message.via_bot_id;
+        tL_messageService.reply_to = message.reply_to;
+        tL_messageService.post_author = message.post_author;
+        tL_messageService.grouped_id = message.grouped_id;
+        tL_messageService.reactions = message.reactions;
+        tL_messageService.restriction_reason = message.restriction_reason;
+        tL_messageService.ttl_period = message.ttl_period;
+        tL_messageService.noforwards = message.noforwards;
+        tL_messageService.invert_media = message.invert_media;
+        tL_messageService.send_state = message.send_state;
+        tL_messageService.fwd_msg_id = message.fwd_msg_id;
+        tL_messageService.attachPath = message.attachPath;
+        tL_messageService.params = message.params;
+        tL_messageService.random_id = message.random_id;
+        tL_messageService.local_id = message.local_id;
+        tL_messageService.dialog_id = message.dialog_id;
+        tL_messageService.ttl = message.ttl;
+        tL_messageService.destroyTime = message.destroyTime;
+        tL_messageService.destroyTimeMillis = message.destroyTimeMillis;
+        tL_messageService.layer = message.layer;
+        tL_messageService.seq_in = message.seq_in;
+        tL_messageService.seq_out = message.seq_out;
+        tL_messageService.with_my_score = message.with_my_score;
+        tL_messageService.replyMessage = message.replyMessage;
+        tL_messageService.reqId = message.reqId;
+        tL_messageService.realId = message.realId;
+        tL_messageService.stickerVerified = message.stickerVerified;
+        tL_messageService.isThreadMessage = message.isThreadMessage;
+        tL_messageService.voiceTranscription = message.voiceTranscription;
+        tL_messageService.voiceTranscriptionOpen = message.voiceTranscriptionOpen;
+        tL_messageService.voiceTranscriptionRated = message.voiceTranscriptionRated;
+        tL_messageService.voiceTranscriptionFinal = message.voiceTranscriptionFinal;
+        tL_messageService.voiceTranscriptionForce = message.voiceTranscriptionForce;
+        tL_messageService.voiceTranscriptionId = message.voiceTranscriptionId;
+        tL_messageService.premiumEffectWasPlayed = message.premiumEffectWasPlayed;
+        tL_messageService.originalLanguage = message.originalLanguage;
+        tL_messageService.translatedToLanguage = message.translatedToLanguage;
+        tL_messageService.translatedText = message.translatedText;
+        tL_messageService.replyStory = message.replyStory;
+        return tL_messageService;
+    }
+}

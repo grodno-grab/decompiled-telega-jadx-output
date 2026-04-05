@@ -1,0 +1,21 @@
+package org.webrtc.tg;
+
+import android.content.Context;
+
+/* JADX INFO: loaded from: classes5.dex */
+public class ContextUtils {
+    private static final String TAG = "ContextUtils";
+    private static Context applicationContext;
+
+    public static void initialize(Context context) {
+        if (context == null) {
+            throw new IllegalArgumentException("Application context cannot be null for ContextUtils.initialize.");
+        }
+        applicationContext = context;
+    }
+
+    @Deprecated
+    public static Context getApplicationContext() {
+        return applicationContext;
+    }
+}

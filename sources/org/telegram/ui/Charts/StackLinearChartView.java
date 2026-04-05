@@ -1,0 +1,249 @@
+package org.telegram.ui.Charts;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Matrix;
+import android.graphics.Path;
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Charts.data.ChartData;
+import org.telegram.ui.Charts.data.StackLinearChartData;
+import org.telegram.ui.Charts.view_data.ChartHorizontalLinesData;
+import org.telegram.ui.Charts.view_data.LineViewData;
+import org.telegram.ui.Charts.view_data.StackLinearViewData;
+
+/* JADX INFO: loaded from: classes6.dex */
+public class StackLinearChartView extends BaseChartView {
+    private float[] mapPoints;
+    private Matrix matrix;
+    Path ovalPath;
+    boolean[] skipPoints;
+    float[] startFromY;
+
+    @Override // org.telegram.ui.Charts.BaseChartView
+    public long findMaxValue(int i, int i2) {
+        return 100L;
+    }
+
+    @Override // org.telegram.ui.Charts.BaseChartView
+    protected float getMinDistance() {
+        return 0.1f;
+    }
+
+    public StackLinearChartView(Context context) {
+        super(context);
+        this.matrix = new Matrix();
+        this.mapPoints = new float[2];
+        this.ovalPath = new Path();
+        this.superDraw = true;
+        this.useAlphaSignature = true;
+        this.drawPointOnSelection = false;
+    }
+
+    @Override // org.telegram.ui.Charts.BaseChartView
+    public StackLinearViewData createLineViewData(ChartData.Line line) {
+        return new StackLinearViewData(line);
+    }
+
+    /* JADX WARN: Removed duplicated region for block: B:113:0x03a7  */
+    /* JADX WARN: Removed duplicated region for block: B:115:0x03b7  */
+    /* JADX WARN: Removed duplicated region for block: B:121:0x0404  */
+    /* JADX WARN: Removed duplicated region for block: B:124:0x040c  */
+    /* JADX WARN: Removed duplicated region for block: B:125:0x040e  */
+    /* JADX WARN: Removed duplicated region for block: B:142:0x044d  */
+    /* JADX WARN: Removed duplicated region for block: B:145:0x0455  */
+    /* JADX WARN: Removed duplicated region for block: B:148:0x046a  */
+    /* JADX WARN: Removed duplicated region for block: B:150:0x046e  */
+    /* JADX WARN: Removed duplicated region for block: B:151:0x0477  */
+    /* JADX WARN: Removed duplicated region for block: B:154:0x0483  */
+    /* JADX WARN: Removed duplicated region for block: B:195:0x05b0  */
+    /* JADX WARN: Removed duplicated region for block: B:66:0x01ef  */
+    /* JADX WARN: Removed duplicated region for block: B:70:0x020d  */
+    /* JADX WARN: Removed duplicated region for block: B:72:0x0215  */
+    /* JADX WARN: Removed duplicated region for block: B:79:0x0253  */
+    /* JADX WARN: Removed duplicated region for block: B:80:0x0256  */
+    @Override // org.telegram.ui.Charts.BaseChartView
+    /*
+        Code decompiled incorrectly, please refer to instructions dump.
+        To view partially-correct add '--show-bad-code' argument
+    */
+    protected void drawChart(android.graphics.Canvas r39) {
+        /*
+            Method dump skipped, instruction units count: 1618
+            To view this dump add '--comments-level debug' option
+        */
+        throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.Charts.StackLinearChartView.drawChart(android.graphics.Canvas):void");
+    }
+
+    private int quarterForPoint(float f, float f2) {
+        float fCenterX = this.chartArea.centerX();
+        float fCenterY = this.chartArea.centerY() + AndroidUtilities.dp(16.0f);
+        if (f >= fCenterX && f2 <= fCenterY) {
+            return 0;
+        }
+        if (f < fCenterX || f2 < fCenterY) {
+            return (f >= fCenterX || f2 < fCenterY) ? 3 : 2;
+        }
+        return 1;
+    }
+
+    @Override // org.telegram.ui.Charts.BaseChartView
+    protected void drawPickerChart(Canvas canvas) {
+        long j;
+        LineViewData lineViewData;
+        float f;
+        float f2;
+        int i;
+        boolean z;
+        long j2;
+        if (this.chartData != null) {
+            int size = this.lines.size();
+            for (int i2 = 0; i2 < size; i2++) {
+                ((StackLinearViewData) this.lines.get(i2)).chartPathPicker.reset();
+            }
+            StackLinearChartData stackLinearChartData = (StackLinearChartData) this.chartData;
+            int i3 = stackLinearChartData.simplifiedSize;
+            boolean[] zArr = this.skipPoints;
+            if (zArr == null || zArr.length < stackLinearChartData.lines.size()) {
+                this.skipPoints = new boolean[((StackLinearChartData) this.chartData).lines.size()];
+            }
+            boolean z2 = false;
+            for (int i4 = 0; i4 < i3; i4++) {
+                float f3 = 0.0f;
+                float f4 = 0.0f;
+                int i5 = 0;
+                int i6 = 0;
+                int i7 = 0;
+                while (true) {
+                    j = 0;
+                    if (i5 >= this.lines.size()) {
+                        break;
+                    }
+                    LineViewData lineViewData2 = (LineViewData) this.lines.get(i5);
+                    if (lineViewData2.enabled || lineViewData2.alpha != f3) {
+                        long j3 = ((StackLinearChartData) this.chartData).simplifiedY[i5][i4];
+                        if (j3 > 0) {
+                            f4 += j3 * lineViewData2.alpha;
+                            i6++;
+                        }
+                        i7 = i5;
+                    }
+                    i5++;
+                    f3 = 0.0f;
+                }
+                int i8 = i3 - 1;
+                float f5 = (i4 / i8) * this.pickerWidth;
+                int i9 = 0;
+                float f6 = 0.0f;
+                while (i9 < this.lines.size()) {
+                    LineViewData lineViewData3 = (LineViewData) this.lines.get(i9);
+                    if (lineViewData3.enabled || lineViewData3.alpha != 0.0f) {
+                        if (i6 == 1) {
+                            lineViewData = lineViewData3;
+                            if (((StackLinearChartData) this.chartData).simplifiedY[i9][i4] != j) {
+                                f = lineViewData.alpha;
+                                f2 = 0.0f;
+                            }
+                            f2 = 0.0f;
+                            f = 0.0f;
+                        } else {
+                            lineViewData = lineViewData3;
+                            if (f4 != 0.0f) {
+                                f = (((StackLinearChartData) this.chartData).simplifiedY[i9][i4] * lineViewData.alpha) / f4;
+                                f2 = 0.0f;
+                            }
+                            f2 = 0.0f;
+                            f = 0.0f;
+                        }
+                        if (f == f2 && i9 == i7) {
+                            z2 = true;
+                        }
+                        float f7 = this.pikerHeight;
+                        float f8 = f * f7;
+                        float f9 = (f7 - f8) - f6;
+                        i = i3;
+                        if (i4 == 0) {
+                            z = z2;
+                            lineViewData.chartPathPicker.moveTo(0.0f, f7);
+                            this.skipPoints[i9] = false;
+                        } else {
+                            z = z2;
+                        }
+                        long[] jArr = ((StackLinearChartData) this.chartData).simplifiedY[i9];
+                        j2 = 0;
+                        if (jArr[i4] == 0 && i4 > 0 && jArr[i4 - 1] == 0 && i4 < i8 && jArr[i4 + 1] == 0) {
+                            if (!this.skipPoints[i9]) {
+                                lineViewData.chartPathPicker.lineTo(f5, this.pikerHeight);
+                            }
+                            this.skipPoints[i9] = true;
+                        } else {
+                            if (this.skipPoints[i9]) {
+                                lineViewData.chartPathPicker.lineTo(f5, this.pikerHeight);
+                            }
+                            lineViewData.chartPathPicker.lineTo(f5, f9);
+                            this.skipPoints[i9] = false;
+                        }
+                        if (i4 == i8) {
+                            lineViewData.chartPathPicker.lineTo(this.pickerWidth, this.pikerHeight);
+                        }
+                        f6 += f8;
+                        z2 = z;
+                    } else {
+                        i = i3;
+                        j2 = j;
+                    }
+                    i9++;
+                    j = j2;
+                    i3 = i;
+                }
+            }
+            if (z2) {
+                canvas.drawColor(Theme.getColor(Theme.key_statisticChartLineEmpty));
+            }
+            for (int size2 = this.lines.size() - 1; size2 >= 0; size2--) {
+                LineViewData lineViewData4 = (LineViewData) this.lines.get(size2);
+                canvas.drawPath(lineViewData4.chartPathPicker, lineViewData4.paint);
+            }
+        }
+    }
+
+    @Override // org.telegram.ui.Charts.BaseChartView, android.view.View
+    protected void onDraw(Canvas canvas) {
+        tick();
+        drawChart(canvas);
+        drawBottomLine(canvas);
+        this.tmpN = this.horizontalLines.size();
+        int i = 0;
+        while (true) {
+            this.tmpI = i;
+            int i2 = this.tmpI;
+            if (i2 < this.tmpN) {
+                drawHorizontalLines(canvas, (ChartHorizontalLinesData) this.horizontalLines.get(i2));
+                drawSignaturesToHorizontalLines(canvas, (ChartHorizontalLinesData) this.horizontalLines.get(this.tmpI));
+                i = this.tmpI + 1;
+            } else {
+                drawBottomSignature(canvas);
+                drawPicker(canvas);
+                drawSelection(canvas);
+                super.onDraw(canvas);
+                return;
+            }
+        }
+    }
+
+    /* JADX WARN: Removed duplicated region for block: B:42:0x0102  */
+    /* JADX WARN: Removed duplicated region for block: B:46:0x0131  */
+    /* JADX WARN: Removed duplicated region for block: B:47:0x013c  */
+    @Override // org.telegram.ui.Charts.BaseChartView
+    /*
+        Code decompiled incorrectly, please refer to instructions dump.
+        To view partially-correct add '--show-bad-code' argument
+    */
+    public void fillTransitionParams(org.telegram.ui.Charts.view_data.TransitionParams r20) {
+        /*
+            Method dump skipped, instruction units count: 338
+            To view this dump add '--comments-level debug' option
+        */
+        throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.Charts.StackLinearChartView.fillTransitionParams(org.telegram.ui.Charts.view_data.TransitionParams):void");
+    }
+}

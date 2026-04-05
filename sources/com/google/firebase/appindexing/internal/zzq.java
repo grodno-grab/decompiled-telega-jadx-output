@@ -1,0 +1,19 @@
+package com.google.firebase.appindexing.internal;
+
+import com.google.android.gms.internal.icing.zzaa;
+import com.google.android.gms.internal.icing.zzak;
+
+/* JADX INFO: compiled from: com.google.firebase:firebase-appindexing@@20.0.0 */
+/* JADX INFO: loaded from: classes4.dex */
+final class zzq extends zzs {
+    final /* synthetic */ zzc[] zza;
+
+    zzq(zzt zztVar, zzc[] zzcVarArr) {
+        this.zza = zzcVarArr;
+    }
+
+    @Override // com.google.firebase.appindexing.internal.zzs
+    protected final void zza(zzaa zzaaVar) {
+        zzaaVar.zze(new zzak(this), this.zza);
+    }
+}

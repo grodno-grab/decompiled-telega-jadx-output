@@ -1,0 +1,49 @@
+package com.google.firebase.messaging;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import io.appmetrica.analytics.coreutils.internal.StringUtils;
+import java.lang.ref.WeakReference;
+import java.util.concurrent.Executor;
+
+/* JADX INFO: compiled from: com.google.firebase:firebase-messaging@@22.0.0 */
+/* JADX INFO: loaded from: classes4.dex */
+final class TopicsStore {
+    private static WeakReference topicsStoreWeakReference;
+    private final SharedPreferences sharedPreferences;
+    private final Executor syncExecutor;
+    private SharedPreferencesQueue topicOperationsQueue;
+
+    private TopicsStore(SharedPreferences sharedPreferences, Executor executor) {
+        this.syncExecutor = executor;
+        this.sharedPreferences = sharedPreferences;
+    }
+
+    public static synchronized TopicsStore getInstance(Context context, Executor executor) {
+        try {
+            WeakReference weakReference = topicsStoreWeakReference;
+            TopicsStore topicsStore = weakReference != null ? (TopicsStore) weakReference.get() : null;
+            if (topicsStore != null) {
+                return topicsStore;
+            }
+            TopicsStore topicsStore2 = new TopicsStore(context.getSharedPreferences("com.google.android.gms.appid", 0), executor);
+            topicsStore2.initStore();
+            topicsStoreWeakReference = new WeakReference(topicsStore2);
+            return topicsStore2;
+        } catch (Throwable th) {
+            throw th;
+        }
+    }
+
+    private synchronized void initStore() {
+        this.topicOperationsQueue = SharedPreferencesQueue.createInstance(this.sharedPreferences, "topic_operation_queue", StringUtils.COMMA, this.syncExecutor);
+    }
+
+    synchronized TopicOperation getNextTopicOperation() {
+        return TopicOperation.from(this.topicOperationsQueue.peek());
+    }
+
+    synchronized boolean removeTopicOperation(TopicOperation topicOperation) {
+        return this.topicOperationsQueue.remove(topicOperation.serialize());
+    }
+}

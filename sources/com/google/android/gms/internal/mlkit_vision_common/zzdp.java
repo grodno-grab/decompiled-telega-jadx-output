@@ -1,0 +1,34 @@
+package com.google.android.gms.internal.mlkit_vision_common;
+
+import androidx.appcompat.app.WindowDecorActionBar$$ExternalSyntheticThrowCCEIfNotNull0;
+import com.google.firebase.encoders.FieldDescriptor;
+import com.google.firebase.encoders.ObjectEncoder;
+import ru.dahl.messenger.utils.Tracker;
+
+/* JADX INFO: compiled from: com.google.mlkit:vision-common@@17.3.0 */
+/* JADX INFO: loaded from: classes.dex */
+final class zzdp implements ObjectEncoder {
+    static final zzdp zza = new zzdp();
+    private static final FieldDescriptor zzb;
+    private static final FieldDescriptor zzc;
+
+    static {
+        FieldDescriptor.Builder builder = FieldDescriptor.builder(Tracker.InviteAnalyticsConstants.PARAM_TYPE);
+        zzae zzaeVar = new zzae();
+        zzaeVar.zza(1);
+        zzb = builder.withProperty(zzaeVar.zzb()).build();
+        FieldDescriptor.Builder builder2 = FieldDescriptor.builder("dims");
+        zzae zzaeVar2 = new zzae();
+        zzaeVar2.zza(2);
+        zzc = builder2.withProperty(zzaeVar2.zzb()).build();
+    }
+
+    private zzdp() {
+    }
+
+    @Override // com.google.firebase.encoders.ObjectEncoder
+    public final /* bridge */ /* synthetic */ void encode(Object obj, Object obj2) {
+        WindowDecorActionBar$$ExternalSyntheticThrowCCEIfNotNull0.m(obj);
+        throw null;
+    }
+}

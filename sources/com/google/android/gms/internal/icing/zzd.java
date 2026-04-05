@@ -1,0 +1,20 @@
+package com.google.android.gms.internal.icing;
+
+import android.content.Context;
+import android.os.Looper;
+import com.google.android.gms.common.api.Api;
+import com.google.android.gms.common.api.internal.ConnectionCallbacks;
+import com.google.android.gms.common.api.internal.OnConnectionFailedListener;
+import com.google.android.gms.common.internal.ClientSettings;
+
+/* JADX INFO: compiled from: com.google.firebase:firebase-appindexing@@20.0.0 */
+/* JADX INFO: loaded from: classes.dex */
+final class zzd extends Api.AbstractClientBuilder {
+    zzd() {
+    }
+
+    @Override // com.google.android.gms.common.api.Api.AbstractClientBuilder
+    public final /* bridge */ /* synthetic */ Api.Client buildClient(Context context, Looper looper, ClientSettings clientSettings, Object obj, ConnectionCallbacks connectionCallbacks, OnConnectionFailedListener onConnectionFailedListener) {
+        return new zzae(context, looper, clientSettings, connectionCallbacks, onConnectionFailedListener);
+    }
+}

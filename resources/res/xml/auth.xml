@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<account-authenticator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:label="@string/AppName"
+    android:icon="0x7f080246"
+    android:accountType="org.telegram.messenger"
+    android:smallIcon="0x7f080246"
+    android:accountPreferences="@xml/auth_menu"/>

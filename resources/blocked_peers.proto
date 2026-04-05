@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+option java_package = "ru.dahl.messenger.data.entity";
+option java_multiple_files = true;
+
+message BlockedPeers {
+  repeated int64 id = 1;
+  int64 date = 2;
+}

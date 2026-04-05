@@ -1,0 +1,383 @@
+package org.telegram.ui.Components;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.view.View;
+import androidx.recyclerview.widget.DefaultItemAnimator;
+import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.ItemTouchHelper;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+import com.google.android.exoplayer2.util.Consumer;
+import java.util.ArrayList;
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.Utilities;
+import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.RecyclerListView;
+
+/* JADX INFO: loaded from: classes6.dex */
+public class UniversalRecyclerView extends RecyclerListView {
+    public final UniversalAdapter adapter;
+    private boolean doNotDetachViews;
+    private ItemTouchHelper itemTouchHelper;
+    public LinearLayoutManager layoutManager;
+    private boolean reorderingAllowed;
+    private boolean reorderingOnOtherAxis;
+
+    protected void swappedElements() {
+    }
+
+    public void doNotDetachViews() {
+        this.doNotDetachViews = true;
+    }
+
+    public UniversalRecyclerView(BaseFragment baseFragment, Utilities.Callback2 callback2, Utilities.Callback5 callback5, Utilities.Callback5Return callback5Return) {
+        this(baseFragment.getContext(), baseFragment.getCurrentAccount(), baseFragment.getClassGuid(), callback2, callback5, callback5Return, baseFragment.getResourceProvider());
+    }
+
+    public UniversalRecyclerView(Context context, int i, int i2, Utilities.Callback2 callback2, Utilities.Callback5 callback5, Utilities.Callback5Return callback5Return, Theme.ResourcesProvider resourcesProvider) {
+        this(context, i, i2, false, callback2, callback5, callback5Return, resourcesProvider);
+    }
+
+    public UniversalRecyclerView(Context context, int i, int i2, boolean z, Utilities.Callback2 callback2, Utilities.Callback5 callback5, Utilities.Callback5Return callback5Return, Theme.ResourcesProvider resourcesProvider) {
+        this(context, i, i2, z, callback2, callback5, callback5Return, resourcesProvider, -1, 1);
+    }
+
+    public UniversalRecyclerView(Context context, int i, int i2, boolean z, Utilities.Callback2 callback2, final Utilities.Callback5 callback5, final Utilities.Callback5Return callback5Return, Theme.ResourcesProvider resourcesProvider, int i3, int i4) {
+        super(context, resourcesProvider);
+        boolean z2 = false;
+        if (i3 == -1) {
+            LinearLayoutManager linearLayoutManager = new LinearLayoutManager(context, i4, z2) { // from class: org.telegram.ui.Components.UniversalRecyclerView.1
+                @Override // androidx.recyclerview.widget.LinearLayoutManager
+                protected int getExtraLayoutSpace(RecyclerView.State state) {
+                    return UniversalRecyclerView.this.doNotDetachViews ? AndroidUtilities.displaySize.y : super.getExtraLayoutSpace(state);
+                }
+            };
+            this.layoutManager = linearLayoutManager;
+            setLayoutManager(linearLayoutManager);
+        } else {
+            final ExtendedGridLayoutManager extendedGridLayoutManager = new ExtendedGridLayoutManager(context, i3) { // from class: org.telegram.ui.Components.UniversalRecyclerView.2
+                @Override // androidx.recyclerview.widget.LinearLayoutManager
+                protected int getExtraLayoutSpace(RecyclerView.State state) {
+                    return UniversalRecyclerView.this.doNotDetachViews ? AndroidUtilities.displaySize.y : super.getExtraLayoutSpace(state);
+                }
+            };
+            extendedGridLayoutManager.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() { // from class: org.telegram.ui.Components.UniversalRecyclerView.3
+                @Override // androidx.recyclerview.widget.GridLayoutManager.SpanSizeLookup
+                public int getSpanSize(int i5) {
+                    int i6;
+                    UniversalAdapter universalAdapter = UniversalRecyclerView.this.adapter;
+                    if (universalAdapter == null) {
+                        return extendedGridLayoutManager.getSpanCount();
+                    }
+                    UItem item = universalAdapter.getItem(i5);
+                    return (item == null || (i6 = item.spanCount) == -1) ? extendedGridLayoutManager.getSpanCount() : i6;
+                }
+            });
+            this.layoutManager = extendedGridLayoutManager;
+            setLayoutManager(extendedGridLayoutManager);
+        }
+        UniversalAdapter universalAdapter = new UniversalAdapter(this, context, i, i2, z, callback2, resourcesProvider);
+        this.adapter = universalAdapter;
+        setAdapter(universalAdapter);
+        if (callback5 != null) {
+            setOnItemClickListener(new RecyclerListView.OnItemClickListenerExtended() { // from class: org.telegram.ui.Components.UniversalRecyclerView$$ExternalSyntheticLambda1
+                @Override // org.telegram.ui.Components.RecyclerListView.OnItemClickListenerExtended
+                public final void onItemClick(View view, int i5, float f, float f2) {
+                    this.f$0.lambda$new$0(callback5, view, i5, f, f2);
+                }
+            });
+        }
+        if (callback5Return != null) {
+            setOnItemLongClickListener(new RecyclerListView.OnItemLongClickListenerExtended() { // from class: org.telegram.ui.Components.UniversalRecyclerView$$ExternalSyntheticLambda2
+                @Override // org.telegram.ui.Components.RecyclerListView.OnItemLongClickListenerExtended
+                public final boolean onItemClick(View view, int i5, float f, float f2) {
+                    return this.f$0.lambda$new$1(callback5Return, view, i5, f, f2);
+                }
+            });
+        }
+        DefaultItemAnimator defaultItemAnimator = new DefaultItemAnimator() { // from class: org.telegram.ui.Components.UniversalRecyclerView.4
+            @Override // androidx.recyclerview.widget.DefaultItemAnimator
+            protected void onMoveAnimationUpdate(RecyclerView.ViewHolder viewHolder) {
+                super.onMoveAnimationUpdate(viewHolder);
+                UniversalRecyclerView.this.invalidate();
+            }
+        };
+        defaultItemAnimator.setSupportsChangeAnimations(false);
+        defaultItemAnimator.setDelayAnimations(false);
+        defaultItemAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+        defaultItemAnimator.setDurations(350L);
+        setItemAnimator(defaultItemAnimator);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$new$0(Utilities.Callback5 callback5, View view, int i, float f, float f2) {
+        UItem item = this.adapter.getItem(i);
+        if (item == null) {
+            return;
+        }
+        callback5.run(item, view, Integer.valueOf(i), Float.valueOf(f), Float.valueOf(f2));
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ boolean lambda$new$1(Utilities.Callback5Return callback5Return, View view, int i, float f, float f2) {
+        UItem item = this.adapter.getItem(i);
+        if (item == null) {
+            return false;
+        }
+        return ((Boolean) callback5Return.run(item, view, Integer.valueOf(i), Float.valueOf(f), Float.valueOf(f2))).booleanValue();
+    }
+
+    /* JADX WARN: Multi-variable type inference failed */
+    public void makeHorizontal() {
+        LinearLayoutManager linearLayoutManager = new LinearLayoutManager(getContext(), 0, 0 == true ? 1 : 0) { // from class: org.telegram.ui.Components.UniversalRecyclerView.5
+            @Override // androidx.recyclerview.widget.LinearLayoutManager
+            protected int getExtraLayoutSpace(RecyclerView.State state) {
+                return UniversalRecyclerView.this.doNotDetachViews ? AndroidUtilities.displaySize.y : super.getExtraLayoutSpace(state);
+            }
+        };
+        this.layoutManager = linearLayoutManager;
+        setLayoutManager(linearLayoutManager);
+    }
+
+    public void setSpanCount(int i) {
+        LinearLayoutManager linearLayoutManager = this.layoutManager;
+        if (linearLayoutManager instanceof ExtendedGridLayoutManager) {
+            ((ExtendedGridLayoutManager) linearLayoutManager).setSpanCount(i);
+            return;
+        }
+        if (linearLayoutManager == null || i == -1) {
+            return;
+        }
+        final ExtendedGridLayoutManager extendedGridLayoutManager = new ExtendedGridLayoutManager(getContext(), i) { // from class: org.telegram.ui.Components.UniversalRecyclerView.6
+            @Override // androidx.recyclerview.widget.LinearLayoutManager
+            protected int getExtraLayoutSpace(RecyclerView.State state) {
+                return UniversalRecyclerView.this.doNotDetachViews ? AndroidUtilities.displaySize.y : super.getExtraLayoutSpace(state);
+            }
+        };
+        extendedGridLayoutManager.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() { // from class: org.telegram.ui.Components.UniversalRecyclerView.7
+            @Override // androidx.recyclerview.widget.GridLayoutManager.SpanSizeLookup
+            public int getSpanSize(int i2) {
+                int i3;
+                UniversalAdapter universalAdapter = UniversalRecyclerView.this.adapter;
+                if (universalAdapter == null) {
+                    return extendedGridLayoutManager.getSpanCount();
+                }
+                UItem item = universalAdapter.getItem(i2);
+                return (item == null || (i3 = item.spanCount) == -1) ? extendedGridLayoutManager.getSpanCount() : i3;
+            }
+        });
+        this.layoutManager = extendedGridLayoutManager;
+        setLayoutManager(extendedGridLayoutManager);
+    }
+
+    public int getSpanCount() {
+        LinearLayoutManager linearLayoutManager = this.layoutManager;
+        if (linearLayoutManager instanceof ExtendedGridLayoutManager) {
+            return ((ExtendedGridLayoutManager) linearLayoutManager).getSpanCount();
+        }
+        return -1;
+    }
+
+    public void listenReorder(Utilities.Callback2<Integer, ArrayList<UItem>> callback2) {
+        listenReorder(callback2, false);
+    }
+
+    public void listenReorder(Utilities.Callback2<Integer, ArrayList<UItem>> callback2, boolean z) {
+        this.reorderingOnOtherAxis = z;
+        ItemTouchHelper itemTouchHelper = new ItemTouchHelper(new TouchHelperCallback());
+        this.itemTouchHelper = itemTouchHelper;
+        itemTouchHelper.attachToRecyclerView(this);
+        this.adapter.listenReorder(callback2);
+    }
+
+    public boolean isReorderAllowed() {
+        return this.reorderingAllowed;
+    }
+
+    public void allowReorder(boolean z) {
+        if (this.reorderingAllowed == z) {
+            return;
+        }
+        UniversalAdapter universalAdapter = this.adapter;
+        this.reorderingAllowed = z;
+        universalAdapter.updateReorder(z);
+        AndroidUtilities.forEachViews((RecyclerView) this, new Consumer() { // from class: org.telegram.ui.Components.UniversalRecyclerView$$ExternalSyntheticLambda0
+            @Override // com.google.android.exoplayer2.util.Consumer
+            public final void accept(Object obj) {
+                this.f$0.lambda$allowReorder$2((View) obj);
+            }
+        });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$allowReorder$2(View view) {
+        this.adapter.updateReorder(getChildViewHolder(view), this.reorderingAllowed);
+    }
+
+    @Override // org.telegram.ui.Components.RecyclerListView, android.view.ViewGroup, android.view.View
+    protected void dispatchDraw(Canvas canvas) {
+        this.adapter.drawWhiteSections(canvas, this);
+        super.dispatchDraw(canvas);
+    }
+
+    public UItem findItemByItemId(int i) {
+        for (int i2 = 0; i2 < this.adapter.getItemCount(); i2++) {
+            UItem item = this.adapter.getItem(i2);
+            if (item != null && item.id == i) {
+                return item;
+            }
+        }
+        return null;
+    }
+
+    public View findViewByItemId(int i) {
+        int i2 = 0;
+        while (true) {
+            if (i2 >= this.adapter.getItemCount()) {
+                i2 = -1;
+                break;
+            }
+            UItem item = this.adapter.getItem(i2);
+            if (item != null && item.id == i) {
+                break;
+            }
+            i2++;
+        }
+        return findViewByPosition(i2);
+    }
+
+    public View findViewByItemObject(Object obj) {
+        int i = 0;
+        while (true) {
+            if (i >= this.adapter.getItemCount()) {
+                i = -1;
+                break;
+            }
+            UItem item = this.adapter.getItem(i);
+            if (item != null && item.object == obj) {
+                break;
+            }
+            i++;
+        }
+        return findViewByPosition(i);
+    }
+
+    public int findPositionByItemId(int i) {
+        for (int i2 = 0; i2 < this.adapter.getItemCount(); i2++) {
+            UItem item = this.adapter.getItem(i2);
+            if (item != null && item.id == i) {
+                return i2;
+            }
+        }
+        return -1;
+    }
+
+    public View findViewByPosition(int i) {
+        if (i == -1) {
+            return null;
+        }
+        for (int i2 = 0; i2 < getChildCount(); i2++) {
+            View childAt = getChildAt(i2);
+            int childAdapterPosition = getChildAdapterPosition(childAt);
+            if (childAdapterPosition != -1 && childAdapterPosition == i) {
+                return childAt;
+            }
+        }
+        return null;
+    }
+
+    private class TouchHelperCallback extends ItemTouchHelper.Callback {
+        @Override // androidx.recyclerview.widget.ItemTouchHelper.Callback
+        public void onSwiped(RecyclerView.ViewHolder viewHolder, int i) {
+        }
+
+        private TouchHelperCallback() {
+        }
+
+        @Override // androidx.recyclerview.widget.ItemTouchHelper.Callback
+        public boolean isLongPressDragEnabled() {
+            return UniversalRecyclerView.this.reorderingAllowed;
+        }
+
+        /* JADX WARN: Removed duplicated region for block: B:14:0x0033  */
+        @Override // androidx.recyclerview.widget.ItemTouchHelper.Callback
+        /*
+            Code decompiled incorrectly, please refer to instructions dump.
+            To view partially-correct add '--show-bad-code' argument
+        */
+        public int getMovementFlags(androidx.recyclerview.widget.RecyclerView r3, androidx.recyclerview.widget.RecyclerView.ViewHolder r4) {
+            /*
+                r2 = this;
+                org.telegram.ui.Components.UniversalRecyclerView r3 = org.telegram.ui.Components.UniversalRecyclerView.this
+                boolean r0 = org.telegram.ui.Components.UniversalRecyclerView.m9950$$Nest$fgetreorderingAllowed(r3)
+                r1 = 0
+                if (r0 == 0) goto L3c
+                org.telegram.ui.Components.UniversalAdapter r3 = r3.adapter
+                int r4 = r4.getAdapterPosition()
+                boolean r3 = r3.isReorderItem(r4)
+                if (r3 == 0) goto L3c
+                org.telegram.ui.Components.UniversalRecyclerView r3 = org.telegram.ui.Components.UniversalRecyclerView.this
+                androidx.recyclerview.widget.LinearLayoutManager r3 = r3.layoutManager
+                int r3 = r3.getOrientation()
+                if (r3 != 0) goto L2b
+                org.telegram.ui.Components.UniversalRecyclerView r3 = org.telegram.ui.Components.UniversalRecyclerView.this
+                boolean r3 = org.telegram.ui.Components.UniversalRecyclerView.m9951$$Nest$fgetreorderingOnOtherAxis(r3)
+                if (r3 == 0) goto L28
+                goto L33
+            L28:
+                r3 = 12
+                goto L37
+            L2b:
+                org.telegram.ui.Components.UniversalRecyclerView r3 = org.telegram.ui.Components.UniversalRecyclerView.this
+                boolean r3 = org.telegram.ui.Components.UniversalRecyclerView.m9951$$Nest$fgetreorderingOnOtherAxis(r3)
+                if (r3 == 0) goto L36
+            L33:
+                r3 = 15
+                goto L37
+            L36:
+                r3 = 3
+            L37:
+                int r3 = androidx.recyclerview.widget.ItemTouchHelper.Callback.makeMovementFlags(r3, r1)
+                return r3
+            L3c:
+                int r3 = androidx.recyclerview.widget.ItemTouchHelper.Callback.makeMovementFlags(r1, r1)
+                return r3
+            */
+            throw new UnsupportedOperationException("Method not decompiled: org.telegram.ui.Components.UniversalRecyclerView.TouchHelperCallback.getMovementFlags(androidx.recyclerview.widget.RecyclerView, androidx.recyclerview.widget.RecyclerView$ViewHolder):int");
+        }
+
+        @Override // androidx.recyclerview.widget.ItemTouchHelper.Callback
+        public boolean onMove(RecyclerView recyclerView, RecyclerView.ViewHolder viewHolder, RecyclerView.ViewHolder viewHolder2) {
+            if (!UniversalRecyclerView.this.adapter.isReorderItem(viewHolder.getAdapterPosition()) || UniversalRecyclerView.this.adapter.getReorderSectionId(viewHolder.getAdapterPosition()) != UniversalRecyclerView.this.adapter.getReorderSectionId(viewHolder2.getAdapterPosition())) {
+                return false;
+            }
+            UniversalRecyclerView.this.adapter.swapElements(viewHolder.getAdapterPosition(), viewHolder2.getAdapterPosition());
+            UniversalRecyclerView.this.swappedElements();
+            return true;
+        }
+
+        @Override // androidx.recyclerview.widget.ItemTouchHelper.Callback
+        public void onSelectedChanged(RecyclerView.ViewHolder viewHolder, int i) {
+            if (viewHolder != null) {
+                UniversalRecyclerView.this.hideSelector(false);
+            }
+            if (i == 0) {
+                UniversalRecyclerView.this.adapter.reorderDone();
+            } else {
+                UniversalRecyclerView.this.cancelClickRunnables(false);
+                if (viewHolder != null) {
+                    viewHolder.itemView.setPressed(true);
+                }
+            }
+            super.onSelectedChanged(viewHolder, i);
+        }
+
+        @Override // androidx.recyclerview.widget.ItemTouchHelper.Callback
+        public void clearView(RecyclerView recyclerView, RecyclerView.ViewHolder viewHolder) {
+            super.clearView(recyclerView, viewHolder);
+            viewHolder.itemView.setPressed(false);
+        }
+    }
+}

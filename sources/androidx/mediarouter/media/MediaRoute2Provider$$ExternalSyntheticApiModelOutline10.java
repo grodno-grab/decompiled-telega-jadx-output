@@ -1,0 +1,11 @@
+package androidx.mediarouter.media;
+
+import android.media.MediaRoute2Info;
+
+/* JADX INFO: compiled from: R8$$SyntheticClass */
+/* JADX INFO: loaded from: classes.dex */
+public abstract /* synthetic */ class MediaRoute2Provider$$ExternalSyntheticApiModelOutline10 {
+    public static /* bridge */ /* synthetic */ MediaRoute2Info m(Object obj) {
+        return (MediaRoute2Info) obj;
+    }
+}

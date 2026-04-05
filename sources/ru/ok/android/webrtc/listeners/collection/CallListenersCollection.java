@@ -1,0 +1,5 @@
+package ru.ok.android.webrtc.listeners.collection;
+
+/* JADX INFO: loaded from: classes5.dex */
+public interface CallListenersCollection extends ActiveSessionRoomParticipantsListenersCollection, FingerprintListenersCollection, ParticipantsListenersCollection, WaitingRoomListenersCollection, NetworkStatusListenersCollection, SessionRoomsListenersCollection, SessionRoomRecordInfoListenersCollection, SessionRoomAsrRecordInfoListenersCollection, RecordListenersCollection, FeedbackListenersCollection, AsrListenersCollection, ParticipantStateListenersCollection, AsrOnlineListenersCollection, ContactCallListenersCollection, VideoQualityListenersCollection, CallShouldRateListenerCollection, CallUrlSharingListenerCollection, ChatListenerCollection, MediaMuteListenerCollection, StatsListenersCollection, RtcStatsListenersCollection, TopologyUpgradeListenerCollection, CallOptionChangedCollection {
+}

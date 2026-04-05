@@ -1,0 +1,866 @@
+package org.telegram.ui.Components;
+
+import android.annotation.SuppressLint;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.DialogInterface;
+import android.graphics.Canvas;
+import android.os.Bundle;
+import android.text.Editable;
+import android.text.Layout;
+import android.text.SpannableStringBuilder;
+import android.text.StaticLayout;
+import android.text.TextPaint;
+import android.text.TextUtils;
+import android.text.TextWatcher;
+import android.text.style.CharacterStyle;
+import android.view.ActionMode;
+import android.view.Menu;
+import android.view.MenuItem;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
+import java.util.List;
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.CodeHighlighting;
+import org.telegram.messenger.Emoji;
+import org.telegram.messenger.FileLog;
+import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.MediaDataController;
+import org.telegram.messenger.R;
+import org.telegram.messenger.utils.CopyUtilities;
+import org.telegram.tgnet.TLObject;
+import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.AlertDialogDecor;
+import org.telegram.ui.ActionBar.FloatingActionMode;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.QuoteSpan;
+import org.telegram.ui.Components.TextStyleSpan;
+
+/* JADX INFO: loaded from: classes6.dex */
+public class EditTextCaption extends EditTextBoldCursor {
+    private static final int ACCESSIBILITY_ACTION_SHARE = 268435456;
+    public boolean adaptiveCreateLinkDialog;
+    private boolean allowTextEntitiesIntersection;
+    private String caption;
+    private StaticLayout captionLayout;
+    private boolean copyPasteShowed;
+    private AlertDialog creationLinkDialog;
+    private EditTextCaptionDelegate delegate;
+    private int hintColor;
+    private boolean isInitLineCount;
+    private int lineCount;
+    private final Theme.ResourcesProvider resourcesProvider;
+    private int selectionEnd;
+    private int selectionStart;
+    private int triesCount;
+    private int userNameLength;
+    private int xOffset;
+    private int yOffset;
+
+    public interface EditTextCaptionDelegate {
+        void onSpansChanged();
+    }
+
+    protected void onContextMenuClose() {
+    }
+
+    protected void onContextMenuOpen() {
+    }
+
+    protected void onLineCountChanged(int i, int i2) {
+    }
+
+    public EditTextCaption(Context context, Theme.ResourcesProvider resourcesProvider) {
+        super(context);
+        this.triesCount = 0;
+        this.selectionStart = -1;
+        this.selectionEnd = -1;
+        this.resourcesProvider = resourcesProvider;
+        this.quoteColor = Theme.getColor(Theme.key_chat_inQuote, resourcesProvider);
+        addTextChangedListener(new TextWatcher() { // from class: org.telegram.ui.Components.EditTextCaption.1
+            @Override // android.text.TextWatcher
+            public void beforeTextChanged(CharSequence charSequence, int i, int i2, int i3) {
+            }
+
+            @Override // android.text.TextWatcher
+            public void onTextChanged(CharSequence charSequence, int i, int i2, int i3) {
+            }
+
+            @Override // android.text.TextWatcher
+            public void afterTextChanged(Editable editable) {
+                EditTextCaption editTextCaption = EditTextCaption.this;
+                if (editTextCaption.lineCount != editTextCaption.getLineCount()) {
+                    EditTextCaption editTextCaption2 = EditTextCaption.this;
+                    if (!editTextCaption2.isInitLineCount && editTextCaption2.getMeasuredWidth() > 0) {
+                        EditTextCaption editTextCaption3 = EditTextCaption.this;
+                        editTextCaption3.onLineCountChanged(editTextCaption3.lineCount, editTextCaption3.getLineCount());
+                    }
+                    EditTextCaption editTextCaption4 = EditTextCaption.this;
+                    editTextCaption4.lineCount = editTextCaption4.getLineCount();
+                }
+            }
+        });
+        setClipToPadding(true);
+    }
+
+    public void setCaption(String str) {
+        String str2 = this.caption;
+        if ((str2 == null || str2.length() == 0) && (str == null || str.length() == 0)) {
+            return;
+        }
+        String str3 = this.caption;
+        if (str3 == null || !str3.equals(str)) {
+            this.caption = str;
+            if (str != null) {
+                this.caption = str.replace('\n', ' ');
+            }
+            requestLayout();
+        }
+    }
+
+    public void setDelegate(EditTextCaptionDelegate editTextCaptionDelegate) {
+        this.delegate = editTextCaptionDelegate;
+    }
+
+    public void setAllowTextEntitiesIntersection(boolean z) {
+        this.allowTextEntitiesIntersection = z;
+    }
+
+    public boolean getAllowTextEntitiesIntersection() {
+        return this.allowTextEntitiesIntersection;
+    }
+
+    public void makeSelectedBold() {
+        TextStyleSpan.TextStyleRun textStyleRun = new TextStyleSpan.TextStyleRun();
+        textStyleRun.flags |= 1;
+        applyTextStyleToSelection(new TextStyleSpan(textStyleRun));
+    }
+
+    public void makeSelectedSpoiler() {
+        TextStyleSpan.TextStyleRun textStyleRun = new TextStyleSpan.TextStyleRun();
+        textStyleRun.flags |= 256;
+        applyTextStyleToSelection(new TextStyleSpan(textStyleRun));
+        invalidateSpoilers();
+    }
+
+    public void makeSelectedItalic() {
+        TextStyleSpan.TextStyleRun textStyleRun = new TextStyleSpan.TextStyleRun();
+        textStyleRun.flags |= 2;
+        applyTextStyleToSelection(new TextStyleSpan(textStyleRun));
+    }
+
+    public void makeSelectedMono() {
+        TextStyleSpan.TextStyleRun textStyleRun = new TextStyleSpan.TextStyleRun();
+        textStyleRun.flags |= 4;
+        applyTextStyleToSelection(new TextStyleSpan(textStyleRun));
+    }
+
+    public void makeSelectedStrike() {
+        TextStyleSpan.TextStyleRun textStyleRun = new TextStyleSpan.TextStyleRun();
+        textStyleRun.flags |= 8;
+        applyTextStyleToSelection(new TextStyleSpan(textStyleRun));
+    }
+
+    public void makeSelectedUnderline() {
+        TextStyleSpan.TextStyleRun textStyleRun = new TextStyleSpan.TextStyleRun();
+        textStyleRun.flags |= 16;
+        applyTextStyleToSelection(new TextStyleSpan(textStyleRun));
+    }
+
+    public void makeSelectedQuote() {
+        makeSelectedQuote(false);
+    }
+
+    public void makeSelectedQuote(boolean z) {
+        int selectionEnd;
+        int selectionStart = this.selectionStart;
+        if (selectionStart >= 0 && (selectionEnd = this.selectionEnd) >= 0) {
+            this.selectionEnd = -1;
+            this.selectionStart = -1;
+        } else {
+            selectionStart = getSelectionStart();
+            selectionEnd = getSelectionEnd();
+        }
+        int iPutQuoteToEditable = QuoteSpan.putQuoteToEditable(getText(), selectionStart, selectionEnd, z);
+        if (iPutQuoteToEditable >= 0) {
+            setSelection(iPutQuoteToEditable);
+            resetFontMetricsCache();
+        }
+        invalidateQuotes(true);
+        invalidateSpoilers();
+    }
+
+    /* JADX WARN: Multi-variable type inference failed */
+    /* JADX WARN: Type inference failed for: r2v1, types: [org.telegram.ui.ActionBar.AlertDialog$Builder] */
+    /* JADX WARN: Type inference failed for: r3v1, types: [android.view.View, android.view.ViewGroup, android.widget.FrameLayout] */
+    public void makeSelectedUrl() {
+        Object builder;
+        final int selectionEnd;
+        CharSequence charSequenceCoerceToText;
+        if (this.adaptiveCreateLinkDialog) {
+            builder = new AlertDialogDecor.Builder(getContext(), this.resourcesProvider);
+        } else {
+            builder = new AlertDialog.Builder(getContext(), this.resourcesProvider);
+        }
+        ?? r2 = builder;
+        r2.setTitle(LocaleController.getString(R.string.CreateLink));
+        ?? frameLayout = new FrameLayout(getContext());
+        final EditTextBoldCursor editTextBoldCursor = new EditTextBoldCursor(this, getContext()) { // from class: org.telegram.ui.Components.EditTextCaption.2
+            @Override // org.telegram.ui.Components.EditTextBoldCursor, android.widget.TextView, android.view.View
+            protected void onMeasure(int i, int i2) {
+                super.onMeasure(i, View.MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(64.0f), TLObject.FLAG_30));
+            }
+        };
+        editTextBoldCursor.setTextSize(1, 18.0f);
+        editTextBoldCursor.setText("http://");
+        editTextBoldCursor.setTextColor(getThemedColor(Theme.key_dialogTextBlack));
+        editTextBoldCursor.setHintText(LocaleController.getString(R.string.URL));
+        editTextBoldCursor.setHeaderHintColor(getThemedColor(Theme.key_windowBackgroundWhiteBlueHeader));
+        editTextBoldCursor.setSingleLine(true);
+        editTextBoldCursor.setFocusable(true);
+        editTextBoldCursor.setTransformHintToHeader(true);
+        editTextBoldCursor.setLineColors(getThemedColor(Theme.key_windowBackgroundWhiteInputField), getThemedColor(Theme.key_windowBackgroundWhiteInputFieldActivated), getThemedColor(Theme.key_text_RedRegular));
+        editTextBoldCursor.setImeOptions(6);
+        editTextBoldCursor.setBackgroundDrawable(null);
+        editTextBoldCursor.requestFocus();
+        editTextBoldCursor.setPadding(0, 0, 0, 0);
+        editTextBoldCursor.setHighlightColor(getThemedColor(Theme.key_chat_inTextSelectionHighlight));
+        editTextBoldCursor.setHandlesColor(getThemedColor(Theme.key_chat_TextSelectionCursor));
+        frameLayout.addView(editTextBoldCursor, LayoutHelper.createFrame(-1, -1, 119));
+        final TextView textView = new TextView(getContext());
+        textView.setTextSize(1, 12.0f);
+        textView.setTypeface(AndroidUtilities.bold());
+        textView.setText(LocaleController.getString(R.string.Paste));
+        textView.setPadding(AndroidUtilities.dp(10.0f), 0, AndroidUtilities.dp(10.0f), 0);
+        textView.setGravity(17);
+        int themedColor = getThemedColor(Theme.key_windowBackgroundWhiteBlueText2);
+        textView.setTextColor(themedColor);
+        textView.setBackground(Theme.createSimpleSelectorRoundRectDrawable(AndroidUtilities.dp(6.0f), Theme.multAlpha(themedColor, 0.12f), Theme.multAlpha(themedColor, 0.15f)));
+        ScaleStateListAnimator.apply(textView, 0.1f, 1.5f);
+        frameLayout.addView(textView, LayoutHelper.createFrame(-2, 26.0f, 21, 0.0f, 0.0f, 24.0f, 3.0f));
+        final Runnable runnable = new Runnable() { // from class: org.telegram.ui.Components.EditTextCaption$$ExternalSyntheticLambda0
+            @Override // java.lang.Runnable
+            public final void run() {
+                this.f$0.lambda$makeSelectedUrl$0(editTextBoldCursor, textView);
+            }
+        };
+        textView.setOnClickListener(new View.OnClickListener() { // from class: org.telegram.ui.Components.EditTextCaption$$ExternalSyntheticLambda1
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view) {
+                this.f$0.lambda$makeSelectedUrl$1(editTextBoldCursor, runnable, view);
+            }
+        });
+        editTextBoldCursor.addTextChangedListener(new TextWatcher(this) { // from class: org.telegram.ui.Components.EditTextCaption.3
+            @Override // android.text.TextWatcher
+            public void beforeTextChanged(CharSequence charSequence, int i, int i2, int i3) {
+            }
+
+            @Override // android.text.TextWatcher
+            public void onTextChanged(CharSequence charSequence, int i, int i2, int i3) {
+            }
+
+            @Override // android.text.TextWatcher
+            public void afterTextChanged(Editable editable) {
+                runnable.run();
+            }
+        });
+        ClipboardManager clipboardManager = (ClipboardManager) getContext().getSystemService("clipboard");
+        if (clipboardManager != null && clipboardManager.hasPrimaryClip()) {
+            try {
+                charSequenceCoerceToText = clipboardManager.getPrimaryClip().getItemAt(0).coerceToText(getContext());
+            } catch (Exception e) {
+                FileLog.e(e);
+                charSequenceCoerceToText = null;
+            }
+            if (charSequenceCoerceToText != null) {
+                editTextBoldCursor.setText(charSequenceCoerceToText);
+                editTextBoldCursor.setSelection(0, editTextBoldCursor.getText().length());
+            }
+        }
+        runnable.run();
+        r2.setView(frameLayout);
+        final int selectionStart = this.selectionStart;
+        if (selectionStart >= 0 && (selectionEnd = this.selectionEnd) >= 0) {
+            this.selectionEnd = -1;
+            this.selectionStart = -1;
+        } else {
+            selectionStart = getSelectionStart();
+            selectionEnd = getSelectionEnd();
+        }
+        r2.setPositiveButton(LocaleController.getString(R.string.OK), new AlertDialog.OnButtonClickListener() { // from class: org.telegram.ui.Components.EditTextCaption$$ExternalSyntheticLambda2
+            @Override // org.telegram.ui.ActionBar.AlertDialog.OnButtonClickListener
+            public final void onClick(AlertDialog alertDialog, int i) {
+                this.f$0.lambda$makeSelectedUrl$2(selectionStart, selectionEnd, editTextBoldCursor, alertDialog, i);
+            }
+        });
+        r2.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        if (this.adaptiveCreateLinkDialog) {
+            AlertDialog alertDialogCreate = r2.create();
+            this.creationLinkDialog = alertDialogCreate;
+            alertDialogCreate.setOnDismissListener(new DialogInterface.OnDismissListener() { // from class: org.telegram.ui.Components.EditTextCaption$$ExternalSyntheticLambda3
+                @Override // android.content.DialogInterface.OnDismissListener
+                public final void onDismiss(DialogInterface dialogInterface) {
+                    this.f$0.lambda$makeSelectedUrl$3(dialogInterface);
+                }
+            });
+            this.creationLinkDialog.setOnShowListener(new DialogInterface.OnShowListener() { // from class: org.telegram.ui.Components.EditTextCaption$$ExternalSyntheticLambda4
+                @Override // android.content.DialogInterface.OnShowListener
+                public final void onShow(DialogInterface dialogInterface) {
+                    EditTextCaption.lambda$makeSelectedUrl$4(editTextBoldCursor, dialogInterface);
+                }
+            });
+            this.creationLinkDialog.showDelayed(250L);
+        } else {
+            r2.show().setOnShowListener(new DialogInterface.OnShowListener() { // from class: org.telegram.ui.Components.EditTextCaption$$ExternalSyntheticLambda5
+                @Override // android.content.DialogInterface.OnShowListener
+                public final void onShow(DialogInterface dialogInterface) {
+                    EditTextCaption.lambda$makeSelectedUrl$5(editTextBoldCursor, dialogInterface);
+                }
+            });
+        }
+        ViewGroup.MarginLayoutParams marginLayoutParams = (ViewGroup.MarginLayoutParams) editTextBoldCursor.getLayoutParams();
+        if (marginLayoutParams != null) {
+            if (marginLayoutParams instanceof FrameLayout.LayoutParams) {
+                ((FrameLayout.LayoutParams) marginLayoutParams).gravity = 1;
+            }
+            int iDp = AndroidUtilities.dp(24.0f);
+            marginLayoutParams.leftMargin = iDp;
+            marginLayoutParams.rightMargin = iDp;
+            marginLayoutParams.height = AndroidUtilities.dp(36.0f);
+            editTextBoldCursor.setLayoutParams(marginLayoutParams);
+        }
+        editTextBoldCursor.setSelection(0, editTextBoldCursor.getText().length());
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$makeSelectedUrl$0(EditTextBoldCursor editTextBoldCursor, TextView textView) {
+        ClipboardManager clipboardManager = (ClipboardManager) getContext().getSystemService("clipboard");
+        boolean z = (TextUtils.isEmpty(editTextBoldCursor.getText()) || TextUtils.equals(editTextBoldCursor.getText().toString(), "http://")) && clipboardManager != null && clipboardManager.hasPrimaryClip();
+        textView.animate().alpha(z ? 1.0f : 0.0f).scaleX(z ? 1.0f : 0.7f).scaleY(z ? 1.0f : 0.7f).setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT).setDuration(300L).start();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$makeSelectedUrl$1(EditTextBoldCursor editTextBoldCursor, Runnable runnable, View view) {
+        CharSequence charSequenceCoerceToText;
+        try {
+            charSequenceCoerceToText = ((ClipboardManager) getContext().getSystemService("clipboard")).getPrimaryClip().getItemAt(0).coerceToText(getContext());
+        } catch (Exception e) {
+            FileLog.e(e);
+            charSequenceCoerceToText = null;
+        }
+        if (charSequenceCoerceToText != null) {
+            editTextBoldCursor.setText(charSequenceCoerceToText);
+            editTextBoldCursor.setSelection(0, editTextBoldCursor.getText().length());
+        }
+        runnable.run();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$makeSelectedUrl$2(int i, int i2, EditTextBoldCursor editTextBoldCursor, AlertDialog alertDialog, int i3) {
+        Editable text = getText();
+        CharacterStyle[] characterStyleArr = (CharacterStyle[]) text.getSpans(i, i2, CharacterStyle.class);
+        if (characterStyleArr != null && characterStyleArr.length > 0) {
+            for (CharacterStyle characterStyle : characterStyleArr) {
+                if (!(characterStyle instanceof AnimatedEmojiSpan) && !(characterStyle instanceof QuoteSpan.QuoteStyleSpan)) {
+                    int spanStart = text.getSpanStart(characterStyle);
+                    int spanEnd = text.getSpanEnd(characterStyle);
+                    text.removeSpan(characterStyle);
+                    if (spanStart < i) {
+                        text.setSpan(characterStyle, spanStart, i, 33);
+                    }
+                    if (spanEnd > i2) {
+                        text.setSpan(characterStyle, i2, spanEnd, 33);
+                    }
+                }
+            }
+        }
+        try {
+            text.setSpan(new URLSpanReplacement(editTextBoldCursor.getText().toString()), i, i2, 33);
+        } catch (Exception unused) {
+        }
+        EditTextCaptionDelegate editTextCaptionDelegate = this.delegate;
+        if (editTextCaptionDelegate != null) {
+            editTextCaptionDelegate.onSpansChanged();
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$makeSelectedUrl$3(DialogInterface dialogInterface) {
+        this.creationLinkDialog = null;
+        requestFocus();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public static /* synthetic */ void lambda$makeSelectedUrl$4(EditTextBoldCursor editTextBoldCursor, DialogInterface dialogInterface) {
+        editTextBoldCursor.requestFocus();
+        AndroidUtilities.showKeyboard(editTextBoldCursor);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public static /* synthetic */ void lambda$makeSelectedUrl$5(EditTextBoldCursor editTextBoldCursor, DialogInterface dialogInterface) {
+        editTextBoldCursor.requestFocus();
+        AndroidUtilities.showKeyboard(editTextBoldCursor);
+    }
+
+    public boolean closeCreationLinkDialog() {
+        AlertDialog alertDialog = this.creationLinkDialog;
+        if (alertDialog == null || !alertDialog.isShowing()) {
+            return false;
+        }
+        this.creationLinkDialog.dismiss();
+        return true;
+    }
+
+    public void makeSelectedRegular() {
+        applyTextStyleToSelection(null);
+    }
+
+    public void setSelectionOverride(int i, int i2) {
+        this.selectionStart = i;
+        this.selectionEnd = i2;
+    }
+
+    public TextStyleSpan[] getSpans() {
+        int selectionEnd;
+        int selectionStart = this.selectionStart;
+        if (selectionStart >= 0 && (selectionEnd = this.selectionEnd) >= 0) {
+            this.selectionEnd = -1;
+            this.selectionStart = -1;
+        } else {
+            selectionStart = getSelectionStart();
+            selectionEnd = getSelectionEnd();
+        }
+        return (TextStyleSpan[]) getText().getSpans(selectionStart, selectionEnd, TextStyleSpan.class);
+    }
+
+    public boolean hasSpan(int i) {
+        for (TextStyleSpan textStyleSpan : getSpans()) {
+            if ((textStyleSpan.getStyleFlags() & i) != 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public void toggleSpan(int i) {
+        TextStyleSpan[] spans = getSpans();
+        for (TextStyleSpan textStyleSpan : spans) {
+            if ((textStyleSpan.getStyleFlags() & i) != 0) {
+                removeSpanFromSelection(i, spans);
+                return;
+            }
+        }
+        if (i == 1) {
+            removeSpanFromSelection(4, spans);
+        } else if (i == 4) {
+            removeSpanFromSelection(1, spans);
+        }
+        TextStyleSpan.TextStyleRun textStyleRun = new TextStyleSpan.TextStyleRun();
+        textStyleRun.flags = i | textStyleRun.flags;
+        applyTextStyleToSelection(new TextStyleSpan(textStyleRun));
+    }
+
+    public boolean hasQuote() {
+        int selectionEnd;
+        int selectionStart = this.selectionStart;
+        if (selectionStart < 0 || (selectionEnd = this.selectionEnd) < 0) {
+            selectionStart = getSelectionStart();
+            selectionEnd = getSelectionEnd();
+        }
+        QuoteSpan[] quoteSpanArr = (QuoteSpan[]) getText().getSpans(selectionStart, selectionEnd, QuoteSpan.class);
+        return quoteSpanArr != null && quoteSpanArr.length > 0;
+    }
+
+    public void toggleQuote() {
+        int selectionEnd;
+        int selectionStart = this.selectionStart;
+        if (selectionStart < 0 || (selectionEnd = this.selectionEnd) < 0) {
+            selectionStart = getSelectionStart();
+            selectionEnd = getSelectionEnd();
+        }
+        Editable text = getText();
+        QuoteSpan[] quoteSpanArr = (QuoteSpan[]) text.getSpans(selectionStart, selectionEnd, QuoteSpan.class);
+        if (quoteSpanArr != null && quoteSpanArr.length > 0) {
+            QuoteSpan.removeQuoteFromEditable(text, selectionStart, selectionEnd);
+        } else {
+            makeSelectedQuote();
+        }
+    }
+
+    private void removeSpanFromSelection(int i, TextStyleSpan[] textStyleSpanArr) {
+        Editable text = getText();
+        for (TextStyleSpan textStyleSpan : textStyleSpanArr) {
+            TextStyleSpan.TextStyleRun textStyleRun = textStyleSpan.getTextStyleRun();
+            if (textStyleRun != null && (textStyleRun.flags & i) != 0) {
+                int spanStart = text.getSpanStart(textStyleSpan);
+                int spanEnd = text.getSpanEnd(textStyleSpan);
+                text.removeSpan(textStyleSpan);
+                TextStyleSpan.TextStyleRun textStyleRun2 = new TextStyleSpan.TextStyleRun(textStyleRun);
+                int i2 = textStyleRun2.flags & (~i);
+                textStyleRun2.flags = i2;
+                if (i2 != 0 || textStyleRun2.urlEntity != null) {
+                    text.setSpan(new TextStyleSpan(textStyleRun2), spanStart, spanEnd, 33);
+                }
+            }
+        }
+        EditTextCaptionDelegate editTextCaptionDelegate = this.delegate;
+        if (editTextCaptionDelegate != null) {
+            editTextCaptionDelegate.onSpansChanged();
+        }
+    }
+
+    private void applyTextStyleToSelection(TextStyleSpan textStyleSpan) {
+        int selectionEnd;
+        int selectionStart = this.selectionStart;
+        if (selectionStart >= 0 && (selectionEnd = this.selectionEnd) >= 0) {
+            this.selectionEnd = -1;
+            this.selectionStart = -1;
+        } else {
+            selectionStart = getSelectionStart();
+            selectionEnd = getSelectionEnd();
+        }
+        MediaDataController.addStyleToText(textStyleSpan, selectionStart, selectionEnd, getText(), this.allowTextEntitiesIntersection);
+        if (textStyleSpan == null) {
+            Editable text = getText();
+            for (CodeHighlighting.Span span : (CodeHighlighting.Span[]) text.getSpans(selectionStart, selectionEnd, CodeHighlighting.Span.class)) {
+                text.removeSpan(span);
+            }
+            QuoteSpan[] quoteSpanArr = (QuoteSpan[]) text.getSpans(selectionStart, selectionEnd, QuoteSpan.class);
+            for (int i = 0; i < quoteSpanArr.length; i++) {
+                text.removeSpan(quoteSpanArr[i]);
+                text.removeSpan(quoteSpanArr[i].styleSpan);
+                QuoteSpan.QuoteCollapsedPart quoteCollapsedPart = quoteSpanArr[i].collapsedSpan;
+                if (quoteCollapsedPart != null) {
+                    text.removeSpan(quoteCollapsedPart);
+                }
+            }
+            if (quoteSpanArr.length > 0) {
+                invalidateQuotes(true);
+            }
+        }
+        EditTextCaptionDelegate editTextCaptionDelegate = this.delegate;
+        if (editTextCaptionDelegate != null) {
+            editTextCaptionDelegate.onSpansChanged();
+        }
+    }
+
+    @Override // android.widget.TextView, android.view.View
+    public void onWindowFocusChanged(boolean z) {
+        try {
+            super.onWindowFocusChanged(z);
+        } catch (Throwable th) {
+            FileLog.e(th);
+        }
+    }
+
+    private ActionMode.Callback overrideCallback(final ActionMode.Callback callback) {
+        final ActionMode.Callback callback2 = new ActionMode.Callback() { // from class: org.telegram.ui.Components.EditTextCaption.4
+            @Override // android.view.ActionMode.Callback
+            public boolean onCreateActionMode(ActionMode actionMode, Menu menu) {
+                EditTextCaption editTextCaption = EditTextCaption.this;
+                editTextCaption.copyPasteShowed = true;
+                editTextCaption.onContextMenuOpen();
+                return callback.onCreateActionMode(actionMode, menu);
+            }
+
+            @Override // android.view.ActionMode.Callback
+            public boolean onPrepareActionMode(ActionMode actionMode, Menu menu) {
+                return callback.onPrepareActionMode(actionMode, menu);
+            }
+
+            @Override // android.view.ActionMode.Callback
+            public boolean onActionItemClicked(ActionMode actionMode, MenuItem menuItem) {
+                if (EditTextCaption.this.performMenuAction(menuItem.getItemId())) {
+                    actionMode.finish();
+                    return true;
+                }
+                try {
+                    return callback.onActionItemClicked(actionMode, menuItem);
+                } catch (Exception unused) {
+                    return true;
+                }
+            }
+
+            @Override // android.view.ActionMode.Callback
+            public void onDestroyActionMode(ActionMode actionMode) {
+                EditTextCaption editTextCaption = EditTextCaption.this;
+                editTextCaption.copyPasteShowed = false;
+                editTextCaption.onContextMenuClose();
+                callback.onDestroyActionMode(actionMode);
+            }
+        };
+        return new ActionMode.Callback2(this) { // from class: org.telegram.ui.Components.EditTextCaption.5
+            @Override // android.view.ActionMode.Callback
+            public boolean onCreateActionMode(ActionMode actionMode, Menu menu) {
+                return callback2.onCreateActionMode(actionMode, menu);
+            }
+
+            @Override // android.view.ActionMode.Callback
+            public boolean onPrepareActionMode(ActionMode actionMode, Menu menu) {
+                return callback2.onPrepareActionMode(actionMode, menu);
+            }
+
+            @Override // android.view.ActionMode.Callback
+            public boolean onActionItemClicked(ActionMode actionMode, MenuItem menuItem) {
+                return callback2.onActionItemClicked(actionMode, menuItem);
+            }
+
+            @Override // android.view.ActionMode.Callback
+            public void onDestroyActionMode(ActionMode actionMode) {
+                callback2.onDestroyActionMode(actionMode);
+            }
+
+            @Override // android.view.ActionMode.Callback2
+            public void onGetContentRect(ActionMode actionMode, View view, android.graphics.Rect rect) {
+                ActionMode.Callback callback3 = callback;
+                if (callback3 instanceof ActionMode.Callback2) {
+                    ((ActionMode.Callback2) callback3).onGetContentRect(actionMode, view, rect);
+                } else {
+                    super.onGetContentRect(actionMode, view, rect);
+                }
+            }
+        };
+    }
+
+    public boolean performMenuAction(int i) {
+        if (i == R.id.menu_regular) {
+            makeSelectedRegular();
+            return true;
+        }
+        if (i == R.id.menu_bold) {
+            makeSelectedBold();
+            return true;
+        }
+        if (i == R.id.menu_italic) {
+            makeSelectedItalic();
+            return true;
+        }
+        if (i == R.id.menu_mono) {
+            makeSelectedMono();
+            return true;
+        }
+        if (i == R.id.menu_link) {
+            makeSelectedUrl();
+            return true;
+        }
+        if (i == R.id.menu_strike) {
+            makeSelectedStrike();
+            return true;
+        }
+        if (i == R.id.menu_underline) {
+            makeSelectedUnderline();
+            return true;
+        }
+        if (i == R.id.menu_spoiler) {
+            makeSelectedSpoiler();
+            return true;
+        }
+        if (i != R.id.menu_quote) {
+            return false;
+        }
+        makeSelectedQuote();
+        return true;
+    }
+
+    @Override // org.telegram.ui.Components.EditTextBoldCursor, android.view.View
+    public ActionMode startActionMode(ActionMode.Callback callback, int i) {
+        return super.startActionMode(overrideCallback(callback), i);
+    }
+
+    @Override // org.telegram.ui.Components.EditTextBoldCursor, android.view.View
+    public ActionMode startActionMode(ActionMode.Callback callback) {
+        return super.startActionMode(overrideCallback(callback));
+    }
+
+    @Override // org.telegram.ui.Components.EditTextBoldCursor, android.widget.TextView, android.view.View
+    @SuppressLint({"DrawAllocation"})
+    protected void onMeasure(int i, int i2) {
+        int iIndexOf;
+        try {
+            this.isInitLineCount = getMeasuredWidth() == 0 && getMeasuredHeight() == 0;
+            super.onMeasure(i, i2);
+            if (this.isInitLineCount) {
+                this.lineCount = getLineCount();
+            }
+            this.isInitLineCount = false;
+        } catch (Exception e) {
+            setMeasuredDimension(View.MeasureSpec.getSize(i), AndroidUtilities.dp(51.0f));
+            FileLog.e(e);
+        }
+        this.captionLayout = null;
+        String str = this.caption;
+        if (str == null || str.length() <= 0) {
+            return;
+        }
+        Editable text = getText();
+        if (text.length() <= 1 || text.charAt(0) != '@' || (iIndexOf = TextUtils.indexOf((CharSequence) text, ' ')) == -1) {
+            return;
+        }
+        TextPaint paint = getPaint();
+        CharSequence charSequenceSubSequence = text.subSequence(0, iIndexOf + 1);
+        int iCeil = (int) Math.ceil(paint.measureText(text, 0, r13));
+        int measuredWidth = (getMeasuredWidth() - getPaddingLeft()) - getPaddingRight();
+        this.userNameLength = charSequenceSubSequence.length();
+        int i3 = measuredWidth - iCeil;
+        CharSequence charSequenceEllipsize = TextUtils.ellipsize(this.caption, paint, i3, TextUtils.TruncateAt.END);
+        this.xOffset = iCeil;
+        try {
+            StaticLayout staticLayout = new StaticLayout(charSequenceEllipsize, getPaint(), i3, Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
+            this.captionLayout = staticLayout;
+            if (staticLayout.getLineCount() > 0) {
+                this.xOffset = (int) (this.xOffset + (-this.captionLayout.getLineLeft(0)));
+            }
+            this.yOffset = ((getMeasuredHeight() - this.captionLayout.getLineBottom(0)) / 2) + AndroidUtilities.dp(0.5f);
+        } catch (Exception e2) {
+            FileLog.e(e2);
+        }
+    }
+
+    public String getCaption() {
+        return this.caption;
+    }
+
+    @Override // org.telegram.ui.Components.EditTextBoldCursor
+    public void setHintColor(int i) {
+        super.setHintColor(i);
+        this.hintColor = i;
+        invalidate();
+    }
+
+    @Override // org.telegram.ui.Components.EditTextBoldCursor, org.telegram.ui.Components.EditTextEffects, android.widget.TextView, android.view.View
+    protected void onDraw(Canvas canvas) {
+        canvas.save();
+        canvas.translate(0.0f, this.offsetY);
+        super.onDraw(canvas);
+        try {
+            if (this.captionLayout != null && this.userNameLength == length()) {
+                TextPaint paint = getPaint();
+                int color = getPaint().getColor();
+                paint.setColor(this.hintColor);
+                canvas.save();
+                canvas.translate(this.xOffset, this.yOffset);
+                this.captionLayout.draw(canvas);
+                canvas.restore();
+                paint.setColor(color);
+            }
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+        canvas.restore();
+    }
+
+    @Override // org.telegram.ui.Components.EditTextBoldCursor, android.view.View
+    public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo accessibilityNodeInfo) {
+        super.onInitializeAccessibilityNodeInfo(accessibilityNodeInfo);
+        AccessibilityNodeInfoCompat accessibilityNodeInfoCompatWrap = AccessibilityNodeInfoCompat.wrap(accessibilityNodeInfo);
+        if (!TextUtils.isEmpty(this.caption)) {
+            accessibilityNodeInfoCompatWrap.setHintText(this.caption);
+        }
+        List actionList = accessibilityNodeInfoCompatWrap.getActionList();
+        int size = actionList.size();
+        int i = 0;
+        while (true) {
+            if (i >= size) {
+                break;
+            }
+            AccessibilityNodeInfoCompat.AccessibilityActionCompat accessibilityActionCompat = (AccessibilityNodeInfoCompat.AccessibilityActionCompat) actionList.get(i);
+            if (accessibilityActionCompat.getId() == 268435456) {
+                accessibilityNodeInfoCompatWrap.removeAction(accessibilityActionCompat);
+                break;
+            }
+            i++;
+        }
+        if (hasSelection()) {
+            accessibilityNodeInfoCompatWrap.addAction(new AccessibilityNodeInfoCompat.AccessibilityActionCompat(R.id.menu_spoiler, LocaleController.getString(R.string.Spoiler)));
+            accessibilityNodeInfoCompatWrap.addAction(new AccessibilityNodeInfoCompat.AccessibilityActionCompat(R.id.menu_bold, LocaleController.getString(R.string.Bold)));
+            accessibilityNodeInfoCompatWrap.addAction(new AccessibilityNodeInfoCompat.AccessibilityActionCompat(R.id.menu_italic, LocaleController.getString(R.string.Italic)));
+            accessibilityNodeInfoCompatWrap.addAction(new AccessibilityNodeInfoCompat.AccessibilityActionCompat(R.id.menu_mono, LocaleController.getString(R.string.Mono)));
+            accessibilityNodeInfoCompatWrap.addAction(new AccessibilityNodeInfoCompat.AccessibilityActionCompat(R.id.menu_strike, LocaleController.getString(R.string.Strike)));
+            accessibilityNodeInfoCompatWrap.addAction(new AccessibilityNodeInfoCompat.AccessibilityActionCompat(R.id.menu_underline, LocaleController.getString(R.string.Underline)));
+            accessibilityNodeInfoCompatWrap.addAction(new AccessibilityNodeInfoCompat.AccessibilityActionCompat(R.id.menu_link, LocaleController.getString(R.string.CreateLink)));
+            accessibilityNodeInfoCompatWrap.addAction(new AccessibilityNodeInfoCompat.AccessibilityActionCompat(R.id.menu_regular, LocaleController.getString(R.string.Regular)));
+        }
+    }
+
+    @Override // android.view.View
+    public boolean performAccessibilityAction(int i, Bundle bundle) {
+        return performMenuAction(i) || super.performAccessibilityAction(i, bundle);
+    }
+
+    private int getThemedColor(int i) {
+        return Theme.getColor(i, this.resourcesProvider);
+    }
+
+    @Override // android.widget.EditText, android.widget.TextView
+    public boolean onTextContextMenuItem(int i) {
+        if (i == 16908322) {
+            ClipData primaryClip = ((ClipboardManager) getContext().getSystemService("clipboard")).getPrimaryClip();
+            if (primaryClip != null && primaryClip.getItemCount() == 1 && primaryClip.getDescription().hasMimeType("text/html")) {
+                try {
+                    SpannableStringBuilder spannableStringBuilder = new SpannableStringBuilder(CopyUtilities.fromHTML(primaryClip.getItemAt(0).getHtmlText()));
+                    Emoji.replaceEmoji((CharSequence) spannableStringBuilder, getPaint().getFontMetricsInt(), false, (int[]) null);
+                    AnimatedEmojiSpan[] animatedEmojiSpanArr = (AnimatedEmojiSpan[]) spannableStringBuilder.getSpans(0, spannableStringBuilder.length(), AnimatedEmojiSpan.class);
+                    if (animatedEmojiSpanArr != null) {
+                        for (AnimatedEmojiSpan animatedEmojiSpan : animatedEmojiSpanArr) {
+                            animatedEmojiSpan.applyFontMetrics(getPaint().getFontMetricsInt(), AnimatedEmojiDrawable.getCacheTypeForEnterView());
+                        }
+                    }
+                    int iMax = Math.max(0, getSelectionStart());
+                    int iMin = Math.min(getText().length(), getSelectionEnd());
+                    QuoteSpan.QuoteStyleSpan[] quoteStyleSpanArr = (QuoteSpan.QuoteStyleSpan[]) getText().getSpans(iMax, iMin, QuoteSpan.QuoteStyleSpan.class);
+                    if (quoteStyleSpanArr != null && quoteStyleSpanArr.length > 0) {
+                        QuoteSpan.QuoteStyleSpan[] quoteStyleSpanArr2 = (QuoteSpan.QuoteStyleSpan[]) spannableStringBuilder.getSpans(0, spannableStringBuilder.length(), QuoteSpan.QuoteStyleSpan.class);
+                        for (int i2 = 0; i2 < quoteStyleSpanArr2.length; i2++) {
+                            spannableStringBuilder.removeSpan(quoteStyleSpanArr2[i2]);
+                            spannableStringBuilder.removeSpan(quoteStyleSpanArr2[i2].span);
+                        }
+                    } else {
+                        QuoteSpan.normalizeQuotes(spannableStringBuilder);
+                    }
+                    setText(getText().replace(iMax, iMin, spannableStringBuilder));
+                    setSelection(spannableStringBuilder.length() + iMax, iMax + spannableStringBuilder.length());
+                    return true;
+                } catch (Exception e) {
+                    FileLog.e(e);
+                }
+            }
+        } else {
+            try {
+                if (i == 16908321) {
+                    int iMax2 = Math.max(0, getSelectionStart());
+                    int iMin2 = Math.min(getText().length(), getSelectionEnd());
+                    AndroidUtilities.addToClipboard(getText().subSequence(iMax2, iMin2));
+                    AndroidUtilities.findActivity(getContext()).closeContextMenu();
+                    FloatingActionMode floatingActionMode = this.floatingActionMode;
+                    if (floatingActionMode != null) {
+                        floatingActionMode.finish();
+                    }
+                    setSelection(iMax2, iMin2);
+                    return true;
+                }
+                if (i == 16908320) {
+                    int iMax3 = Math.max(0, getSelectionStart());
+                    int iMin3 = Math.min(getText().length(), getSelectionEnd());
+                    AndroidUtilities.addToClipboard(getText().subSequence(iMax3, iMin3));
+                    SpannableStringBuilder spannableStringBuilder2 = new SpannableStringBuilder();
+                    if (iMax3 != 0) {
+                        spannableStringBuilder2.append(getText().subSequence(0, iMax3));
+                    }
+                    if (iMin3 != getText().length()) {
+                        spannableStringBuilder2.append(getText().subSequence(iMin3, getText().length()));
+                    }
+                    setText(spannableStringBuilder2);
+                    setSelection(iMax3, iMax3);
+                    return true;
+                }
+            } catch (Exception unused) {
+            }
+        }
+        return super.onTextContextMenuItem(i);
+    }
+}
